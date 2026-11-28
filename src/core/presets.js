@@ -28,7 +28,7 @@ const TONE = {
 // visibly matches Clear on real content, so both use LENS_CLEAR.
 // blur: backdrop sigma (pt) = clamp(min + (size - start) * slope, min, max)
 const BLUR_REGULAR = [0.8, 90, 0.125, 12];
-const BLUR_CLEAR = [0.6, 0, 0, 0.6];
+const BLUR_CLEAR = [1.2, 0, 0, 1.2];
 export const MEASURED = {
   regular: { lens: LENS_CLEAR, tone: TONE.regular, blur: BLUR_REGULAR },
   small: { lens: LENS_CLEAR, tone: TONE.regular, blur: BLUR_REGULAR },
@@ -111,6 +111,7 @@ export function resolveMaterial(variant = 'regular', scheme = 'light', over = {}
     shadow: over.shadow || look.shadow, fillStrength: over.fillStrength ?? (over.tint ? 1 : q.fillStrength ?? look.fillStrength), stroke: over.stroke || look.stroke || null,
     saturation: q.saturation ?? (variant === "clear" ? 1.2 : variant === "knob" ? 1 : 1.5), brightness: q.brightness ?? 1, contrast: q.contrast ?? 1,
     ior: q.ior ?? ENGINE.ior, glare: q.glare ?? ENGINE.glare, rimWidth: q.rimWidth ?? ENGINE.rim,
+    measuredCapable: !!MEASURED[variant],
     measured: over.measured === false || over.tint ? null : MEASURED[variant] ? { lens: MEASURED[variant].lens, tone: { ...MEASURED[variant].tone[scheme], ...(over.tone || {}) }, blur: over.blur, blurLaw: over.blurLaw || MEASURED[variant].blur, gain: (over.refraction ?? 70) / 70 } : null,
   };
 }
