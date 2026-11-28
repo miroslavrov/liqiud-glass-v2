@@ -8,6 +8,7 @@ ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pend.has(d.id)
 await new Promise((r) => (ws.onopen = r));
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 await send('Page.bringToFront');
+if (process.env.EMULATE_DPR) await send('Emulation.setDeviceMetricsOverride', { width: +(process.env.EMULATE_W || 1200), height: +(process.env.EMULATE_H || 957), deviceScaleFactor: +process.env.EMULATE_DPR, mobile: false });
 await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
 await send('Page.navigate', { url });
 await new Promise((r) => setTimeout(r, 2500));
