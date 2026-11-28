@@ -315,7 +315,7 @@ export class Glass {
       // into the material. Large Regular surfaces are much calmer than small
       // controls, so the bright-detail recovery fades out with size.
       const vib = Math.max(0, 0.3 * (1 - (size - 60) / 90));
-      const detail = ms.detail || (p.variant === 'regular' ? [vib, dark ? vib * 2.2 : 0] : [0, 0]);
+      const detail = ms.detail || (p.variant === 'regular' ? [vib, p.scheme === 'dark' ? vib * 2.2 : 0] : [0, 0]);
       U.uDetail = [detail[0], detail[1], detail[0] || detail[1] ? 1 : 0];
       U.uDispersion = 0;
     } else {
