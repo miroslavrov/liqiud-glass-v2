@@ -316,6 +316,10 @@ export class GLRenderer {
           if (!j.dirty) continue;
           erase.push(rectOf(j.out), rectOf(j.owner?._lgPrevOut));
         }
+        const queued = new Set(jobs.map((j) => j.owner).filter(Boolean));
+        for (const [owner, r] of this.prevRects || []) {
+          if (!queued.has(owner)) erase.push(r);
+        }
         erase = erase.filter(Boolean);
         let grew = true;
         while (grew) {
@@ -392,7 +396,14 @@ export class GLRenderer {
         }, x, y);
       };
       for (const j of redraw) drawJob(j);
-      for (const j of jobs) if (j.owner) j.owner._lgPrevOut = rectOf(j.out);
+      const prevRects = new Map();
+      for (const j of jobs) {
+        if (!j.owner) continue;
+        const r = rectOf(j.out);
+        j.owner._lgPrevOut = r;
+        prevRects.set(j.owner, r);
+      }
+      this.prevRects = prevRects;
       this.overlayPrimed = true;
       return;
     }
