@@ -1,5 +1,6 @@
 import { VERT, COPY, BLUR, GLASS } from './shaders.js';
 import { COLOR_LUT_N, REGULAR_COLOR_LUT } from '../core/colorlut.js';
+import { OUTER_RIM } from '../core/outerrim.js';
 
 function compile(gl, type, src) {
   const s = gl.createShader(type);
@@ -105,6 +106,45 @@ function rimSource(table, e, degrees) {
   return base[i] * (1 - f) + base[(i + 1) % 12] * f;
 }
 
+
+const OUTER_ANGLES = 64;
+const OUTER_RADIAL = 16;
+const OUTER_WIDTH_PX = 4;
+
+function outerSource(table, dp, degrees) {
+  const rows = OUTER_RIM[table];
+  const radii = [0, 0.5, 1, 1.5, 2, 3, 4];
+  let base;
+  if (dp <= radii[0]) base = rows[0];
+  else if (dp >= radii[radii.length - 1]) base = rows[rows.length - 1];
+  else {
+    let i = 0;
+    while (i < radii.length - 2 && radii[i + 1] < dp) i++;
+    const f = (dp - radii[i]) / (radii[i + 1] - radii[i]);
+    base = rows[i].map((v, j) => v + (rows[i + 1][j] - v) * f);
+  }
+  const a = ((degrees % 360) + 360) % 360 / 30;
+  const i = Math.floor(a) % 12;
+  const f = a - Math.floor(a);
+  return base[i] * (1 - f) + base[(i + 1) % 12] * f;
+}
+
+function makeOuterLut() {
+  const data = new Uint8Array(OUTER_ANGLES * OUTER_RADIAL * 2 * 4);
+  let o = 0;
+  for (let table = 0; table < 2; table++) {
+    for (let r = 0; r < OUTER_RADIAL; r++) {
+      const dp = (r / (OUTER_RADIAL - 1)) * OUTER_WIDTH_PX;
+      for (let a = 0; a < OUTER_ANGLES; a++) {
+        const v = outerSource(table, dp, (a / OUTER_ANGLES) * 360);
+        const q = Math.max(0, Math.min(255, Math.round(((v + 160) / 320) * 255)));
+        data[o++] = q; data[o++] = q; data[o++] = q; data[o++] = 255;
+      }
+    }
+  }
+  return data;
+}
+
 function makeRimLut() {
   const data = new Uint8Array(RIM_ANGLES * RIM_RADIAL * 3 * 4);
   let o = 0;
@@ -159,6 +199,13 @@ export class GLRenderer {
     this.rimLut = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.rimLut);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, RIM_ANGLES, RIM_RADIAL * 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, makeRimLut());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.outerLut = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.outerLut);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, OUTER_ANGLES, OUTER_RADIAL * 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, makeOuterLut());
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
@@ -425,7 +472,7 @@ export class GLRenderer {
 
       const drawJob = (j) => {
         const e = this.layer(j.backdrop, j.blur);
-        const sharp = j.uniforms.uDetail?.[2] > 0 ? this.layer(j.backdrop, 0) : null;
+        const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0) ? this.layer(j.backdrop, 0) : null;
         const { region, fx, fy } = e;
         // layer() disables blending while rendering cached blur targets.
         gl.enable(gl.BLEND);
@@ -438,6 +485,8 @@ export class GLRenderer {
         }
         gl.activeTexture(gl.TEXTURE2);
         gl.bindTexture(gl.TEXTURE_2D, this.rimLut);
+        gl.activeTexture(gl.TEXTURE4);
+        gl.bindTexture(gl.TEXTURE_2D, this.outerLut);
         this.bindColorLut(j);
         const x = Math.round(j.out.x * dpr);
         const y = Math.round(j.out.y * dpr);
@@ -447,6 +496,7 @@ export class GLRenderer {
           gl.uniform1i(u.uTex, 0);
           gl.uniform1i(u.uSharp, 1);
           gl.uniform1i(u.uRimLut, 2);
+          gl.uniform1i(u.uOuterLut, 4);
           this.colorLutUniforms(u);
           if (sharp) gl.uniform4f(u.uRegionSharp, sharp.region.x, sharp.region.y, sharp.region.w / sharp.fx, sharp.region.h / sharp.fy);
           gl.uniform4f(u.uRegion, region.x, region.y, region.w / fx, region.h / fy);
@@ -494,7 +544,7 @@ export class GLRenderer {
       const e = this.layer(j.backdrop, j.blur);
       const { region, fx, fy } = e;
       gl.disable(gl.BLEND);
-      const sharp = j.uniforms.uDetail?.[2] > 0 ? this.layer(j.backdrop, 0) : null;
+      const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0) ? this.layer(j.backdrop, 0) : null;
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
       if (sharp) {

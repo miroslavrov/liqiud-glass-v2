@@ -190,3 +190,13 @@ What changed: measured a second non-uniform grid with added level 32 (0/32/64/12
 Numbers: non-grid flat validation is light mean 2.19/max 7.86 and dark mean 1.49/max 8.10 RMSE; remaining max error is concentrated in saturated blue/violet. Reference vs browser sine amplitude transfer is already close (for example dark period32 size60 ref 0.17/browser 0.16, size180 ref 0.05/browser 0.01), so large-pattern interior error is dominated by nonlinear spatial color mixing and edge treatment rather than the nominal blur radius.
 
 Conclusion: keep the denser LUT. Do not increase grid density again until edge/outer-rim error is fixed; saturated-blue interpolation is no longer the dominant whole-element error.
+
+## 2026-11-29 — signed outside-edge light
+
+Hypothesis: the residual circle/capsule error is concentrated in the narrow optical rim outside the nominal contour; the CSS drop shadow cannot represent its angular signed light/dark lobes.
+
+What changed: extracted angle/radius tables from flat-grey circle60 probes for the first 4 device px outside Regular materials and added a second GPU LUT. Outside fragments now reconstruct the target edge colour over the unblurred backdrop instead of using only black shadow alpha. The radial origin is shifted half a device pixel to align the measured rasterised contour with the shader SDF.
+
+Numbers: flat k128 circle60 crops improved from 6.56/7.88 RMSE (light/dark) to 4.10/3.41; large rect is 6.44/2.47. Four-scene means are pattern light 11.68, pattern dark 10.72, blobs light 6.03, blobs dark 5.34, improving every baseline combination. Slider drag remains 16.7ms avg / 20.0ms p95; scroll is 20.63ms avg / 38.1ms p95 in the noisy CDP pass.
+
+Conclusion: keep the signed outer-rim model. Remaining edge error is partly radius-alignment and size/shape dependence; the next useful probe is a second size so outer tables can be interpolated rather than reused unchanged.
