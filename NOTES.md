@@ -100,3 +100,8 @@ Initial overlay captures could show rectangular holes around nested slider/toggl
 - Flat probe result: tint output is almost purely a function of backdrop luma; input chroma collapses. Light grey response is `[0,106,206] -> [0,136,254]`; dark is `[0,145,255] -> [30,155,250]`. Pure red/green/blue probes land on the same luminance curves.
 - Replaced the opaque white-backing tint approximation with measured regular optics plus a piecewise 5-point RGB tint LUT. Custom tint colours scale the measured luminance response into their own hue; system blue uses the exact measured curves.
 - Compare tint RMSE: pattern light 13.67 -> 10.29, pattern dark 19.33 -> 14.31, blobs light 20.06 -> 10.97, blobs dark 17.68 -> 12.18. Overall means are now pattern 12.84/17.28 and blobs 8.93/11.46.
+
+## Review control overrides
+
+- Kept measured defaults bit-identical while making explicit playground/API overrides effective: `fills`/`fillStrength` can layer over measured materials, explicit `frost` selects the Figma frost blur law, `ior` scales measured lens displacement physically, and colour adjustments run after measured tone mapping.
+- Default compare remains unchanged at pattern-light mean RMSE 12.84; screenshots with explicit `fillStrength`, `frost`, `brightness`, and `ior` all differ, confirming the controls now reach the measured path.

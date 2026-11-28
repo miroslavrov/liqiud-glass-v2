@@ -314,6 +314,8 @@ export class Glass {
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);
       U.uLutSat = ms.tone.sat;
       if (this.options.saturation == null) U.uSaturation = 1;
+      if (this.options.brightness == null) U.uBrightness = 1;
+      if (this.options.contrast == null) U.uContrast = 1;
       if (p.tint && p.tintLut) {
         const rgb = toRGBA(p.tint).slice(0, 3);
         const blue = toRGBA('blue').slice(0, 3);
