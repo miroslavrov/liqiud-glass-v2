@@ -92,7 +92,10 @@ function tick(dt, now) {
   }
   // A shared screen-space overlay cannot be partially cleared: once any job is
   // dirty, all visible jobs must be composited again in document order.
-  for (const g of instances) if ((r?.direct && forceDirect) || states.get(g)) g._render();
+  for (const g of instances) {
+    if (r?.direct && forceDirect) g._render(!!states.get(g));
+    else if (states.get(g)) g._render(true);
+  }
   r?.flush();
   if (!keepAlive && !globalDirty) {
     running = false;
@@ -207,7 +210,7 @@ export class Glass {
     this.shadow.style.display = 'none';
   }
 
-  _render() {
+  _render(dirty = true) {
     this._dirty = false;
     const el = this.el;
     if (!el.isConnected) return;
@@ -229,7 +232,7 @@ export class Glass {
 
     const k = rect.width / lw;
     let dpr = Math.min(devicePixelRatio || 1, this.options.maxDpr || 3);
-    if (this._animators.size || performance.now() < motionUntil) dpr = Math.min(dpr, this.options.motionDpr || 1.75);
+    if (this._animators.size || performance.now() < motionUntil) dpr = Math.min(dpr, this.options.motionDpr || 1.25);
     const d = this.deform;
     const shadow = p.shadow || [0, 0, 0, 0];
     // Canvas only needs to cover the deformed shape plus the 1-2px outer rim.
@@ -359,7 +362,7 @@ export class Glass {
       U[`uSC${i}`] = s ? [...toRGBA(s.color).slice(0, 3), BLEND_MODES.indexOf(s.mode)] : [0, 0, 0, -1];
     }
 
-    gl.render({ backdrop: bd, blur, out: { x: origin[0], y: origin[1], w: csize[0], h: csize[1], dpr }, ctx: this.ctx, uniforms: U });
+    gl.render({ backdrop: bd, blur, out: { x: origin[0], y: origin[1], w: csize[0], h: csize[1], dpr }, ctx: this.ctx, uniforms: U, owner: this, dirty });
   }
 
   // SVG path for the current shape, handy for clip-path on content layers.

@@ -113,3 +113,29 @@ Initial overlay captures could show rectangular holes around nested slider/toggl
 - Implemented the tables as a small repeating RGBA LUT sampled only in the 3pt edge band. It replaces the approximate Figma specular rim for measured materials while preserving explicit light angle/intensity controls as rotation/scale overrides.
 - Compare mean RMSE: pattern light 12.84 -> 11.71, pattern dark 17.28 -> 14.29, blobs light 8.93 -> 6.24, blobs dark 11.46 -> 7.32. The Clear capsule is now visually almost indistinguishable in side-by-side crops.
 - Added low-contrast stripe probe backgrounds and captured missing Regular/Clear stripe/signed probes for later blur-versus-size work.
+
+
+## Incremental overlay compositing — 2026-11-28
+
+Hypothesis: drag/jelly work was slow because one animated element forced every
+visible glass element to be redrawn into the shared overlay every frame.
+
+Change: preserve the WebGL overlay between frames, erase only the previous and
+current rects of dirty elements, close the erase set over intersecting glass,
+and redraw just that overlap closure. Static content outside the dirty region
+is left untouched. Motion DPR is capped at 1.25 during interaction.
+
+Numbers, clean CDP Chrome at DPR 1:
+
+| path | before avg/p95 | after avg/p95 |
+|---|---:|---:|
+| slider drag | 20.7 / 34.0 ms | 16.7 / 19.4 ms |
+| card drag | 22.2 / 34.5 ms | 16.7 / 19.4 ms |
+| button drag | 21.7 / 33.6 ms | 16.7 / 19.3 ms |
+| toggle drag | 21.9 / 34.6 ms | 16.7 / 20.1 ms |
+| scroll | 16.95 / 19.4 ms | 16.93 / 19.4 ms |
+
+Static pattern-light comparison stayed at mean RMSE 11.77 (baseline 11.71),
+within shot noise. High-DPR emulated scrolling remains limited by the VM's
+compositor even when the WebGL backing store is reduced; zero-glass scrolling
+already measures about 16.3 ms average there.

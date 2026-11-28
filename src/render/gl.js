@@ -137,7 +137,7 @@ export class GLRenderer {
       Object.assign(this.canvas.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', pointerEvents: 'none' });
       this.canvas.setAttribute('aria-hidden', 'true');
     }
-    const gl = this.canvas.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false });
+    const gl = this.canvas.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true });
     if (!gl) throw new Error('[liquid-glass] WebGL2 unavailable');
     this.gl = gl;
     this.copy = program(gl, COPY);
@@ -295,16 +295,58 @@ export class GLRenderer {
       // the backing store and CSS box must use the same live viewport size.
       this.canvas.style.width = `${innerWidth}px`;
       this.canvas.style.height = `${innerHeight}px`;
+      const resized = this.cw !== pw || this.ch !== ph;
       this.cw = pw;
       this.ch = ph;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, pw, ph);
       gl.disable(gl.BLEND);
       gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      for (const j of jobs) {
+
+      const rectOf = (o) => o && { x: o.x, y: o.y, w: o.w, h: o.h };
+      const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      let redraw = jobs;
+      let erase = null;
+      if (!resized && this.overlayPrimed) {
+        redraw = [];
+        erase = [];
+        for (const j of jobs) {
+          if (!j.dirty) continue;
+          erase.push(rectOf(j.out), rectOf(j.owner?._lgPrevOut));
+        }
+        erase = erase.filter(Boolean);
+        let grew = true;
+        while (grew) {
+          grew = false;
+          for (const j of jobs) {
+            if (redraw.includes(j)) continue;
+            const rects = [rectOf(j.out), rectOf(j.owner?._lgPrevOut)].filter(Boolean);
+            if (rects.some((r) => erase.some((e) => hit(r, e)))) {
+              redraw.push(j);
+              erase.push(...rects);
+              grew = true;
+            }
+          }
+        }
+        redraw.sort((a, b) => jobs.indexOf(a) - jobs.indexOf(b));
+        gl.enable(gl.SCISSOR_TEST);
+        for (const r of erase) {
+          const pad = 2 / dpr;
+          const x = Math.max(0, Math.floor((r.x - pad) * dpr));
+          const y = Math.max(0, Math.floor((r.y - pad) * dpr));
+          const w = Math.min(pw - x, Math.ceil((r.w + pad * 2) * dpr));
+          const h = Math.min(ph - y, Math.ceil((r.h + pad * 2) * dpr));
+          gl.scissor(x, this.ch - y - h, w, h);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+        }
+        gl.disable(gl.SCISSOR_TEST);
+      } else {
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
+
+      const drawJob = (j) => {
         const e = this.layer(j.backdrop, j.blur);
         const sharp = j.uniforms.uDetail?.[2] > 0 ? this.layer(j.backdrop, 0) : null;
         const { region, fx, fy } = e;
@@ -343,7 +385,10 @@ export class GLRenderer {
             else gl.uniform4fv(loc, v);
           }
         }, x, y);
-      }
+      };
+      for (const j of redraw) drawJob(j);
+      for (const j of jobs) if (j.owner) j.owner._lgPrevOut = rectOf(j.out);
+      this.overlayPrimed = true;
       return;
     }
     const MAX = 4096;
