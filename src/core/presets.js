@@ -27,7 +27,7 @@ const TONE = {
 // Regular's tone adapts to the backdrop, which confounds its ramp decode; its lens
 // visibly matches Clear on real content, so both use LENS_CLEAR.
 // blur: backdrop sigma (pt) = clamp(min + (size - start) * slope, min, max)
-const BLUR_REGULAR = [6, 90, 0.125, 12];
+const BLUR_REGULAR = [9.5, 60, 0.021, 12];
 const BLUR_CLEAR = [1.2, 0, 0, 1.2];
 export const MEASURED = {
   regular: { lens: LENS_CLEAR, tone: TONE.regular, blur: BLUR_REGULAR },

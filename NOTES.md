@@ -85,3 +85,11 @@ Initial overlay captures could show rectangular holes around nested slider/toggl
 - Added a shared unblurred layer and `uDetail` high-frequency recovery for measured materials. Positive deltas use one gain, negative deltas another. The sharp layer has its own region mapping (`uRegionSharp`) because blur-dependent layer scales differ.
 - Pattern-light means before/after: 15.79 -> 13.73 with `BLUR_REGULAR[0]=6` and size-faded positive detail. Circle/capsule/rect Regular: 25.52/19.69/11.85 -> 16.84/13.93/11.85. Pattern-dark mean also improves 20.21 -> 18.54 before dark negative-detail recovery. Blobs are unchanged because the background lacks fine detail.
 - Dark-mode inspection shows the opposite asymmetry: black diagonal detail survives in iOS. Negative detail gain ~0.5 is visually much closer even though sparse-edge RMSE alone misleadingly worsens; large flat-area RMSE favors overblurring.
+
+## Signed line probes and tuned vibrancy
+
+- Added generated mid-grey stripe probes (`sx/sy 24/48`) and narrow signed line probes (`x/yplus`, `x/yminus`) to `reference/probe`. Captured iOS 27 Regular light shots on the booted iPhone 18 Pro simulator.
+- Visual probe result: inside small/capsule Regular, narrow bright lines survive while narrow dark lines nearly vanish. In large rectangles both signs vanish. Stripe response is isotropic in x/y. This confirms size-faded vibrancy rather than simple per-pixel LUT or anisotropic blur.
+- 1D fit of the xplus capsule profile with convolution + positive detail recovery + measured LUT favors a strongly blurred base (sigma roughly 9-10 pt; the plateau is broad) plus positive detail gain ≈0.44-0.46.
+- Tuned model: `BLUR_REGULAR=[9.5,60,0.021,12]`; positive detail `0.45*(1-(size-60)/90)` fading to zero by 150 pt. Dark mode uses no positive recovery and negative recovery `0.9x` that value.
+- Compare means after tuning: pattern light 13.33 (circle/capsule/rect Regular 14.97/13.00/11.85), pattern dark 17.99 (22.85/20.14/18.50), blobs light 10.23, blobs dark 12.25. Visually dark circle/capsule now preserve the black diagonal without the earlier hard-edged overcontrast.
