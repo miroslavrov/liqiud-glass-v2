@@ -189,6 +189,7 @@ export class Glass {
     this.canvas.remove();
     this.shadow.remove();
     this.el.classList.remove('lg-glass');
+    invalidateAll();
   }
 
   _backdrop() {

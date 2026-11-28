@@ -282,7 +282,11 @@ export class GLRenderer {
 
   flush() {
     const jobs = this.queue;
-    if (!jobs?.length) return;
+    if (!jobs?.length) {
+      this.prevRects?.clear();
+      this.overlayPrimed = false;
+      return;
+    }
     this.queue = [];
     const gl = this.gl;
     if (this.direct) {
