@@ -27,14 +27,16 @@ def fit_amp(im, cell, period, half):
     return out
 
 def lut_gray_slopes():
-    src = open(ROOT.parent.parent / 'src/core/colorlut.js').read(); n = 5
+    src = open(ROOT.parent.parent / 'src/core/colorlut.js').read()
+    n = int(re.search(r'COLOR_LUT_N = (\d+)', src).group(1))
     arrays = re.findall(r'\[((?:\s*\d+,?)+\s*)\]', src)
     planes = [np.array([int(x) for x in re.findall(r'\d+', a)]).reshape(n, n, n, 3) for a in arrays[:6]]
     ans = []
     for dark in range(2):
         a = planes[dark * 3]  # dims blue,green,red; gray diagonal
-        # central slope around input level 128 (index 2), in output levels/input level
-        ans.append([(a[3,3,3,ch] - a[1,1,1,ch]) / 128.0 for ch in range(3)])
+        # central slope around input level 128, in output levels/input level
+        mid = (n - 1) // 2; step = 255.0 / (n - 1)
+        ans.append([(a[mid+1,mid+1,mid+1,ch] - a[mid-1,mid-1,mid-1,ch]) / (2 * step) for ch in range(3)])
     return ans
 
 slopes = lut_gray_slopes()
