@@ -101,7 +101,7 @@ let probeCells: [Cell] = {
     return Cell(x: n("x"), y: n("y"), w: n("w"), h: n("h"), gw: n("gw"), gh: n("gh"), r: n("r"), shape: c["shape"] as? String ?? "rect")
   }
 }()
-let probeGlass: Glass = env["VAR"] == "clear" ? .clear : .regular
+let probeGlass: Glass = env["VAR"] == "clear" ? .clear : (env["VAR"] == "tint" ? .regular.tint(.blue) : .regular)
 
 extension Root {
   var probe: some View {

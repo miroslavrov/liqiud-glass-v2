@@ -93,3 +93,10 @@ Initial overlay captures could show rectangular holes around nested slider/toggl
 - 1D fit of the xplus capsule profile with convolution + positive detail recovery + measured LUT favors a strongly blurred base (sigma roughly 9-10 pt; the plateau is broad) plus positive detail gain ≈0.44-0.46.
 - Tuned model: `BLUR_REGULAR=[9.5,60,0.021,12]`; positive detail `0.45*(1-(size-60)/90)` fading to zero by 150 pt. Dark mode uses no positive recovery and negative recovery `0.9x` that value.
 - Compare means after tuning: pattern light 13.33 (circle/capsule/rect Regular 14.97/13.00/11.85), pattern dark 17.99 (22.85/20.14/18.50), blobs light 10.23, blobs dark 12.25. Visually dark circle/capsule now preserve the black diagonal without the earlier hard-edged overcontrast.
+
+## Tint luminance model
+
+- Added `VAR=tint` to the Swift probe app and captured `.regular.tint(.blue)` flat/colour/signed-line probes for both schemes.
+- Flat probe result: tint output is almost purely a function of backdrop luma; input chroma collapses. Light grey response is `[0,106,206] -> [0,136,254]`; dark is `[0,145,255] -> [30,155,250]`. Pure red/green/blue probes land on the same luminance curves.
+- Replaced the opaque white-backing tint approximation with measured regular optics plus a piecewise 5-point RGB tint LUT. Custom tint colours scale the measured luminance response into their own hue; system blue uses the exact measured curves.
+- Compare tint RMSE: pattern light 13.67 -> 10.29, pattern dark 19.33 -> 14.31, blobs light 20.06 -> 10.97, blobs dark 17.68 -> 12.18. Overall means are now pattern 12.84/17.28 and blobs 8.93/11.46.

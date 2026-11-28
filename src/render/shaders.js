@@ -89,6 +89,8 @@ uniform float uOpacity;
 uniform vec4 uLens;        // measured lens: A, b (screen px), exponent, enabled
 uniform vec3 uDetail;      // vibrancy: positive/negative high-frequency gain, enabled
 uniform float uLut[5];     // measured tone curve on luma
+uniform vec3 uTintLut[5];
+uniform vec4 uTint;       // rgb, 0 off / 1 exact measured blue / 2 scaled custom tint
 uniform float uLutSat;
 uniform vec4 uTouch;       // interactive glow: local xy, radius, strength
 
@@ -225,8 +227,19 @@ void main() {
     float Y = dot(c, vec3(0.2126, 0.7152, 0.0722));
     float x = clamp(Y, 0.0, 1.0) * 4.0;
     int i = int(min(floor(x), 3.0));
-    float Yo = mix(uLut[i], uLut[i + 1], x - float(i));
-    c = clamp(Yo + (c - Y) * uLutSat, 0.0, 1.0);
+    float f = x - float(i);
+    if (uTint.w > 0.5) {
+      vec3 exact = mix(uTintLut[i], uTintLut[i + 1], f);
+      if (uTint.w < 1.5) c = exact;
+      else {
+        float ly = max(dot(exact, vec3(0.2126, 0.7152, 0.0722)), 0.02);
+        float lt = max(dot(uTint.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
+        c = clamp(uTint.rgb * (ly / lt), 0.0, 1.0);
+      }
+    } else {
+      float Yo = mix(uLut[i], uLut[i + 1], f);
+      c = clamp(Yo + (c - Y) * uLutSat, 0.0, 1.0);
+    }
   } else {
     c = mix(vec3(lum(c)), c, uSaturation);
     c = (c - 0.5) * uContrast + 0.5;

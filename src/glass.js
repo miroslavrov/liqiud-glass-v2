@@ -302,6 +302,8 @@ export class Glass {
       uStrokeW: p.stroke ? p.stroke[1] : 0,
       uOpacity: this.options.opacity ?? 1,
       uTouch: [this.touch.x - origin[0], this.touch.y - origin[1], Math.max(Math.min(sw, shh) * 0.9, 36 * k), this.touch.a * (this.options.glow ?? 1)],
+      uTint: [0, 0, 0, 0],
+      uTintLut: new Array(15).fill(0),
     };
     const ms = p.measured;
     if (ms) {
@@ -311,6 +313,13 @@ export class Glass {
       U.uLens = [Math.min(L.aMax, L.aK * size) * k * ms.gain, Math.min(L.bMax, L.b0 + L.bK * size) * k, 3, 1];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);
       U.uLutSat = ms.tone.sat;
+      if (p.tint && p.tintLut) {
+        const rgb = toRGBA(p.tint).slice(0, 3);
+        const blue = toRGBA('blue').slice(0, 3);
+        const exact = rgb.every((v, i) => Math.abs(v - blue[i]) < 0.02);
+        U.uTint = [...rgb, exact ? 1 : 2];
+        U.uTintLut = p.tintLut.map((v) => v / 255);
+      }
       // Light-mode vibrancy keeps bright fine detail while dark detail sinks
       // into the material. Large Regular surfaces are much calmer than small
       // controls, so the bright-detail recovery fades out with size.
@@ -329,7 +338,7 @@ export class Glass {
     const modes = [-1, -1, -1, -1];
     for (let i = 0; i < 4; i++) {
       const f = p.fills[i];
-      U[`uF${i}`] = f && (!ms || p.tint) ? [...toRGBA(f[1]).slice(0, 3), f[2] * (p.fillStrength ?? ENGINE.fillStrength)] : [0, 0, 0, 0];
+      U[`uF${i}`] = f && !ms ? [...toRGBA(f[1]).slice(0, 3), f[2] * (p.fillStrength ?? ENGINE.fillStrength)] : [0, 0, 0, 0];
       if (f) modes[i] = BLEND_MODES.indexOf(f[0]);
     }
     U.uFM = modes;

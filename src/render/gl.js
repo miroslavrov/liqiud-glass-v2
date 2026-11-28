@@ -244,6 +244,7 @@ export class GLRenderer {
             const v = U[k];
             if (typeof v === 'number') gl.uniform1f(loc, v);
             else if (v.length === 5) gl.uniform1fv(loc, v);
+            else if (v.length === 15) gl.uniform3fv(loc, v);
             else if (v.length === 2) gl.uniform2fv(loc, v);
             else if (v.length === 3) gl.uniform3fv(loc, v);
             else gl.uniform4fv(loc, v);
@@ -291,6 +292,7 @@ export class GLRenderer {
           const v = U[k];
           if (typeof v === 'number') gl.uniform1f(loc, v);
           else if (v.length === 5) gl.uniform1fv(loc, v);
+          else if (v.length === 15) gl.uniform3fv(loc, v);
           else if (v.length === 2) gl.uniform2fv(loc, v);
           else if (v.length === 3) gl.uniform3fv(loc, v);
           else gl.uniform4fv(loc, v);
