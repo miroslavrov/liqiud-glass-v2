@@ -228,3 +228,13 @@ Hypothesis: the direct overlay architecture is browser-portable, with Firefox us
 Measurements at 1200×957, 180 scrolling frames, 19 glass elements: Safari 16.82ms avg / 20.0ms p95 / 27ms max; Firefox 16.81ms avg / 18.9ms p95 / 34.2ms max. Chrome remains noisier in this VM, but hiding only the composited overlay reduces the same scroll benchmark to 16.58ms avg / 19.8ms p95, showing the residual is compositor cost rather than JS (`jsPerFrame` about 0.14ms). Visual compare screenshots in desktop Safari and Firefox both render the measured materials correctly with no black LUT/edge fallback.
 
 Conclusion: cross-browser 60fps interaction is effectively at target on real desktop browsers. Further scroll gains must come from compositing architecture, not shader JS.
+
+## 2026-11-29 — calibrated continuous-corner approximation
+
+Hypothesis: rounded-rect corner error is geometric, not only optical: the shader superellipse begins curving too late and has the wrong exponent, so its normals rotate incorrectly even when the silhouette looks close.
+
+What changed: compared the shader contour with the SVG continuous-corner construction and swept extent/exponent coefficients against the flat iOS rect probe. Adopted extent `r * (1 + 0.8 * smoothing)` and exponent `2 + 2.0 * smoothing` instead of `0.42`/`1.6` coefficients. Capsules remain exact Euclidean stadiums.
+
+Numbers: flat k128 large rect RMSE improves from 6.38/2.46 (regular light/dark) to 2.53/1.95; clear rect is 2.82. Corner-region regular-light RMSE falls from 14.15 to about 5.33. Four-scene means improve to pattern light 11.22, pattern dark 10.32, blobs light 5.05, blobs dark 4.79.
+
+Conclusion: keep. This was the largest remaining geometric error. Next residual work is circular/capsule edge rasterisation and nonlinear edge color mixing on high-contrast backgrounds.
