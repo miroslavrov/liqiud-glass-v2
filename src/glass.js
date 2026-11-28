@@ -315,6 +315,10 @@ export class Glass {
     } else {
       U.uLens = [0, 1, 3, 0];
     }
+    // Real iOS materials have essentially no chromatic aberration. Keep it off
+    // by default for measured-capable variants (including tinted glass), but
+    // preserve it as an explicit user-controlled optical parameter.
+    if (p.measuredCapable) U.uDispersion = this.options.dispersion != null ? (p.dispersion / 100) * ENGINE.dispersionGain : 0;
     const modes = [-1, -1, -1, -1];
     for (let i = 0; i < 4; i++) {
       const f = p.fills[i];

@@ -104,6 +104,22 @@ vec4 sampleAt(vec2 s) {
   vec2 uv = (s - uRegion.xy) / uRegion.zw;
   return texture(uTex, vec2(uv.x, 1.0 - uv.y));
 }
+// Figma-style spectral sampling: eight triangularly weighted taps, with the
+// color channels taken from the leading, center and trailing samples.
+vec4 sampleSpectral(vec2 s, vec2 disp, float amount) {
+  vec4 acc = vec4(0.0);
+  float norm = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float q = float(i) / 7.0 - 0.5;
+    float w = 1.0 - abs(q * 2.0);
+    vec4 cr = sampleAt(s + (q + 0.5) * amount * disp);
+    vec4 cg = sampleAt(s + q * amount * disp);
+    vec4 cb = sampleAt(s + (q - 0.5) * amount * disp);
+    acc += vec4(cr.r, cg.g, cb.b, max(max(cr.a, cg.a), cb.a)) * w;
+    norm += w;
+  }
+  return acc / norm;
+}
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 vec3 setLum(vec3 c, float l) {
   c += l - lum(c);
@@ -191,15 +207,8 @@ void main() {
   if (uLens.w > 0.5) disp = -n * uLens.x * pow(max(1.0 - e / max(uLens.y, 1e-3), 0.0), uLens.z);
 
   vec4 col;
-  if (uDispersion > 0.001) {
-    float k = uDispersion;
-    vec4 cr = sampleAt(screen + disp * (1.0 - k));
-    vec4 cg = sampleAt(screen + disp);
-    vec4 cb = sampleAt(screen + disp * (1.0 + k));
-    col = vec4(cr.r, cg.g, cb.b, (cr.a + cg.a + cb.a) / 3.0);
-  } else {
-    col = sampleAt(screen + disp);
-  }
+  if (uDispersion > 0.001) col = sampleSpectral(screen + disp, disp, uDispersion);
+  else col = sampleAt(screen + disp);
   vec3 c = col.a > 0.0 ? col.rgb / col.a : vec3(0.0);
 
   if (uLens.w > 0.5) {
