@@ -121,7 +121,7 @@ export function resolveMaterial(variant = 'regular', scheme = 'light', over = {}
     tint: over.tint,
     tintLut: over.tint ? TINT_BLUE[scheme] : null,
     measuredCapable: !!MEASURED[variant],
-    measured: over.measured === false ? null : MEASURED[variant] ? { lens: MEASURED[variant].lens, tone: { ...MEASURED[variant].tone[scheme], ...(over.tone || {}) }, blur: over.blur, blurLaw: over.blurLaw || MEASURED[variant].blur, detail: over.detail, gain: (over.refraction ?? 70) / 70 } : null,
+    measured: over.measured === false ? null : MEASURED[variant] ? { lens: MEASURED[variant].lens, tone: { ...MEASURED[variant].tone[scheme], ...(over.tone || {}) }, blur: over.blur, blurLaw: over.blurLaw || MEASURED[variant].blur, detail: over.detail, gain: ((over.refraction ?? 70) / 70) * ((1 - 1 / q.ior) / (1 - 1 / ENGINE.ior)) } : null,
   };
 }
 
