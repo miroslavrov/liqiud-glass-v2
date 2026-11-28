@@ -145,31 +145,42 @@ void main() {
   float px = 1.0 / uDpr;
   float a = cover(d) * uOpacity;
 
-  // outside: drop shadow + linear-burn rim, both only where the glass is not
+  // Outside terms contribute only inside the anti-aliased contour or beyond it.
+  // In particular the linear-burn rim samples the backdrop, so keep that texture
+  // fetch and its two side SDFs out of the flat interior.
   vec4 outside = vec4(0.0);
-  if (uShadow.x > 0.0) {
-    float ds = sdf(p - uShadow.zw);
-    float sg = max(uShadow.y * 0.5, 0.5);
-    outside.a = uShadow.x * (1.0 - smoothstep(-2.0 * sg, 2.0 * sg, ds));
-  }
-  if (uRimBurn.x < 1.0 || uRimBurn.y < 1.0) {
-    float k = (1.0 - uRimBurn.x) * cover(d - uRimBurn.z * uScale);
-    vec2 so = vec2(uRimBurn.w * uScale, 0.0);
-    float sp = 0.75 * uScale;
-    k += (1.0 - uRimBurn.y) * (cover(sdf(p - so) + sp) + cover(sdf(p + so) + sp));
-    float bl = max(lum(sampleAt(screen).rgb), 0.05);
-    float ka = clamp(k / bl, 0.0, 1.0);
-    outside.a = 1.0 - (1.0 - outside.a) * (1.0 - ka);
+  if (a < 0.999) {
+    if (uShadow.x > 0.0) {
+      float ds = sdf(p - uShadow.zw);
+      float sg = max(uShadow.y * 0.5, 0.5);
+      outside.a = uShadow.x * (1.0 - smoothstep(-2.0 * sg, 2.0 * sg, ds));
+    }
+    if (uRimBurn.x < 1.0 || uRimBurn.y < 1.0) {
+      float k = (1.0 - uRimBurn.x) * cover(d - uRimBurn.z * uScale);
+      vec2 so = vec2(uRimBurn.w * uScale, 0.0);
+      float sp = 0.75 * uScale;
+      k += (1.0 - uRimBurn.y) * (cover(sdf(p - so) + sp) + cover(sdf(p + so) + sp));
+      float bl = max(lum(sampleAt(screen).rgb), 0.05);
+      float ka = clamp(k / bl, 0.0, 1.0);
+      outside.a = 1.0 - (1.0 - outside.a) * (1.0 - ka);
+    }
   }
   outside.a *= uOpacity;
   if (a <= 0.0) { o = vec4(0.0, 0.0, 0.0, outside.a); return; }
 
-  float eps = 0.5;
-  vec2 g = vec2(sdf(p + vec2(eps, 0.0)) - sdf(p - vec2(eps, 0.0)), sdf(p + vec2(0.0, eps)) - sdf(p - vec2(0.0, eps)));
-  vec2 n = length(g) > 1e-5 ? normalize(g) : vec2(0.0);
-
   float e = max(-d, 0.0);
   float bez = max(uBezel, 0.001);
+  // Surface orientation is only observable inside the optical edge bands
+  // (lens/bezel, directional rim and touch rim). In the flat interior the
+  // slope is exactly zero, so avoid four extra SDF evaluations per pixel.
+  float nBand = max(bez, max(uLens.y, uRim + uTouch.z * 0.15)) + 2.0 * px;
+  vec2 n = vec2(0.0);
+  if (e < nBand) {
+    float eps = 0.5;
+    vec2 g = vec2(sdf(p + vec2(eps, 0.0)) - sdf(p - vec2(eps, 0.0)), sdf(p + vec2(0.0, eps)) - sdf(p - vec2(0.0, eps)));
+    n = length(g) > 1e-5 ? normalize(g) : vec2(0.0);
+  }
+
   float t = clamp(e / bez, 0.0, 1.0);
   float u = 1.0 - t;
   float up = pow(u, uProfile);

@@ -12,3 +12,13 @@ Measurements: `tools/diff.sh` on 402×874 @3x headless Chrome shots.
 | blobs dark | 15.06 | 11.88 | 17.50 | 10.01 | 10.76 | 10.41 | 7.42 | 11.87 |
 
 Visual baseline: geometry/lens is already close; biggest numeric error is Regular on sharp pattern, especially dark circles/capsules. Tinted circle on blobs is also high. Initial priority: performance interactions, then measured adaptive Regular tone.
+
+## 2026-11-28 23:52 MSK — GPU shader branch reduction
+
+Hypothesis: most pixels are flat interior, so edge-only normal finite differences and outside rim-burn sampling are wasted GPU work.
+
+Change: compute the four-tap SDF normal only inside the visible optical edge band; compute outside rim-burn/backdrop sampling only inside the anti-aliased contour.
+
+Measurements: RMSE unchanged in all four calibration cases (17.56 / 21.61 / 10.07 / 11.87). Scroll benchmark improved from avgFrame 26.68, p95 34.4, max 183.1 to avgFrame 16.60, p95 19.8, max 34.0.
+
+Conclusion: keep. The output is metrically identical and scroll reaches the 60 fps target in real Chrome.
