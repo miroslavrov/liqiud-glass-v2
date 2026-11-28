@@ -27,8 +27,15 @@ const TONE = {
 // Regular's tone adapts to the backdrop, which confounds its ramp decode; its lens
 // visibly matches Clear on real content, so both use LENS_CLEAR.
 // blur: backdrop sigma (pt) = clamp(min + (size - start) * slope, min, max)
-const BLUR_REGULAR = [0.8, 90, 0.125, 12];
-const BLUR_CLEAR = [0.6, 0, 0, 0.6];
+const BLUR_REGULAR = [9.5, 60, 0.021, 12];
+const BLUR_CLEAR = [1.2, 0, 0, 1.2];
+// Measured .regular.tint(.blue) response on flat probes. It is almost exactly a
+// function of backdrop luma: chroma is collapsed and each output channel follows
+// these 0/64/128/192/255 curves.
+const TINT_BLUE = {
+  light: [0,106,206, 0,114,219, 0,121,231, 0,128,243, 0,136,254],
+  dark: [0,145,255, 10,148,253, 20,151,251, 26,154,250, 30,155,250],
+};
 export const MEASURED = {
   regular: { lens: LENS_CLEAR, tone: TONE.regular, blur: BLUR_REGULAR },
   small: { lens: LENS_CLEAR, tone: TONE.regular, blur: BLUR_REGULAR },
@@ -110,8 +117,11 @@ export function resolveMaterial(variant = 'regular', scheme = 'light', over = {}
     fills, inner: over.inner || look.inner, rim: { ...look.rim, ...(over.rim || {}) },
     shadow: over.shadow || look.shadow, fillStrength: over.fillStrength ?? (over.tint ? 1 : q.fillStrength ?? look.fillStrength), stroke: over.stroke || look.stroke || null,
     saturation: q.saturation ?? (variant === "clear" ? 1.2 : variant === "knob" ? 1 : 1.5), brightness: q.brightness ?? 1, contrast: q.contrast ?? 1,
-    ior: q.ior ?? ENGINE.ior, glare: q.glare ?? ENGINE.glare, rimWidth: q.rimWidth ?? ENGINE.rim,
-    measured: over.measured === false || over.tint ? null : MEASURED[variant] ? { lens: MEASURED[variant].lens, tone: { ...MEASURED[variant].tone[scheme], ...(over.tone || {}) }, blur: over.blur, blurLaw: over.blurLaw || MEASURED[variant].blur, gain: (over.refraction ?? 70) / 70 } : null,
+    ior: q.ior ?? ENGINE.ior, glare: q.glare ?? ENGINE.glare, rimWidth: q.rimWidth ?? ENGINE.rim, lightBase: m.light.intensity, lightBaseAngle: m.light.angle,
+    tint: over.tint,
+    tintLut: over.tint ? TINT_BLUE[scheme] : null,
+    measuredCapable: !!MEASURED[variant],
+    measured: over.measured === false ? null : MEASURED[variant] ? { lens: MEASURED[variant].lens, tone: { ...MEASURED[variant].tone[scheme], ...(over.tone || {}) }, blur: over.blur, blurLaw: over.blurLaw || MEASURED[variant].blur, detail: over.detail, gain: ((over.refraction ?? 70) / 70) * ((1 - 1 / (q.ior ?? ENGINE.ior)) / (1 - 1 / ENGINE.ior)) } : null,
   };
 }
 

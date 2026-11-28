@@ -53,7 +53,9 @@ precision highp float;
 in vec2 vPos;
 out vec4 o;
 uniform sampler2D uTex;
+uniform sampler2D uSharp;
 uniform vec4 uRegion;
+uniform vec4 uRegionSharp;
 uniform vec2 uCanvasOrigin;
 uniform vec2 uCanvasSize;
 uniform vec2 uCenter;
@@ -85,7 +87,13 @@ uniform float uGlare;
 uniform vec4 uShadow;
 uniform float uOpacity;
 uniform vec4 uLens;        // measured lens: A, b (screen px), exponent, enabled
+uniform sampler2D uRimLut;
+uniform vec4 uRimParams;   // measured edge light: table, scale, width scale, enabled
+uniform float uRimAngle;
+uniform vec3 uDetail;      // vibrancy: positive/negative high-frequency gain, enabled
 uniform float uLut[5];     // measured tone curve on luma
+uniform vec3 uTintLut[5];
+uniform vec4 uTint;       // rgb, 0 off / 1 exact measured blue / 2 scaled custom tint
 uniform float uLutSat;
 uniform vec4 uTouch;       // interactive glow: local xy, radius, strength
 
@@ -103,6 +111,22 @@ float sdf(vec2 p) {
 vec4 sampleAt(vec2 s) {
   vec2 uv = (s - uRegion.xy) / uRegion.zw;
   return texture(uTex, vec2(uv.x, 1.0 - uv.y));
+}
+// Figma-style spectral sampling: eight triangularly weighted taps, with the
+// color channels taken from the leading, center and trailing samples.
+vec4 sampleSpectral(vec2 s, vec2 disp, float amount) {
+  vec4 acc = vec4(0.0);
+  float norm = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float q = float(i) / 7.0 - 0.5;
+    float w = 1.0 - abs(q * 2.0);
+    vec4 cr = sampleAt(s + (q + 0.5) * amount * disp);
+    vec4 cg = sampleAt(s + q * amount * disp);
+    vec4 cb = sampleAt(s + (q - 0.5) * amount * disp);
+    acc += vec4(cr.r, cg.g, cb.b, max(max(cr.a, cg.a), cb.a)) * w;
+    norm += w;
+  }
+  return acc / norm;
 }
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 vec3 setLum(vec3 c, float l) {
@@ -125,7 +149,7 @@ vec3 blend(vec3 b, vec3 s, float m) {
 }
 vec3 layer(vec3 c, vec4 f, float m) {
   if (m < -0.5 || f.a <= 0.0) return c;
-  return mix(c, blend(c, f.rgb, m), f.a);
+  return mix(c, blend(c, f.rgb, m), clamp(f.a, 0.0, 1.0));
 }
 // Figma inner shadow, evaluated analytically on the shape SDF.
 vec3 innerShadow(vec3 c, vec2 p, vec4 s, vec4 sc) {
@@ -137,6 +161,18 @@ vec3 innerShadow(vec3 c, vec2 p, vec4 s, vec4 sc) {
 }
 float cover(float d) { return clamp(0.5 - d * uDpr, 0.0, 1.0); }
 
+float measuredRim(vec2 n, float e) {
+  if (uRimParams.w < 0.5) return 0.0;
+  float theta = atan(n.y, n.x) - uRimAngle;
+  if (theta < 0.0) theta += 6.28318530718;
+  float x = theta / 6.28318530718 + 0.5 / 64.0;
+  float er = clamp(e / max(uRimParams.z, 0.001), 0.0, 3.0);
+  float row = (er / 3.0) * 15.0;
+  float y = (uRimParams.x * 16.0 + row + 0.5) / 48.0;
+  float q = texture(uRimLut, vec2(x, y)).r;
+  return ((q * 320.0 - 160.0) / 255.0) * uRimParams.y;
+}
+
 void main() {
   vec2 local = vPos * uCanvasSize;
   vec2 p = local - uCenter;
@@ -145,31 +181,42 @@ void main() {
   float px = 1.0 / uDpr;
   float a = cover(d) * uOpacity;
 
-  // outside: drop shadow + linear-burn rim, both only where the glass is not
+  // Outside terms contribute only inside the anti-aliased contour or beyond it.
+  // In particular the linear-burn rim samples the backdrop, so keep that texture
+  // fetch and its two side SDFs out of the flat interior.
   vec4 outside = vec4(0.0);
-  if (uShadow.x > 0.0) {
-    float ds = sdf(p - uShadow.zw);
-    float sg = max(uShadow.y * 0.5, 0.5);
-    outside.a = uShadow.x * (1.0 - smoothstep(-2.0 * sg, 2.0 * sg, ds));
-  }
-  if (uRimBurn.x < 1.0 || uRimBurn.y < 1.0) {
-    float k = (1.0 - uRimBurn.x) * cover(d - uRimBurn.z * uScale);
-    vec2 so = vec2(uRimBurn.w * uScale, 0.0);
-    float sp = 0.75 * uScale;
-    k += (1.0 - uRimBurn.y) * (cover(sdf(p - so) + sp) + cover(sdf(p + so) + sp));
-    float bl = max(lum(sampleAt(screen).rgb), 0.05);
-    float ka = clamp(k / bl, 0.0, 1.0);
-    outside.a = 1.0 - (1.0 - outside.a) * (1.0 - ka);
+  if (a < 0.999) {
+    if (uShadow.x > 0.0) {
+      float ds = sdf(p - uShadow.zw);
+      float sg = max(uShadow.y * 0.5, 0.5);
+      outside.a = uShadow.x * (1.0 - smoothstep(-2.0 * sg, 2.0 * sg, ds));
+    }
+    if (uRimBurn.x < 1.0 || uRimBurn.y < 1.0) {
+      float k = (1.0 - uRimBurn.x) * cover(d - uRimBurn.z * uScale);
+      vec2 so = vec2(uRimBurn.w * uScale, 0.0);
+      float sp = 0.75 * uScale;
+      k += (1.0 - uRimBurn.y) * (cover(sdf(p - so) + sp) + cover(sdf(p + so) + sp));
+      float bl = max(lum(sampleAt(screen).rgb), 0.05);
+      float ka = clamp(k / bl, 0.0, 1.0);
+      outside.a = 1.0 - (1.0 - outside.a) * (1.0 - ka);
+    }
   }
   outside.a *= uOpacity;
   if (a <= 0.0) { o = vec4(0.0, 0.0, 0.0, outside.a); return; }
 
-  float eps = 0.5;
-  vec2 g = vec2(sdf(p + vec2(eps, 0.0)) - sdf(p - vec2(eps, 0.0)), sdf(p + vec2(0.0, eps)) - sdf(p - vec2(0.0, eps)));
-  vec2 n = length(g) > 1e-5 ? normalize(g) : vec2(0.0);
-
   float e = max(-d, 0.0);
   float bez = max(uBezel, 0.001);
+  // Surface orientation is only observable inside the optical edge bands
+  // (lens/bezel, directional rim and touch rim). In the flat interior the
+  // slope is exactly zero, so avoid four extra SDF evaluations per pixel.
+  float nBand = max(bez, max(max(uLens.y, uRimParams.w > 0.5 ? 3.0 * uRimParams.z : 0.0), uRim + uTouch.z * 0.15)) + 2.0 * px;
+  vec2 n = vec2(0.0);
+  if (e < nBand) {
+    float eps = 0.5;
+    vec2 g = vec2(sdf(p + vec2(eps, 0.0)) - sdf(p - vec2(eps, 0.0)), sdf(p + vec2(0.0, eps)) - sdf(p - vec2(0.0, eps)));
+    n = length(g) > 1e-5 ? normalize(g) : vec2(0.0);
+  }
+
   float t = clamp(e / bez, 0.0, 1.0);
   float u = 1.0 - t;
   float up = pow(u, uProfile);
@@ -180,29 +227,39 @@ void main() {
   if (uLens.w > 0.5) disp = -n * uLens.x * pow(max(1.0 - e / max(uLens.y, 1e-3), 0.0), uLens.z);
 
   vec4 col;
-  if (uDispersion > 0.001) {
-    float k = uDispersion;
-    vec4 cr = sampleAt(screen + disp * (1.0 - k));
-    vec4 cg = sampleAt(screen + disp);
-    vec4 cb = sampleAt(screen + disp * (1.0 + k));
-    col = vec4(cr.r, cg.g, cb.b, (cr.a + cg.a + cb.a) / 3.0);
-  } else {
-    col = sampleAt(screen + disp);
-  }
+  if (uDispersion > 0.001) col = sampleSpectral(screen + disp, disp, uDispersion);
+  else col = sampleAt(screen + disp);
   vec3 c = col.a > 0.0 ? col.rgb / col.a : vec3(0.0);
+  if (uDetail.z > 0.5) {
+    vec2 uv = (screen + disp - uRegionSharp.xy) / uRegionSharp.zw;
+    vec4 sharp = texture(uSharp, vec2(uv.x, 1.0 - uv.y));
+    vec3 hi = sharp.a > 0.0 ? sharp.rgb / sharp.a : vec3(0.0);
+    float dy = dot(hi, vec3(0.2126, 0.7152, 0.0722)) - dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c += (hi - c) * (dy >= 0.0 ? uDetail.x : uDetail.y);
+  }
 
   if (uLens.w > 0.5) {
     float Y = dot(c, vec3(0.2126, 0.7152, 0.0722));
     float x = clamp(Y, 0.0, 1.0) * 4.0;
     int i = int(min(floor(x), 3.0));
-    float Yo = mix(uLut[i], uLut[i + 1], x - float(i));
-    c = clamp(Yo + (c - Y) * uLutSat, 0.0, 1.0);
-  } else {
-    c = mix(vec3(lum(c)), c, uSaturation);
-    c = (c - 0.5) * uContrast + 0.5;
-    c *= uBrightness;
-    c = clamp(c, 0.0, 1.0);
+    float f = x - float(i);
+    if (uTint.w > 0.5) {
+      vec3 exact = mix(uTintLut[i], uTintLut[i + 1], f);
+      if (uTint.w < 1.5) c = exact;
+      else {
+        float ly = max(dot(exact, vec3(0.2126, 0.7152, 0.0722)), 0.02);
+        float lt = max(dot(uTint.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
+        c = clamp(uTint.rgb * (ly / lt), 0.0, 1.0);
+      }
+    } else {
+      float Yo = mix(uLut[i], uLut[i + 1], f);
+      c = clamp(Yo + (c - Y) * uLutSat, 0.0, 1.0);
+    }
   }
+  c = mix(vec3(lum(c)), c, uSaturation);
+  c = (c - 0.5) * uContrast + 0.5;
+  c *= uBrightness;
+  c = clamp(c, 0.0, 1.0);
 
   c = layer(c, uF0, uFM.x);
   c = layer(c, uF1, uFM.y);
@@ -214,14 +271,18 @@ void main() {
   if (uStrokeW > 0.0) c = mix(c, uStroke.rgb, uStroke.a * (1.0 - cover(d + uStrokeW * uScale)));
 
   // Figma "Light": angle + intensity drive the specular rim and glare
-  float f = dot(n, uLight);
   float rimMask = 1.0 - smoothstep(0.0, uRim + px, e);
-  float rim = rimMask * (0.22 + 0.78 * pow(abs(f), 1.6)) * (f > 0.0 ? 1.0 : 0.65);
-  vec3 L3 = normalize(vec3(uLight, 0.45));
-  vec3 refl = reflect(vec3(0.0, 0.0, -1.0), N);
-  float spec = pow(max(dot(refl, L3), 0.0), 18.0) + 0.6 * pow(max(dot(refl, vec3(-L3.xy, L3.z)), 0.0), 18.0);
-  float glare = spec * smoothstep(1.0, 0.0, t) * uGlare;
-  c += vec3(1.0) * (rim + glare) * uLightIntensity;
+  if (uRimParams.w > 0.5) {
+    if (e < 3.0 * uRimParams.z) c += vec3(measuredRim(n, e));
+  } else {
+    float f = dot(n, uLight);
+    float rim = rimMask * (0.22 + 0.78 * pow(abs(f), 1.6)) * (f > 0.0 ? 1.0 : 0.65);
+    vec3 L3 = normalize(vec3(uLight, 0.45));
+    vec3 refl = reflect(vec3(0.0, 0.0, -1.0), N);
+    float spec = pow(max(dot(refl, L3), 0.0), 18.0) + 0.6 * pow(max(dot(refl, vec3(-L3.xy, L3.z)), 0.0), 18.0);
+    float glare = spec * smoothstep(1.0, 0.0, t) * uGlare;
+    c += vec3(1.0) * (rim + glare) * uLightIntensity;
+  }
   // Touch glow: soft light under the finger that also brightens the nearby rim.
   if (uTouch.w > 0.001) {
     float r = max(uTouch.z, 1.0);

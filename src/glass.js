@@ -15,7 +15,7 @@ let rendererFailed = false;
 function getRenderer() {
   if (!renderer && !rendererFailed) {
     try {
-      renderer = new GLRenderer();
+      renderer = new GLRenderer(true);
     } catch (e) {
       rendererFailed = true;
       console.warn(e);
@@ -29,6 +29,15 @@ const backdrops = new Map();
 let defaultBackdropTarget = null;
 let globalDirty = true;
 let running = false;
+let motionUntil = 0;
+let scrollTimer = null;
+
+function scrollInvalidate() {
+  motionUntil = performance.now() + 160;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(invalidateAll, 170);
+  invalidateAll();
+}
 
 function backdropFor(target) {
   if (!target) return null;
@@ -67,6 +76,8 @@ function tick(dt, now) {
   if (r) r.frame++;
   const dirty = globalDirty;
   globalDirty = false;
+  const states = new Map();
+  let forceDirect = false;
   for (const g of instances) {
     if (g._animators.size) {
       for (const fn of [...g._animators]) if (fn(dt, now) === false) g._animators.delete(fn);
@@ -75,7 +86,15 @@ function tick(dt, now) {
     }
     const dyn = g._backdrop()?.dynamic;
     if (dyn) keepAlive = true;
-    if (dirty || g._dirty || dyn) g._render();
+    const on = dirty || g._dirty || dyn;
+    states.set(g, on);
+    if (r?.direct && on) forceDirect = true;
+  }
+  // A shared screen-space overlay cannot be partially cleared: once any job is
+  // dirty, all visible jobs must be composited again in document order.
+  for (const g of instances) {
+    if (r?.direct && forceDirect) g._render(!!states.get(g));
+    else if (states.get(g)) g._render(true);
   }
   r?.flush();
   if (!keepAlive && !globalDirty) {
@@ -89,7 +108,7 @@ let listening = false;
 function listen() {
   if (listening || typeof window === 'undefined') return;
   listening = true;
-  addEventListener('scroll', invalidateAll, { passive: true, capture: true });
+  addEventListener('scroll', scrollInvalidate, { passive: true, capture: true });
   addEventListener('resize', invalidateAll, { passive: true });
   matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', invalidateAll);
 }
@@ -170,6 +189,7 @@ export class Glass {
     this.canvas.remove();
     this.shadow.remove();
     this.el.classList.remove('lg-glass');
+    invalidateAll();
   }
 
   _backdrop() {
@@ -191,7 +211,7 @@ export class Glass {
     this.shadow.style.display = 'none';
   }
 
-  _render() {
+  _render(dirty = true) {
     this._dirty = false;
     const el = this.el;
     if (!el.isConnected) return;
@@ -208,16 +228,18 @@ export class Glass {
       if (!gl || !bd) this._fallback(p, lw, lh);
       return;
     }
-    this.canvas.style.display = '';
+    this.canvas.style.display = gl.direct ? 'none' : '';
+    if (gl.direct) gl.attachOverlay(bd.target);
 
     const k = rect.width / lw;
-    const dpr = Math.min(devicePixelRatio || 1, this.options.maxDpr || 3);
+    let dpr = Math.min(devicePixelRatio || 1, this.options.maxDpr || 3);
+    if (this._animators.size || performance.now() < motionUntil) dpr = Math.min(dpr, this.options.motionDpr || 1.25);
     const d = this.deform;
     const shadow = p.shadow || [0, 0, 0, 0];
     // Canvas only needs to cover the deformed shape plus the 1-2px outer rim.
     const needX = Math.max(0, (lw * (d.sx * d.scale - 1)) / 2) + Math.abs(d.x);
     const needY = Math.max(0, (lh * (d.sy * d.scale - 1)) / 2) + Math.abs(d.y);
-    const pad = Math.ceil((Math.max(needX, needY) + 4) / 8) * 8;
+    const pad = Math.ceil((Math.max(needX, needY, this.options.overflow || 0) + 4) / 8) * 8;
     const radiusPx = resolveRadius(this.options.radius, lw, lh);
     const sh = `${shadow[2]}px ${shadow[3]}px ${shadow[1]}px rgba(0,0,0,${shadow[0] * (this.options.opacity ?? 1)})|${radiusPx}px|translate(${d.x}px,${d.y}px) scale(${d.sx * d.scale},${d.sy * d.scale})`;
     if (this._sh !== sh) {
@@ -253,7 +275,7 @@ export class Glass {
     const depth = p.depth * k;
     const bezel = Math.min(depth, minHalf);
     const refract = (p.refraction / 100) * ENGINE.refractionGain;
-    const blur = (p.measured ? p.measured.blur ?? measuredBlur(p, Math.min(lw, lh)) : p.frost * p.frost * ENGINE.frostToSigma) * k;
+    const blur = (p.measured && this.options.frost == null ? p.measured.blur ?? measuredBlur(p, Math.min(lw, lh)) : p.frost * p.frost * ENGINE.frostToSigma) * k;
     const a = ((p.light.angle - 90) * Math.PI) / 180;
 
     const U = {
@@ -284,6 +306,10 @@ export class Glass {
       uStrokeW: p.stroke ? p.stroke[1] : 0,
       uOpacity: this.options.opacity ?? 1,
       uTouch: [this.touch.x - origin[0], this.touch.y - origin[1], Math.max(Math.min(sw, shh) * 0.9, 36 * k), this.touch.a * (this.options.glow ?? 1)],
+      uTint: [0, 0, 0, 0],
+      uTintLut: new Array(15).fill(0),
+      uRimParams: [0, 0, 1, 0],
+      uRimAngle: 0,
     };
     const ms = p.measured;
     if (ms) {
@@ -293,14 +319,41 @@ export class Glass {
       U.uLens = [Math.min(L.aMax, L.aK * size) * k * ms.gain, Math.min(L.bMax, L.b0 + L.bK * size) * k, 3, 1];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);
       U.uLutSat = ms.tone.sat;
+      if (this.options.saturation == null) U.uSaturation = 1;
+      if (this.options.brightness == null) U.uBrightness = 1;
+      if (this.options.contrast == null) U.uContrast = 1;
+      if (p.tint && p.tintLut) {
+        const rgb = toRGBA(p.tint).slice(0, 3);
+        const blue = toRGBA('blue').slice(0, 3);
+        const exact = rgb.every((v, i) => Math.abs(v - blue[i]) < 0.02);
+        U.uTint = [...rgb, exact ? 1 : 2];
+        U.uTintLut = p.tintLut.map((v) => v / 255);
+      }
+      // Light-mode vibrancy keeps bright fine detail while dark detail sinks
+      // into the material. Large Regular surfaces are much calmer than small
+      // controls, so the bright-detail recovery fades out with size.
+      const vib = Math.max(0, 0.45 * (1 - (size - 60) / 90));
+      const detail = ms.detail || (p.variant === 'regular' ? (p.scheme === 'dark' ? [0, vib * 0.9] : [vib, 0]) : [0, 0]);
+      U.uDetail = [detail[0], detail[1], detail[0] || detail[1] ? 1 : 0];
+      const rimTable = p.variant === 'clear' ? 0 : p.scheme === 'dark' ? 2 : 1;
+      const rimScale = this.options.light?.intensity != null ? p.light.intensity / Math.max(p.lightBase, 1e-3) : 1;
+      U.uRimParams = [rimTable, rimScale, 1, 1];
+      U.uRimBurn = [1, 1, p.rim.spread, p.rim.offset];
+      U.uRimAngle = this.options.light?.angle != null ? ((p.light.angle - p.lightBaseAngle) * Math.PI) / 180 : 0;
       U.uDispersion = 0;
     } else {
       U.uLens = [0, 1, 3, 0];
+      U.uDetail = [0, 0, 0];
     }
+    // Real iOS materials have essentially no chromatic aberration. Keep it off
+    // by default for measured-capable variants (including tinted glass), but
+    // preserve it as an explicit user-controlled optical parameter.
+    if (p.measuredCapable) U.uDispersion = this.options.dispersion != null ? (p.dispersion / 100) * ENGINE.dispersionGain : 0;
     const modes = [-1, -1, -1, -1];
+    const fillOverride = this.options.fills || this.options.fillStrength != null;
     for (let i = 0; i < 4; i++) {
       const f = p.fills[i];
-      U[`uF${i}`] = f && (!ms || p.tint) ? [...toRGBA(f[1]).slice(0, 3), f[2] * (p.fillStrength ?? ENGINE.fillStrength)] : [0, 0, 0, 0];
+      U[`uF${i}`] = f && (!ms || fillOverride) ? [...toRGBA(f[1]).slice(0, 3), f[2] * (p.fillStrength ?? ENGINE.fillStrength)] : [0, 0, 0, 0];
       if (f) modes[i] = BLEND_MODES.indexOf(f[0]);
     }
     U.uFM = modes;
@@ -310,7 +363,7 @@ export class Glass {
       U[`uSC${i}`] = s ? [...toRGBA(s.color).slice(0, 3), BLEND_MODES.indexOf(s.mode)] : [0, 0, 0, -1];
     }
 
-    gl.render({ backdrop: bd, blur, out: { w: pxW, h: pxH }, ctx: this.ctx, uniforms: U });
+    gl.render({ backdrop: bd, blur, out: { x: origin[0], y: origin[1], w: csize[0], h: csize[1], dpr }, ctx: this.ctx, uniforms: U, owner: this, dirty });
   }
 
   // SVG path for the current shape, handy for clip-path on content layers.

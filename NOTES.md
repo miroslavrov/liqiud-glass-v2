@@ -1,0 +1,141 @@
+# Liquid Glass calibration journal
+
+## 2026-11-28 23:45 MSK — baseline after importing agent kit
+
+Measurements: `tools/diff.sh` on 402×874 @3x headless Chrome shots.
+
+| case | circle-regular | circle-clear | circle-tint | cap-regular | cap-clear | rect-regular | rect-clear | mean |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| pattern light | 25.50 | 14.40 | 13.61 | 19.73 | 19.76 | 12.12 | 17.82 | 17.56 |
+| pattern dark | 30.47 | 17.15 | 19.16 | 28.09 | 19.78 | 18.52 | 18.13 | 21.61 |
+| blobs light | 6.52 | 9.81 | 20.00 | 7.37 | 11.38 | 7.85 | 7.55 | 10.07 |
+| blobs dark | 15.06 | 11.88 | 17.50 | 10.01 | 10.76 | 10.41 | 7.42 | 11.87 |
+
+Visual baseline: geometry/lens is already close; biggest numeric error is Regular on sharp pattern, especially dark circles/capsules. Tinted circle on blobs is also high. Initial priority: performance interactions, then measured adaptive Regular tone.
+
+## 2026-11-28 23:52 MSK — GPU shader branch reduction
+
+Hypothesis: most pixels are flat interior, so edge-only normal finite differences and outside rim-burn sampling are wasted GPU work.
+
+Change: compute the four-tap SDF normal only inside the visible optical edge band; compute outside rim-burn/backdrop sampling only inside the anti-aliased contour.
+
+Measurements: RMSE unchanged in all four calibration cases (17.56 / 21.61 / 10.07 / 11.87). Scroll benchmark improved from avgFrame 26.68, p95 34.4, max 183.1 to avgFrame 16.60, p95 19.8, max 34.0.
+
+Conclusion: keep. The output is metrically identical and scroll reaches the 60 fps target in real Chrome.
+
+## Working state checkpoint — 2026-11-29 00:02 MSK
+
+- Figma login succeeded in CDP Chrome profile (`~/cprof`) with user-supplied account. The iOS/iPadOS 27 file is open locally.
+- Figma WASM was downloaded only into ignored `out/figma-engine/`; distilled facts are committed in `docs/figma-engine-notes.md`.
+- Key Figma renderer fact: precomputed tiles + height/bevel textures, no expensive final-pass exact SDF. WGSL details in the committed notes.
+- Current branch: `devin/liquid-glass-optimization`; pushed.
+- Scroll benchmark after shader branch reduction: avgFrame 16.60, p95 19.8, target reached; RMSE unchanged in all 4 comparisons.
+- Drag benchmark tooling is currently flaky: raw CDP and Playwright runs hang while the demo renderer/GPU process stays busy. Next suspected fix: `overflow` option is passed by controls but unused in `Glass._render`; use it to stabilize canvas padding and avoid resizing during jelly deformation. Measure before/after.
+- `out/` must not be committed.
+
+## Cycle 2 — adaptive motion resolution + fixed overflow padding
+
+Hypothesis: interaction/scroll cost is dominated by device-pixel shader+copy area; Apple-style motion can tolerate temporary resolution reduction if settled frames are full resolution. Also controls already pass `overflow`, but it was ignored, so jelly deformation resized canvases repeatedly.
+
+Change:
+- use `motionDpr` cap 1.75 while springs are active or within 160ms after scrolling;
+- force one final full-resolution invalidation after scrolling stops;
+- include `overflow` in fixed canvas padding.
+
+Result, real Chrome scroll emulation:
+- DPR2: avgFrame 16.67/16.61, p95 18.6/18.3, max 33.3 (two runs)
+- DPR3: avgFrame 16.73/16.85, p95 18.6/18.7, max 33.3/33.4 (two runs)
+- static RMSE unchanged exactly: pattern light 17.56, pattern dark 21.61, blobs light 10.07, blobs dark 11.87
+
+Conclusion: keep. Static quality is unchanged and high-DPR motion hits 60fps target in Chrome emulation.
+
+## Cycle 3 — single-overlay rendering architecture
+
+Hypothesis: Safari's bottleneck is not shader JS setup but copying each WebGL atlas tile into many 2D canvases and compositing many layers. Figma instead renders glass as a screen-space pass over tiles.
+
+Change:
+- render all glass jobs directly into one fixed transparent WebGL overlay inserted immediately after the backdrop and before page content;
+- draw jobs at their screen-space rectangles, removing all per-element `drawImage` copies;
+- composite nested glass jobs with premultiplied-alpha blending;
+- keep per-element canvases only as the non-overlay fallback path.
+
+Result:
+- Safari 26.6 scroll, DPR1, 19 glass elements: before avgFrame 57.14, p95 254, max 481; after avgFrame 16.59, p95 18, max 19.
+- Chrome DPR1: avgFrame 16.51, p95 18.2; DPR2: 16.57/18.6; DPR3 repeated runs: 16.48–16.50 avg, 18.6–18.7 p95, 18.9–19.5 max.
+- Static pattern-light compare RMSE mean 17.60 vs 17.56 baseline; per-element differences are within 0.36 RMSE except cap-clear +0.36 and rect-regular -0.27. Needs visual verification of nested controls, but isolated reference geometry is effectively unchanged.
+
+Conclusion: keep. This is the required cross-browser performance architecture.
+
+### Overlay nested-compositing fix
+
+Initial overlay captures could show rectangular holes around nested slider/toggle glass. Root cause: `layer()` disables GL blending when it creates a cached blur target, so the first overlay frame could draw later nested jobs with blending disabled and overwrite the parent glass with transparent pixels. Re-enable premultiplied-alpha blending after every `layer()` call. Verified in a fresh headless Chrome screenshot: parent panel is continuous and slider rows no longer cut holes.
+
+## Checkpoint — after overlay/review fixes
+
+- GitHub Pages workflow PR #2 was squash-merged; Pages is enabled in workflow mode and https://miroslavrov.github.io/liqiud-glass-v2/ serves the demo.
+- Controlled drag benchmark with no competing calibration/headless Chrome load: `.lg-slider` avg 16.7, p95 18.6, max 18.8; `.drag` avg 16.7, p95 18.7, max 20.6; `.lg-btn` avg 16.7, p95 18.6, max 18.8; `.lg-toggle` avg 16.7, p95 18.6, max 19.2. Earlier bad drag numbers were measurement interference from calibration Chrome instances.
+- iOS 27 Simulator (iPhone 17, booted UDID E0224A22-F874-4B8C-83FB-EB084492C493) successfully renders the demo in mobile Safari; see local /tmp/ios27-demo2.png during session.
+- Clear material blur sweep on pattern light: 0→20.49 mean, .3→19.48, .6→17.60, 1→15.99, 2→17.33, 4→20.62. Fine sweep: .8→16.61, 1→15.99, 1.2→15.79, 1.5→16.13. Clear blur changed to 1.2. Across all four combinations blur1.2 gives means 15.79/20.21/10.23/12.28 vs baseline 17.56/21.61/10.07/11.87: three improve, blobs-dark worsens 0.41 while total mean improves 0.65.
+- Optional Figma-style 8-tap spectral sampling added; measured-capable variants keep chromatic aberration off unless the user explicitly sets `dispersion`.
+- Active calibration in `/tmp/lg-calib` on port 8124 is fitting Regular tone/blur. It is deliberately isolated from source edits. Current partial best around light 9.9, dark 14.6 element RMSE.
+
+## Vibrancy model cycle
+
+- Visual inspection showed that the measured LUT alone could not reproduce Regular: on pattern light, thin black diagonals stayed too visible while any isotropic blur strong enough to hide them also erased bright vertical grid lines. iOS behaves like vibrancy: a blurred base plus asymmetric recovery of bright high-frequency detail.
+- Added a shared unblurred layer and `uDetail` high-frequency recovery for measured materials. Positive deltas use one gain, negative deltas another. The sharp layer has its own region mapping (`uRegionSharp`) because blur-dependent layer scales differ.
+- Pattern-light means before/after: 15.79 -> 13.73 with `BLUR_REGULAR[0]=6` and size-faded positive detail. Circle/capsule/rect Regular: 25.52/19.69/11.85 -> 16.84/13.93/11.85. Pattern-dark mean also improves 20.21 -> 18.54 before dark negative-detail recovery. Blobs are unchanged because the background lacks fine detail.
+- Dark-mode inspection shows the opposite asymmetry: black diagonal detail survives in iOS. Negative detail gain ~0.5 is visually much closer even though sparse-edge RMSE alone misleadingly worsens; large flat-area RMSE favors overblurring.
+
+## Signed line probes and tuned vibrancy
+
+- Added generated mid-grey stripe probes (`sx/sy 24/48`) and narrow signed line probes (`x/yplus`, `x/yminus`) to `reference/probe`. Captured iOS 27 Regular light shots on the booted iPhone 18 Pro simulator.
+- Visual probe result: inside small/capsule Regular, narrow bright lines survive while narrow dark lines nearly vanish. In large rectangles both signs vanish. Stripe response is isotropic in x/y. This confirms size-faded vibrancy rather than simple per-pixel LUT or anisotropic blur.
+- 1D fit of the xplus capsule profile with convolution + positive detail recovery + measured LUT favors a strongly blurred base (sigma roughly 9-10 pt; the plateau is broad) plus positive detail gain ≈0.44-0.46.
+- Tuned model: `BLUR_REGULAR=[9.5,60,0.021,12]`; positive detail `0.45*(1-(size-60)/90)` fading to zero by 150 pt. Dark mode uses no positive recovery and negative recovery `0.9x` that value.
+- Compare means after tuning: pattern light 13.33 (circle/capsule/rect Regular 14.97/13.00/11.85), pattern dark 17.99 (22.85/20.14/18.50), blobs light 10.23, blobs dark 12.25. Visually dark circle/capsule now preserve the black diagonal without the earlier hard-edged overcontrast.
+
+## Tint luminance model
+
+- Added `VAR=tint` to the Swift probe app and captured `.regular.tint(.blue)` flat/colour/signed-line probes for both schemes.
+- Flat probe result: tint output is almost purely a function of backdrop luma; input chroma collapses. Light grey response is `[0,106,206] -> [0,136,254]`; dark is `[0,145,255] -> [30,155,250]`. Pure red/green/blue probes land on the same luminance curves.
+- Replaced the opaque white-backing tint approximation with measured regular optics plus a piecewise 5-point RGB tint LUT. Custom tint colours scale the measured luminance response into their own hue; system blue uses the exact measured curves.
+- Compare tint RMSE: pattern light 13.67 -> 10.29, pattern dark 19.33 -> 14.31, blobs light 20.06 -> 10.97, blobs dark 17.68 -> 12.18. Overall means are now pattern 12.84/17.28 and blobs 8.93/11.46.
+
+## Review control overrides
+
+- Kept measured defaults bit-identical while making explicit playground/API overrides effective: `fills`/`fillStrength` can layer over measured materials, explicit `frost` selects the Figma frost blur law, `ior` scales measured lens displacement physically, and colour adjustments run after measured tone mapping.
+- Default compare remains unchanged at pattern-light mean RMSE 12.84; screenshots with explicit `fillStrength`, `frost`, `brightness`, and `ior` all differ, confirming the controls now reach the measured path.
+
+## Measured edge light LUT
+
+- Added `demo/probe.html`, a browser replica of the probe grid that can be compared directly with simulator probe screenshots.
+- Flat mid-grey probes show that Apple edge light is thin (about 2pt), angular and size-invariant. Clear peaks near white at top/bottom; Regular is weaker and differs between light/dark materials. Extracted 6 radial x 12 angular measured tables for Clear, Regular light and Regular dark.
+- Implemented the tables as a small repeating RGBA LUT sampled only in the 3pt edge band. It replaces the approximate Figma specular rim for measured materials while preserving explicit light angle/intensity controls as rotation/scale overrides.
+- Compare mean RMSE: pattern light 12.84 -> 11.71, pattern dark 17.28 -> 14.29, blobs light 8.93 -> 6.24, blobs dark 11.46 -> 7.32. The Clear capsule is now visually almost indistinguishable in side-by-side crops.
+- Added low-contrast stripe probe backgrounds and captured missing Regular/Clear stripe/signed probes for later blur-versus-size work.
+
+
+## Incremental overlay compositing — 2026-11-28
+
+Hypothesis: drag/jelly work was slow because one animated element forced every
+visible glass element to be redrawn into the shared overlay every frame.
+
+Change: preserve the WebGL overlay between frames, erase only the previous and
+current rects of dirty elements, close the erase set over intersecting glass,
+and redraw just that overlap closure. Static content outside the dirty region
+is left untouched. Motion DPR is capped at 1.25 during interaction.
+
+Numbers, clean CDP Chrome at DPR 1:
+
+| path | before avg/p95 | after avg/p95 |
+|---|---:|---:|
+| slider drag | 20.7 / 34.0 ms | 16.7 / 19.4 ms |
+| card drag | 22.2 / 34.5 ms | 16.7 / 19.4 ms |
+| button drag | 21.7 / 33.6 ms | 16.7 / 19.3 ms |
+| toggle drag | 21.9 / 34.6 ms | 16.7 / 20.1 ms |
+| scroll | 16.95 / 19.4 ms | 16.93 / 19.4 ms |
+
+Static pattern-light comparison stayed at mean RMSE 11.77 (baseline 11.71),
+within shot noise. High-DPR emulated scrolling remains limited by the VM's
+compositor even when the WebGL backing store is reduced; zero-glass scrolling
+already measures about 16.3 ms average there.

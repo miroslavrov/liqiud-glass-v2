@@ -31,4 +31,45 @@ for k, c in FLAT.items():
 for name, cells in json.load(open(f'{HERE}/layout.json')).items():
     for axis in 'xy':
         png(f'{out}/probe-{name}-{axis}.png', ramp(cells, axis))
+# Mid-grey stripe probes for blur measurement. The ±32 levels sit in the nearly
+# linear part of the material tone curve, so residual modulation is dominated by
+# spatial blur rather than by the tone LUT. Periods are in device pixels and
+# correspond to 8/16 pt at 3x.
+for axis in 'xy':
+    for period in (24, 48):
+        rows = []
+        for y in range(H):
+            row = bytearray()
+            for x in range(W):
+                pos = x if axis == 'x' else y
+                v = 96 if ((pos // (period // 2)) & 1) else 160
+                row += bytes((v, v, v))
+            rows.append(bytes(row))
+        png(f'{out}/probe-s{axis}{period}.png', rows)
+# Narrow signed line probes. period 24pt, line width 2pt: bright lines reveal
+# positive-detail vibrancy, dark lines reveal whether dark detail is preserved.
+# Low-contrast stripe probes isolate spatial blur from nonlinear tone mapping.
+for axis in 'xy':
+    for period in (24, 48):
+        rows = []
+        for y in range(H):
+            row = bytearray()
+            for x in range(W):
+                pos = x if axis == 'x' else y
+                v = 120 if ((pos // (period // 2)) & 1) else 136
+                row += bytes((v, v, v))
+            rows.append(bytes(row))
+        png(f'{out}/probe-a{axis}{period}.png', rows)
+for axis in 'xy':
+    for sign, v in (('plus', 255), ('minus', 0)):
+        rows = []
+        for y in range(H):
+            row = bytearray()
+            for x in range(W):
+                pos = x if axis == 'x' else y
+                hit = pos % (24 * S) < 2 * S
+                q = v if hit else 128
+                row += bytes((q, q, q))
+            rows.append(bytes(row))
+        png(f'{out}/probe-{axis}{sign}.png', rows)
 print('ok')
