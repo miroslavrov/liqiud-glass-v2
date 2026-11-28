@@ -336,9 +336,10 @@ export class Glass {
     // preserve it as an explicit user-controlled optical parameter.
     if (p.measuredCapable) U.uDispersion = this.options.dispersion != null ? (p.dispersion / 100) * ENGINE.dispersionGain : 0;
     const modes = [-1, -1, -1, -1];
+    const fillOverride = this.options.fills || this.options.fillStrength != null;
     for (let i = 0; i < 4; i++) {
       const f = p.fills[i];
-      U[`uF${i}`] = f && !ms ? [...toRGBA(f[1]).slice(0, 3), f[2] * (p.fillStrength ?? ENGINE.fillStrength)] : [0, 0, 0, 0];
+      U[`uF${i}`] = f && (!ms || fillOverride) ? [...toRGBA(f[1]).slice(0, 3), f[2] * (p.fillStrength ?? ENGINE.fillStrength)] : [0, 0, 0, 0];
       if (f) modes[i] = BLEND_MODES.indexOf(f[0]);
     }
     U.uFM = modes;
