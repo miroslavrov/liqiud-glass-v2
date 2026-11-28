@@ -2,3 +2,7 @@ out/
 node_modules/
 .DS_Store
 reference/ios-app/build/
+reference/probe/shots/colorgrid/
+reference/probe/shots/validation/
+reference/probe/bg/probe-g*.png
+reference/probe/bg/probe-v*.png

@@ -1,4 +1,5 @@
 import { VERT, COPY, BLUR, GLASS } from './shaders.js';
+import { COLOR_LUT_N, REGULAR_COLOR_LUT } from '../core/colorlut.js';
 
 function compile(gl, type, src) {
   const s = gl.createShader(type);
@@ -162,6 +163,8 @@ export class GLRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    this.colorLutCache = new Map();
   }
 
   attachOverlay(anchor) {
@@ -192,6 +195,66 @@ export class GLRenderer {
       entry.version = backdrop.version;
     }
     return entry.tex;
+  }
+
+  makeColorTex(values) {
+    const gl = this.gl;
+    const data = new Uint8Array(COLOR_LUT_N ** 3 * 4);
+    for (let i = 0, j = 0; i < values.length; i += 3, j += 4) {
+      data[j] = values[i]; data[j + 1] = values[i + 1]; data[j + 2] = values[i + 2]; data[j + 3] = 255;
+    }
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, tex);
+    // WebGL rejects CPU uploads to 3D textures while alpha premultiplication is enabled.
+    const premultiply = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, COLOR_LUT_N, COLOR_LUT_N, COLOR_LUT_N, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiply);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  colorLut(scheme, size) {
+    const qsize = Math.round(size * 2) / 2;
+    const key = `${scheme}|${qsize}`;
+    let tex = this.colorLutCache.get(key);
+    if (tex) return tex;
+    const planes = REGULAR_COLOR_LUT[scheme];
+    let i0; let i1; let f;
+    if (qsize < 120) {
+      i0 = 0; i1 = 1; f = (qsize - 60) / 60;
+    } else {
+      i0 = 1; i1 = 2; f = (qsize - 120) / 60;
+    }
+    f = Math.max(0, Math.min(1, f));
+    const a = planes[i0]; const b = planes[i1];
+    const values = new Array(a.length);
+    for (let i = 0; i < a.length; i++) values[i] = Math.round(a[i] + (b[i] - a[i]) * f);
+    tex = this.makeColorTex(values);
+    if (this.colorLutCache.size > 32) {
+      const [oldKey, oldTex] = this.colorLutCache.entries().next().value;
+      this.gl.deleteTexture(oldTex);
+      this.colorLutCache.delete(oldKey);
+    }
+    this.colorLutCache.set(key, tex);
+    return tex;
+  }
+
+  bindColorLut(job) {
+    const gl = this.gl;
+    const u = job.uniforms.uColorLut;
+    const tex = u?.[0] > 0 ? this.colorLut(u[2] > 0.5 ? 'dark' : 'light', u[1]) : this.colorLut('light', 60);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_3D, tex);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  colorLutUniforms(u) {
+    this.gl.uniform1i(u.uColorLutTex, 3);
   }
 
   draw(prog, target, w, h, setup, x = 0, y = 0) {
@@ -375,7 +438,7 @@ export class GLRenderer {
         }
         gl.activeTexture(gl.TEXTURE2);
         gl.bindTexture(gl.TEXTURE_2D, this.rimLut);
-        gl.activeTexture(gl.TEXTURE0);
+        this.bindColorLut(j);
         const x = Math.round(j.out.x * dpr);
         const y = Math.round(j.out.y * dpr);
         const w = Math.max(1, Math.ceil(j.out.w * dpr));
@@ -384,6 +447,7 @@ export class GLRenderer {
           gl.uniform1i(u.uTex, 0);
           gl.uniform1i(u.uSharp, 1);
           gl.uniform1i(u.uRimLut, 2);
+          this.colorLutUniforms(u);
           if (sharp) gl.uniform4f(u.uRegionSharp, sharp.region.x, sharp.region.y, sharp.region.w / sharp.fx, sharp.region.h / sharp.fy);
           gl.uniform4f(u.uRegion, region.x, region.y, region.w / fx, region.h / fy);
           const U = j.uniforms;
@@ -439,11 +503,12 @@ export class GLRenderer {
       }
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D, this.rimLut);
-      gl.activeTexture(gl.TEXTURE0);
+      this.bindColorLut(j);
       this.draw(this.glass, null, j.out.w, j.out.h, (u) => {
         gl.uniform1i(u.uTex, 0);
         gl.uniform1i(u.uSharp, 1);
         gl.uniform1i(u.uRimLut, 2);
+        this.colorLutUniforms(u);
         if (sharp) gl.uniform4f(u.uRegionSharp, sharp.region.x, sharp.region.y, sharp.region.w / sharp.fx, sharp.region.h / sharp.fy);
         // region rect maps to [0,fx]x[1-fy,1] of the blur target
         gl.uniform4f(u.uRegion, region.x, region.y, region.w / fx, region.h / fy);

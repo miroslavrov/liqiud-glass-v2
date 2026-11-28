@@ -158,3 +158,17 @@ Measurements after the incremental-overlay change:
 Change: use incremental preserved-buffer compositing outside Firefox; Firefox
 keeps the prior full redraw path. This is a browser implementation workaround,
 not a material change.
+
+## 2026-11-29 — measured RGB material response
+
+Hypothesis: the remaining Regular-material hue error is input-color- and size-dependent, so no analytic luma+saturation curve can reproduce it. Direct numerical inversion is more reliable.
+
+What changed: captured a 5×5×5 solid-color grid in light and dark appearance on two iOS 27 simulators; sampled sizes 60/120/180pt; embedded the result as a trilinearly interpolated WebGL3D LUT, with per-element CPU interpolation between size planes. Added `colorLut: false` as an escape hatch to the legacy tone curve.
+
+Numbers: pure green input `[0,255,0]` now matches the simulator exactly at all three calibration sizes: light size60/120/180 browser `[51,255,51]`, `[47,255,47]`, `[45,255,45]` vs reference identical. Rect-Regular interior RMSE is now pattern light 9.48, pattern dark 2.31, blobs light 2.57, blobs dark 1.32 (center crop); whole-element RMSE is higher mainly because edge/rim and high-frequency spatial response still differ.
+
+Performance note: drag remains at 16.7ms average / 19.5ms p95 in clean Chrome because motion frames use the analytic approximation (`motionColorLut` defaults false) and the exact LUT is restored when movement stops. Software-rasterised scroll remains variable in this VM and needs separate blur-layer work.
+
+Implementation note: WebGL rejects CPU `texImage3D` uploads if `UNPACK_PREMULTIPLY_ALPHA_WEBGL` is enabled; the renderer disables that flag only for LUT creation. Without this fix the LUT texture was incomplete/black.
+
+Conclusion: adopt the measured LUT. Next errors are spatial (blur/vibrancy interaction) and edge light/geometry, not flat material color.

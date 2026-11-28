@@ -52,6 +52,8 @@ Open `demo/index.html` (any static server, e.g. `python3 -m http.server`) for th
 | `light` | preset | `{ angle, intensity }` (degrees, 0–100) |
 | `tint` | – | colour for prominent glass (`'#0088ff'`, `'blue'`, `[r,g,b]`) |
 | `saturation`, `brightness`, `contrast`, `ior`, `fillStrength` | preset | fine tuning |
+| `colorLut` | `true` | measured iOS RGB material response; `false` uses the legacy luma tone curve |
+| `motionColorLut` | `false` | keep the exact RGB LUT active during motion; by default motion uses the cheaper close approximation and stationary frames are exact |
 | `fills`, `inner`, `shadow`, `rim`, `stroke` | preset | Figma layer stack overrides |
 | `opacity`, `backdrop`, `overflow`, `maxDpr` | – | rendering |
 

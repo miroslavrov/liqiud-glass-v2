@@ -3,6 +3,7 @@ import { Backdrop } from './render/backdrop.js';
 import { schedule } from './core/scheduler.js';
 import { resolveMaterial, BLEND_MODES, ENGINE, toRGBA } from './core/presets.js';
 import { sdfCorner, resolveRadius, squirclePath } from './core/shape.js';
+import { COLOR_LUT_N } from './core/colorlut.js';
 
 // Backdrop blur sigma (pt) for measured materials: grows with the shape's shorter side.
 function measuredBlur(p, size) {
@@ -233,7 +234,8 @@ export class Glass {
 
     const k = rect.width / lw;
     let dpr = Math.min(devicePixelRatio || 1, this.options.maxDpr || 3);
-    if (this._animators.size || performance.now() < motionUntil) dpr = Math.min(dpr, this.options.motionDpr || 1.25);
+    const inMotion = !!(this._animators.size || performance.now() < motionUntil);
+    if (inMotion) dpr = Math.min(dpr, this.options.motionDpr || 1.25);
     const d = this.deform;
     const shadow = p.shadow || [0, 0, 0, 0];
     // Canvas only needs to cover the deformed shape plus the 1-2px outer rim.
@@ -310,6 +312,7 @@ export class Glass {
       uTintLut: new Array(15).fill(0),
       uRimParams: [0, 0, 1, 0],
       uRimAngle: 0,
+      uColorLut: [0, 0, 0, 0],
     };
     const ms = p.measured;
     if (ms) {
@@ -340,6 +343,11 @@ export class Glass {
       U.uRimParams = [rimTable, rimScale, 1, 1];
       U.uRimBurn = [1, 1, p.rim.spread, p.rim.offset];
       U.uRimAngle = this.options.light?.angle != null ? ((p.light.angle - p.lightBaseAngle) * Math.PI) / 180 : 0;
+      // The exact RGB LUT is expensive in software-rasterised browsers. While
+      // the control is moving, use the close analytic tone approximation and
+      // restore the measured response on the first stationary frame.
+      const exactColor = !inMotion || this.options.motionColorLut === true;
+      U.uColorLut = exactColor && ms.colorLut && (p.variant === 'regular' || p.variant === 'small') ? [1, size, p.scheme === 'dark' ? 1 : 0, COLOR_LUT_N] : [0, 0, 0, 0];
       U.uDispersion = 0;
     } else {
       U.uLens = [0, 1, 3, 0];

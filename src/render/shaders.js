@@ -50,6 +50,7 @@ void main() {
 
 export const GLASS = `#version 300 es
 precision highp float;
+precision highp sampler3D;
 in vec2 vPos;
 out vec4 o;
 uniform sampler2D uTex;
@@ -95,6 +96,8 @@ uniform float uLut[5];     // measured tone curve on luma
 uniform vec3 uTintLut[5];
 uniform vec4 uTint;       // rgb, 0 off / 1 exact measured blue / 2 scaled custom tint
 uniform float uLutSat;
+uniform sampler3D uColorLutTex;
+uniform vec4 uColorLut;    // measured rgb response: enabled, short side pt, dark
 uniform vec4 uTouch;       // interactive glow: local xy, radius, strength
 
 float lenN(vec2 v, float n) {
@@ -160,6 +163,12 @@ vec3 innerShadow(vec3 c, vec2 p, vec4 s, vec4 sc) {
   return layer(c, vec4(sc.rgb, 1.0 - cov), sc.a);
 }
 float cover(float d) { return clamp(0.5 - d * uDpr, 0.0, 1.0); }
+
+vec3 measuredColor(vec3 c) {
+  float n = max(uColorLut.w, 2.0);
+  vec3 uv = (clamp(c, 0.0, 1.0) * (n - 1.0) + 0.5) / n;
+  return texture(uColorLutTex, uv).rgb;
+}
 
 float measuredRim(vec2 n, float e) {
   if (uRimParams.w < 0.5) return 0.0;
@@ -251,6 +260,8 @@ void main() {
         float lt = max(dot(uTint.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
         c = clamp(uTint.rgb * (ly / lt), 0.0, 1.0);
       }
+    } else if (uColorLut.x > 0.5) {
+      c = clamp(measuredColor(c), 0.0, 1.0);
     } else {
       float Yo = mix(uLut[i], uLut[i + 1], f);
       c = clamp(Yo + (c - Y) * uLutSat, 0.0, 1.0);
