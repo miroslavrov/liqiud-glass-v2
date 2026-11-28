@@ -313,6 +313,7 @@ export class Glass {
       U.uLens = [Math.min(L.aMax, L.aK * size) * k * ms.gain, Math.min(L.bMax, L.b0 + L.bK * size) * k, 3, 1];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);
       U.uLutSat = ms.tone.sat;
+      if (this.options.saturation == null) U.uSaturation = 1;
       if (p.tint && p.tintLut) {
         const rgb = toRGBA(p.tint).slice(0, 3);
         const blue = toRGBA('blue').slice(0, 3);

@@ -240,12 +240,11 @@ void main() {
       float Yo = mix(uLut[i], uLut[i + 1], f);
       c = clamp(Yo + (c - Y) * uLutSat, 0.0, 1.0);
     }
-  } else {
-    c = mix(vec3(lum(c)), c, uSaturation);
-    c = (c - 0.5) * uContrast + 0.5;
-    c *= uBrightness;
-    c = clamp(c, 0.0, 1.0);
   }
+  c = mix(vec3(lum(c)), c, uSaturation);
+  c = (c - 0.5) * uContrast + 0.5;
+  c *= uBrightness;
+  c = clamp(c, 0.0, 1.0);
 
   c = layer(c, uF0, uFM.x);
   c = layer(c, uF1, uFM.y);
