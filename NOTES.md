@@ -139,3 +139,22 @@ Static pattern-light comparison stayed at mean RMSE 11.77 (baseline 11.71),
 within shot noise. High-DPR emulated scrolling remains limited by the VM's
 compositor even when the WebGL backing store is reduced; zero-glass scrolling
 already measures about 16.3 ms average there.
+
+
+## Browser-specific overlay preservation — 2026-11-28
+
+Hypothesis: `preserveDrawingBuffer` is cheap in Chrome/Safari but forces an
+expensive buffer copy in Firefox.
+
+Measurements after the incremental-overlay change:
+
+| browser | scroll result | visual |
+|---|---|---|
+| Chrome CDP DPR1 | 16.93 ms avg / 19.4 ms p95 | correct |
+| Safari WebDriver | 16.91 ms avg / 19.0 ms p95 | correct |
+| Firefox WebDriver, preserved buffer | 46.71 ms avg / 133.3 ms p95 | correct but slow |
+| Firefox WebDriver, full redraw path | 17.11–17.8 ms avg / 25.6–33.6 ms p95 | correct |
+
+Change: use incremental preserved-buffer compositing outside Firefox; Firefox
+keeps the prior full redraw path. This is a browser implementation workaround,
+not a material change.

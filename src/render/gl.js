@@ -137,7 +137,8 @@ export class GLRenderer {
       Object.assign(this.canvas.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', pointerEvents: 'none' });
       this.canvas.setAttribute('aria-hidden', 'true');
     }
-    const gl = this.canvas.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true });
+    this.incremental = typeof navigator === 'undefined' || !/Firefox/.test(navigator.userAgent);
+    const gl = this.canvas.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: this.incremental });
     if (!gl) throw new Error('[liquid-glass] WebGL2 unavailable');
     this.gl = gl;
     this.copy = program(gl, COPY);
@@ -313,7 +314,7 @@ export class GLRenderer {
       const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
       let redraw = jobs;
       let erase = null;
-      if (!resized && this.overlayPrimed) {
+      if (!resized && this.overlayPrimed && this.incremental) {
         redraw = [];
         erase = [];
         for (const j of jobs) {
