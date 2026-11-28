@@ -22,3 +22,29 @@ Change: compute the four-tap SDF normal only inside the visible optical edge ban
 Measurements: RMSE unchanged in all four calibration cases (17.56 / 21.61 / 10.07 / 11.87). Scroll benchmark improved from avgFrame 26.68, p95 34.4, max 183.1 to avgFrame 16.60, p95 19.8, max 34.0.
 
 Conclusion: keep. The output is metrically identical and scroll reaches the 60 fps target in real Chrome.
+
+## Working state checkpoint — 2026-11-29 00:02 MSK
+
+- Figma login succeeded in CDP Chrome profile (`~/cprof`) with user-supplied account. The iOS/iPadOS 27 file is open locally.
+- Figma WASM was downloaded only into ignored `out/figma-engine/`; distilled facts are committed in `docs/figma-engine-notes.md`.
+- Key Figma renderer fact: precomputed tiles + height/bevel textures, no expensive final-pass exact SDF. WGSL details in the committed notes.
+- Current branch: `devin/liquid-glass-optimization`; pushed.
+- Scroll benchmark after shader branch reduction: avgFrame 16.60, p95 19.8, target reached; RMSE unchanged in all 4 comparisons.
+- Drag benchmark tooling is currently flaky: raw CDP and Playwright runs hang while the demo renderer/GPU process stays busy. Next suspected fix: `overflow` option is passed by controls but unused in `Glass._render`; use it to stabilize canvas padding and avoid resizing during jelly deformation. Measure before/after.
+- `out/` must not be committed.
+
+## Cycle 2 — adaptive motion resolution + fixed overflow padding
+
+Hypothesis: interaction/scroll cost is dominated by device-pixel shader+copy area; Apple-style motion can tolerate temporary resolution reduction if settled frames are full resolution. Also controls already pass `overflow`, but it was ignored, so jelly deformation resized canvases repeatedly.
+
+Change:
+- use `motionDpr` cap 1.75 while springs are active or within 160ms after scrolling;
+- force one final full-resolution invalidation after scrolling stops;
+- include `overflow` in fixed canvas padding.
+
+Result, real Chrome scroll emulation:
+- DPR2: avgFrame 16.67/16.61, p95 18.6/18.3, max 33.3 (two runs)
+- DPR3: avgFrame 16.73/16.85, p95 18.6/18.7, max 33.3/33.4 (two runs)
+- static RMSE unchanged exactly: pattern light 17.56, pattern dark 21.61, blobs light 10.07, blobs dark 11.87
+
+Conclusion: keep. Static quality is unchanged and high-DPR motion hits 60fps target in Chrome emulation.

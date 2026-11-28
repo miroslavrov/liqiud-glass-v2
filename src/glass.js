@@ -29,6 +29,15 @@ const backdrops = new Map();
 let defaultBackdropTarget = null;
 let globalDirty = true;
 let running = false;
+let motionUntil = 0;
+let scrollTimer = null;
+
+function scrollInvalidate() {
+  motionUntil = performance.now() + 160;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(invalidateAll, 170);
+  invalidateAll();
+}
 
 function backdropFor(target) {
   if (!target) return null;
@@ -89,7 +98,7 @@ let listening = false;
 function listen() {
   if (listening || typeof window === 'undefined') return;
   listening = true;
-  addEventListener('scroll', invalidateAll, { passive: true, capture: true });
+  addEventListener('scroll', scrollInvalidate, { passive: true, capture: true });
   addEventListener('resize', invalidateAll, { passive: true });
   matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', invalidateAll);
 }
@@ -211,13 +220,14 @@ export class Glass {
     this.canvas.style.display = '';
 
     const k = rect.width / lw;
-    const dpr = Math.min(devicePixelRatio || 1, this.options.maxDpr || 3);
+    let dpr = Math.min(devicePixelRatio || 1, this.options.maxDpr || 3);
+    if (this._animators.size || performance.now() < motionUntil) dpr = Math.min(dpr, this.options.motionDpr || 1.75);
     const d = this.deform;
     const shadow = p.shadow || [0, 0, 0, 0];
     // Canvas only needs to cover the deformed shape plus the 1-2px outer rim.
     const needX = Math.max(0, (lw * (d.sx * d.scale - 1)) / 2) + Math.abs(d.x);
     const needY = Math.max(0, (lh * (d.sy * d.scale - 1)) / 2) + Math.abs(d.y);
-    const pad = Math.ceil((Math.max(needX, needY) + 4) / 8) * 8;
+    const pad = Math.ceil((Math.max(needX, needY, this.options.overflow || 0) + 4) / 8) * 8;
     const radiusPx = resolveRadius(this.options.radius, lw, lh);
     const sh = `${shadow[2]}px ${shadow[3]}px ${shadow[1]}px rgba(0,0,0,${shadow[0] * (this.options.opacity ?? 1)})|${radiusPx}px|translate(${d.x}px,${d.y}px) scale(${d.sx * d.scale},${d.sy * d.scale})`;
     if (this._sh !== sh) {
