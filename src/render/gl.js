@@ -201,6 +201,10 @@ export class GLRenderer {
       const ph = Math.max(1, Math.ceil(innerHeight * dpr));
       if (this.canvas.width !== pw) this.canvas.width = pw;
       if (this.canvas.height !== ph) this.canvas.height = ph;
+      // 100vh can differ from innerHeight while mobile browser toolbars collapse;
+      // the backing store and CSS box must use the same live viewport size.
+      this.canvas.style.width = `${innerWidth}px`;
+      this.canvas.style.height = `${innerHeight}px`;
       this.cw = pw;
       this.ch = ph;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
