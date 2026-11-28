@@ -334,10 +334,15 @@ export class GLRenderer {
         gl.enable(gl.SCISSOR_TEST);
         for (const r of erase) {
           const pad = 2 / dpr;
-          const x = Math.max(0, Math.floor((r.x - pad) * dpr));
-          const y = Math.max(0, Math.floor((r.y - pad) * dpr));
-          const w = Math.min(pw - x, Math.ceil((r.w + pad * 2) * dpr));
-          const h = Math.min(ph - y, Math.ceil((r.h + pad * 2) * dpr));
+          const x0 = Math.floor((r.x - pad) * dpr);
+          const y0 = Math.floor((r.y - pad) * dpr);
+          const x1 = Math.ceil((r.x + r.w + pad) * dpr);
+          const y1 = Math.ceil((r.y + r.h + pad) * dpr);
+          const x = Math.max(0, x0);
+          const y = Math.max(0, y0);
+          const w = Math.max(0, Math.min(pw, x1) - x);
+          const h = Math.max(0, Math.min(ph, y1) - y);
+          if (!w || !h) continue;
           gl.scissor(x, this.ch - y - h, w, h);
           gl.clear(gl.COLOR_BUFFER_BIT);
         }
