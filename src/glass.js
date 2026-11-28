@@ -311,9 +311,16 @@ export class Glass {
       U.uLens = [Math.min(L.aMax, L.aK * size) * k * ms.gain, Math.min(L.bMax, L.b0 + L.bK * size) * k, 3, 1];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);
       U.uLutSat = ms.tone.sat;
+      // Light-mode vibrancy keeps bright fine detail while dark detail sinks
+      // into the material. Large Regular surfaces are much calmer than small
+      // controls, so the bright-detail recovery fades out with size.
+      const vib = Math.max(0, 0.3 * (1 - (size - 60) / 90));
+      const detail = ms.detail || (p.variant === 'regular' ? [vib, dark ? vib * 2.2 : 0] : [0, 0]);
+      U.uDetail = [detail[0], detail[1], detail[0] || detail[1] ? 1 : 0];
       U.uDispersion = 0;
     } else {
       U.uLens = [0, 1, 3, 0];
+      U.uDetail = [0, 0, 0];
     }
     // Real iOS materials have essentially no chromatic aberration. Keep it off
     // by default for measured-capable variants (including tinted glass), but

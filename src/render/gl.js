@@ -220,14 +220,22 @@ export class GLRenderer {
         // layer() disables blending while rendering cached blur targets.
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        const sharp = j.uniforms.uDetail?.[2] > 0 ? this.layer(j.backdrop, 0) : null;
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
+        if (sharp) {
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, sharp.t.tex);
+          gl.activeTexture(gl.TEXTURE0);
+        }
         const x = Math.round(j.out.x * dpr);
         const y = Math.round(j.out.y * dpr);
         const w = Math.max(1, Math.ceil(j.out.w * dpr));
         const h = Math.max(1, Math.ceil(j.out.h * dpr));
         this.draw(this.glass, null, w, h, (u) => {
           gl.uniform1i(u.uTex, 0);
+          gl.uniform1i(u.uSharp, 1);
+          if (sharp) gl.uniform4f(u.uRegionSharp, sharp.region.x, sharp.region.y, sharp.region.w / sharp.fx, sharp.region.h / sharp.fy);
           gl.uniform4f(u.uRegion, region.x, region.y, region.w / fx, region.h / fy);
           const U = j.uniforms;
           for (const k in U) {
@@ -262,10 +270,18 @@ export class GLRenderer {
       const e = this.layer(j.backdrop, j.blur);
       const { region, fx, fy } = e;
       gl.disable(gl.BLEND);
+      const sharp = j.uniforms.uDetail?.[2] > 0 ? this.layer(j.backdrop, 0) : null;
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
+      if (sharp) {
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, sharp.t.tex);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       this.draw(this.glass, null, j.out.w, j.out.h, (u) => {
         gl.uniform1i(u.uTex, 0);
+        gl.uniform1i(u.uSharp, 1);
+        if (sharp) gl.uniform4f(u.uRegionSharp, sharp.region.x, sharp.region.y, sharp.region.w / sharp.fx, sharp.region.h / sharp.fy);
         // region rect maps to [0,fx]x[1-fy,1] of the blur target
         gl.uniform4f(u.uRegion, region.x, region.y, region.w / fx, region.h / fy);
         const U = j.uniforms;

@@ -53,7 +53,9 @@ precision highp float;
 in vec2 vPos;
 out vec4 o;
 uniform sampler2D uTex;
+uniform sampler2D uSharp;
 uniform vec4 uRegion;
+uniform vec4 uRegionSharp;
 uniform vec2 uCanvasOrigin;
 uniform vec2 uCanvasSize;
 uniform vec2 uCenter;
@@ -85,6 +87,7 @@ uniform float uGlare;
 uniform vec4 uShadow;
 uniform float uOpacity;
 uniform vec4 uLens;        // measured lens: A, b (screen px), exponent, enabled
+uniform vec3 uDetail;      // vibrancy: positive/negative high-frequency gain, enabled
 uniform float uLut[5];     // measured tone curve on luma
 uniform float uLutSat;
 uniform vec4 uTouch;       // interactive glow: local xy, radius, strength
@@ -210,6 +213,13 @@ void main() {
   if (uDispersion > 0.001) col = sampleSpectral(screen + disp, disp, uDispersion);
   else col = sampleAt(screen + disp);
   vec3 c = col.a > 0.0 ? col.rgb / col.a : vec3(0.0);
+  if (uDetail.z > 0.5) {
+    vec2 uv = (screen + disp - uRegionSharp.xy) / uRegionSharp.zw;
+    vec4 sharp = texture(uSharp, vec2(uv.x, 1.0 - uv.y));
+    vec3 hi = sharp.a > 0.0 ? sharp.rgb / sharp.a : vec3(0.0);
+    float dy = dot(hi, vec3(0.2126, 0.7152, 0.0722)) - dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c += (hi - c) * (dy >= 0.0 ? uDetail.x : uDetail.y);
+  }
 
   if (uLens.w > 0.5) {
     float Y = dot(c, vec3(0.2126, 0.7152, 0.0722));

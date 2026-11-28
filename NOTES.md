@@ -78,3 +78,10 @@ Initial overlay captures could show rectangular holes around nested slider/toggl
 - Clear material blur sweep on pattern light: 0→20.49 mean, .3→19.48, .6→17.60, 1→15.99, 2→17.33, 4→20.62. Fine sweep: .8→16.61, 1→15.99, 1.2→15.79, 1.5→16.13. Clear blur changed to 1.2. Across all four combinations blur1.2 gives means 15.79/20.21/10.23/12.28 vs baseline 17.56/21.61/10.07/11.87: three improve, blobs-dark worsens 0.41 while total mean improves 0.65.
 - Optional Figma-style 8-tap spectral sampling added; measured-capable variants keep chromatic aberration off unless the user explicitly sets `dispersion`.
 - Active calibration in `/tmp/lg-calib` on port 8124 is fitting Regular tone/blur. It is deliberately isolated from source edits. Current partial best around light 9.9, dark 14.6 element RMSE.
+
+## Vibrancy model cycle
+
+- Visual inspection showed that the measured LUT alone could not reproduce Regular: on pattern light, thin black diagonals stayed too visible while any isotropic blur strong enough to hide them also erased bright vertical grid lines. iOS behaves like vibrancy: a blurred base plus asymmetric recovery of bright high-frequency detail.
+- Added a shared unblurred layer and `uDetail` high-frequency recovery for measured materials. Positive deltas use one gain, negative deltas another. The sharp layer has its own region mapping (`uRegionSharp`) because blur-dependent layer scales differ.
+- Pattern-light means before/after: 15.79 -> 13.73 with `BLUR_REGULAR[0]=6` and size-faded positive detail. Circle/capsule/rect Regular: 25.52/19.69/11.85 -> 16.84/13.93/11.85. Pattern-dark mean also improves 20.21 -> 18.54 before dark negative-detail recovery. Blobs are unchanged because the background lacks fine detail.
+- Dark-mode inspection shows the opposite asymmetry: black diagonal detail survives in iOS. Negative detail gain ~0.5 is visually much closer even though sparse-edge RMSE alone misleadingly worsens; large flat-area RMSE favors overblurring.
