@@ -210,3 +210,13 @@ What changed: extracted a Clear outer rim table from flat-grey probes and made t
 Numbers: flat k128 circle60 Clear RMSE improved from 6.04 to 4.27; circle150 improved from 4.07 to 2.79. Four-scene means are now pattern light 11.61, pattern dark 10.66, blobs light 5.86, blobs dark 5.18.
 
 Conclusion: keep it. Clear scene error is now dominated by interior refraction/spatial response rather than the narrow outside contour, especially on large rects.
+
+## 2026-11-29 — edge tables and sinusoidal response audit
+
+Hypothesis: angular undersampling or an incorrect blur model might explain the remaining edge/interior error.
+
+What changed: made inside-rim extraction reproducible (`build_rimlut.py`) and parameterised sinusoidal probes by material. Tested 5-degree high-resolution edge tables and circular smoothing. The 30-degree tables remain the better operational representation: high resolution slightly improves large rects but worsens circles because raster-phase noise becomes baked into the LUT.
+
+Numbers: clear sinusoidal amplitude transfer is essentially exact in the browser (period16 about 0.82/0.83 reference/browser at 60pt; period32 about 0.91/0.91 at 120/180pt), with matching phase and mean. Regular low-frequency transfer also matches closely. Flat interiors are already exact (0.0 RMSE in large patches); residual crop RMSE is edge-localised. The final inner-rim radial shift experiment was rejected because it worsened blobs dark mean from 5.18 to 5.38 despite tiny flat-circle gains.
+
+Conclusion: do not chase blur radius or angular resolution next. The remaining fidelity problem is edge rasterisation/size/geometry dependence; performance work should focus on compositing rather than JS, which is only about 0.14ms/frame in scroll instrumentation.

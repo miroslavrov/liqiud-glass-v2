@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Analyze sinusoidal probe amplitude transfer in the interiors of layout A."""
-import json, re
+import json, os, re
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -40,10 +40,11 @@ def lut_gray_slopes():
     return ans
 
 slopes = lut_gray_slopes()
-for dark in (0, 1):
+variant = os.environ.get('VAR', 'regular')
+for dark in tuple(map(int, os.environ.get('DARKS', '0,1').split(','))):
     print('appearance', 'dark' if dark else 'light', 'gray slope', [round(x, 3) for x in slopes[dark]])
     for p in PERIODS:
-        rf = ROOT / f'shots/sine/A-regular-d{dark}-sin{p}.png'
+        rf = ROOT / f'shots/sine/A-{variant}-d{dark}-sin{p}.png'
         bf = ROOT / f'bg/probe-sin{p}.png'
         if not rf.exists(): continue
         rim = np.array(Image.open(rf).convert('RGB')); bim = np.array(Image.open(bf).convert('RGB'))

@@ -1,6 +1,7 @@
 import { VERT, COPY, BLUR, GLASS } from './shaders.js';
 import { COLOR_LUT_N, REGULAR_COLOR_LUT } from '../core/colorlut.js';
 import { OUTER_RIM } from '../core/outerrim.js';
+import { RIM_ROWS } from '../core/rimlut.js';
 
 function compile(gl, type, src) {
   const s = gl.createShader(type);
@@ -53,36 +54,7 @@ class Target {
   }
 }
 
-// Measured iOS 27 edge-light response on flat mid-grey probes. Rows are
-// 1..6 device px inside the edge at @3x; columns are outward-normal angles
-// 0..330 degrees (0 = right, 90 = down). Values are final-output luma deltas.
-const RIM_ROWS = [
-  [
-    [-1, 3, 44, 101, 66, 24, 0, 21, 55, 101, 61, 22],
-    [0, 24, 61, 101, 53, 17, 0, 9, 28, 72, 43, 20],
-    [0, 14, 39, 72, 25, 4, 0, 1, 11, 30, 16, 7],
-    [0, 3, 15, 30, 8, 0, 0, 0, 7, 24, 7, 0],
-    [0, 0, 8, 24, 8, 0, 0, 0, 7, 20, 7, 0],
-    [0, 0, 7, 20, 7, 0, 0, 0, 6, 16, 6, 0],
-  ],
-  [
-    [-3, -29, -15, 33, 8, 1, -2, 4, 12, 25, 12, -1],
-    [-2, 3, 12, 24, 11, 1, -2, 1, 6, 16, 10, 3],
-    [-2, 1, 8, 16, 5, -1, -2, -1, 3, 7, 4, 0],
-    [-2, -2, 2, 7, 1, -2, -2, -1, 2, 5, 2, -1],
-    [-2, -2, 1, 5, 1, -2, -2, -1, 2, 4, 2, -1],
-    [-2, -2, 1, 4, 1, -2, -2, -1, 1, 4, 1, -1],
-  ],
-  [
-    [-2, -10, 8, 41, 17, 4, -2, 5, 15, 30, 17, 3],
-    [-2, 4, 16, 29, 14, 2, -2, 2, 8, 20, 12, 4],
-    [-2, 2, 10, 19, 6, -1, -2, -1, 2, 8, 4, 1],
-    [-2, -1, 3, 7, 1, -2, -2, -1, 1, 7, 1, -1],
-    [-2, -2, 1, 6, 1, -2, -2, -1, 1, 5, 1, -1],
-    [-2, -2, 1, 5, 1, -2, -2, -1, 1, 4, 1, -1],
-  ],
-];
-const RIM_ANGLES = 64;
+const RIM_ANGLES = 128;
 const RIM_RADIAL = 16;
 const RIM_WIDTH_PT = 3;
 
@@ -100,14 +72,15 @@ function rimSource(table, e, degrees) {
     const f = x - i;
     base = rows[i].map((v, j) => v + (rows[i + 1][j] - v) * f);
   }
-  const a = ((degrees % 360) + 360) % 360 / 30;
-  const i = Math.floor(a) % 12;
+  const cols = rows[0].length;
+  const a = ((degrees % 360) + 360) % 360 / (360 / cols);
+  const i = Math.floor(a) % cols;
   const f = a - Math.floor(a);
-  return base[i] * (1 - f) + base[(i + 1) % 12] * f;
+  return base[i] * (1 - f) + base[(i + 1) % cols] * f;
 }
 
 
-const OUTER_ANGLES = 64;
+const OUTER_ANGLES = 128;
 const OUTER_RADIAL = 16;
 const OUTER_WIDTH_PX = 4;
 
@@ -123,10 +96,11 @@ function outerSource(table, dp, degrees) {
     const f = (dp - radii[i]) / (radii[i + 1] - radii[i]);
     base = rows[i].map((v, j) => v + (rows[i + 1][j] - v) * f);
   }
-  const a = ((degrees % 360) + 360) % 360 / 30;
-  const i = Math.floor(a) % 12;
+  const cols = rows[0].length;
+  const a = ((degrees % 360) + 360) % 360 / (360 / cols);
+  const i = Math.floor(a) % cols;
   const f = a - Math.floor(a);
-  return base[i] * (1 - f) + base[(i + 1) % 12] * f;
+  return base[i] * (1 - f) + base[(i + 1) % cols] * f;
 }
 
 function makeOuterLut() {

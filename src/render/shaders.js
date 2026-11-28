@@ -176,7 +176,7 @@ float measuredOuter(vec2 n, float dp) {
   if (uRimParams.w < 0.5) return 0.0;
   float theta = atan(n.y, n.x) - uRimAngle;
   if (theta < 0.0) theta += 6.28318530718;
-  float x = theta / 6.28318530718 + 0.5 / 64.0;
+  float x = theta / 6.28318530718 + 0.5 / 128.0;
   float row = clamp(dp / 4.0, 0.0, 1.0) * 15.0;
   float scheme = clamp(uRimParams.x, 0.0, 2.0);
   float y = (scheme * 16.0 + row + 0.5) / 48.0;
@@ -188,7 +188,7 @@ float measuredRim(vec2 n, float e) {
   if (uRimParams.w < 0.5) return 0.0;
   float theta = atan(n.y, n.x) - uRimAngle;
   if (theta < 0.0) theta += 6.28318530718;
-  float x = theta / 6.28318530718 + 0.5 / 64.0;
+  float x = theta / 6.28318530718 + 0.5 / 128.0;
   float er = clamp(e / max(uRimParams.z, 0.001), 0.0, 3.0);
   float row = (er / 3.0) * 15.0;
   float y = (uRimParams.x * 16.0 + row + 0.5) / 48.0;
