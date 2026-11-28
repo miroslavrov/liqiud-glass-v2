@@ -180,3 +180,13 @@ Hypothesis: the inherited Figma-like Regular shadows are too strong for iOS 27 a
 Measurement: on flat `k128`, large-rect below-edge light reference/profile was `[118,120,123,125]` at 2/8/16/24pt while the browser was `[109,112,116,120]`; scaling light shadow alpha 0.25→0.10 gave `[120,121,123,125]`. Dark alpha 0.45→0.13 changed `[94,100,107,114]` to `[118,120,122,124]` vs reference `[113,117,121,124]` (near-field remainder is outer edge light, not cast shadow).
 
 Result after adoption: mean RMSE pattern light 11.88, pattern dark 10.97, blobs light 6.14, blobs dark 5.57 (previously 12.12/12.20/6.39/6.60). Adopted.
+
+## 2026-11-29 — denser RGB LUT and sinusoidal blur probes
+
+Hypothesis: interpolation error in the first 5-point RGB grid caused residual hue error, especially near saturated blue; separable blur error could be isolated with small-signal sinusoidal probes.
+
+What changed: measured a second non-uniform grid with added level 32 (0/32/64/128/192/255), then resampled the piecewise-trilinear response onto a uniform 17-point runtime texture. The uniform texture is required because hardware sampler3D interpolation assumes evenly spaced grid coordinates. Added sinusoidal probe capture/analysis tooling.
+
+Numbers: non-grid flat validation is light mean 2.19/max 7.86 and dark mean 1.49/max 8.10 RMSE; remaining max error is concentrated in saturated blue/violet. Reference vs browser sine amplitude transfer is already close (for example dark period32 size60 ref 0.17/browser 0.16, size180 ref 0.05/browser 0.01), so large-pattern interior error is dominated by nonlinear spatial color mixing and edge treatment rather than the nominal blur radius.
+
+Conclusion: keep the denser LUT. Do not increase grid density again until edge/outer-rim error is fixed; saturated-blue interpolation is no longer the dominant whole-element error.

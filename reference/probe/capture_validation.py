@@ -14,7 +14,7 @@ subprocess.run([str(ROOT.parent / 'ios-app/build.sh')], check=True, stdout=subpr
 app = ROOT.parent / 'ios-app/build/GlassRef.app'
 subprocess.run(['xcrun', 'simctl', 'install', UDID, str(app)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 shots = ROOT / 'shots/validation'; shots.mkdir(parents=True, exist_ok=True)
-for dark in (0, 1):
+for dark in tuple(map(int, os.environ.get('DARKS', '0,1').split(','))):
     for name in COLORS:
         out = shots / f'A-regular-d{dark}-{name}.png'
         if out.exists(): continue

@@ -6,3 +6,5 @@ reference/probe/shots/colorgrid/
 reference/probe/shots/validation/
 reference/probe/bg/probe-g*.png
 reference/probe/bg/probe-v*.png
+reference/probe/shots/sine/
+reference/probe/bg/probe-sin*.png
