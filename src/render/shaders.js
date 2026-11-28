@@ -238,12 +238,13 @@ void main() {
       vec2 suv = (screen - uRegionSharp.xy) / uRegionSharp.zw;
       vec4 bgp = texture(uSharp, vec2(suv.x, 1.0 - suv.y));
       vec3 bg = bgp.a > 0.0 ? bgp.rgb / bgp.a : vec3(0.0);
-      vec3 target = clamp(bg + vec3(measuredOuter(n0, dp)), 0.0, 1.0);
-      float oa = 1.0 - smoothstep(3.6, 4.0, dp);
-      outside = vec4(target * oa, oa);
+      vec3 delta = vec3(measuredOuter(n0, dp));
+      float edgeAlpha = clamp(max(max(abs(delta.r), abs(delta.g)), abs(delta.b)) * 2.0, 0.0, 1.0);
+      vec3 edgeColor = clamp(bg * edgeAlpha + delta, 0.0, 1.0);
+      outside = vec4(edgeColor, edgeAlpha);
     }
   }
-  outside.a *= uOpacity;
+  outside *= uOpacity;
   if (a <= 0.0) { o = outside; return; }
 
   float e = e0;
