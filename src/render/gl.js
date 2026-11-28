@@ -218,8 +218,8 @@ export class GLRenderer {
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
-        const x = Math.max(0, Math.floor(j.out.x * dpr));
-        const y = Math.max(0, Math.floor(j.out.y * dpr));
+        const x = Math.round(j.out.x * dpr);
+        const y = Math.round(j.out.y * dpr);
         const w = Math.max(1, Math.ceil(j.out.w * dpr));
         const h = Math.max(1, Math.ceil(j.out.h * dpr));
         this.draw(this.glass, null, w, h, (u) => {
