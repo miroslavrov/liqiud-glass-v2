@@ -49,9 +49,13 @@ def capture():
             })
             subprocess.run(['xcrun', 'simctl', 'launch', '--terminate-running-process', UDID, 'dev.liquidglass.ref'], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             time.sleep(float(os.environ.get('PROBE_DELAY', '1.55')))
-            subprocess.run(['xcrun', 'simctl', 'io', UDID, 'screenshot', str(out)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            total += 1
-            if total % 20 == 0: print(f'captured batch {total}', flush=True)
+            r = subprocess.run(['xcrun', 'simctl', 'io', UDID, 'screenshot', str(out)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if r.returncode == 0 and out.exists() and out.stat().st_size > 1000:
+                total += 1
+                if total % 20 == 0: print(f'captured batch {total}', flush=True)
+            else:
+                if out.exists(): out.unlink()
+                raise SystemExit(f'screenshot failed for {out.name}; is simulator {UDID} booted?')
     print(f'captured {total} new shots')
 
 if __name__ == '__main__':
