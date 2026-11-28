@@ -173,13 +173,13 @@ vec3 measuredColor(vec3 c) {
 
 
 float measuredOuter(vec2 n, float dp) {
-  if (uRimParams.w < 0.5 || uRimParams.x < 0.5) return 0.0;
+  if (uRimParams.w < 0.5) return 0.0;
   float theta = atan(n.y, n.x) - uRimAngle;
   if (theta < 0.0) theta += 6.28318530718;
   float x = theta / 6.28318530718 + 0.5 / 64.0;
   float row = clamp(dp / 4.0, 0.0, 1.0) * 15.0;
-  float scheme = clamp(uRimParams.x - 1.0, 0.0, 1.0);
-  float y = (scheme * 16.0 + row + 0.5) / 32.0;
+  float scheme = clamp(uRimParams.x, 0.0, 2.0);
+  float y = (scheme * 16.0 + row + 0.5) / 48.0;
   float q = texture(uOuterLut, vec2(x, y)).r;
   return ((q * 320.0 - 160.0) / 255.0) * uRimParams.y;
 }
@@ -232,7 +232,7 @@ void main() {
       outside.a = 1.0 - (1.0 - outside.a) * (1.0 - ka);
     }
   }
-  if (uRimParams.w > 0.5 && uRimParams.x > 0.5 && d > 0.0) {
+  if (uRimParams.w > 0.5 && d > 0.0) {
     float dp = max(d, 0.0) * uDpr + 0.5;
     if (dp < 4.0) {
       vec2 suv = (screen - uRegionSharp.xy) / uRegionSharp.zw;

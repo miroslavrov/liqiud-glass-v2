@@ -15,8 +15,10 @@ def build():
     c = json.load(open(ROOT / 'layout.json'))['A'][1]  # circle60
     cx = (c['x'] + c['w'] / 2) * 3; cy = (c['y'] + c['h'] / 2) * 3; radius = 90
     tables = []
-    for dark in (0, 1):
-        im = np.array(Image.open(ROOT / f'shots/A-regular-d{dark}-k128.png').convert('RGB')).mean(2)
+    # Order matches shader rim tables: clear, regular light, regular dark.
+    # Clear is appearance-neutral in the measured iOS probes.
+    for variant, dark in (('clear', 0), ('regular', 0), ('regular', 1)):
+        im = np.array(Image.open(ROOT / f'shots/A-{variant}-d{dark}-k128.png').convert('RGB')).mean(2)
         rows = []
         for out in RADII:
             row = []

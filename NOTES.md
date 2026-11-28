@@ -200,3 +200,13 @@ What changed: extracted angle/radius tables from flat-grey circle60 probes for t
 Numbers: flat k128 circle60 crops improved from 6.56/7.88 RMSE (light/dark) to 4.10/3.41; large rect is 6.44/2.47. Four-scene means are pattern light 11.68, pattern dark 10.72, blobs light 6.03, blobs dark 5.34, improving every baseline combination. Slider drag remains 16.7ms avg / 20.0ms p95; scroll is 20.63ms avg / 38.1ms p95 in the noisy CDP pass.
 
 Conclusion: keep the signed outer-rim model. Remaining edge error is partly radius-alignment and size/shape dependence; the next useful probe is a second size so outer tables can be interpolated rather than reused unchanged.
+
+## 2026-11-29 — clear-material outside rim
+
+Hypothesis: Clear shares the same signed outside-edge construction but has a simpler appearance-neutral angular profile.
+
+What changed: extracted a Clear outer rim table from flat-grey probes and made the outer LUT three-way (clear, regular light, regular dark). Clear is identical in light/dark captures at the sampled edge positions.
+
+Numbers: flat k128 circle60 Clear RMSE improved from 6.04 to 4.27; circle150 improved from 4.07 to 2.79. Four-scene means are now pattern light 11.61, pattern dark 10.66, blobs light 5.86, blobs dark 5.18.
+
+Conclusion: keep it. Clear scene error is now dominated by interior refraction/spatial response rather than the narrow outside contour, especially on large rects.

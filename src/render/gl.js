@@ -130,9 +130,9 @@ function outerSource(table, dp, degrees) {
 }
 
 function makeOuterLut() {
-  const data = new Uint8Array(OUTER_ANGLES * OUTER_RADIAL * 2 * 4);
+  const data = new Uint8Array(OUTER_ANGLES * OUTER_RADIAL * 3 * 4);
   let o = 0;
-  for (let table = 0; table < 2; table++) {
+  for (let table = 0; table < 3; table++) {
     for (let r = 0; r < OUTER_RADIAL; r++) {
       const dp = (r / (OUTER_RADIAL - 1)) * OUTER_WIDTH_PX;
       for (let a = 0; a < OUTER_ANGLES; a++) {
@@ -205,7 +205,7 @@ export class GLRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.outerLut = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.outerLut);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, OUTER_ANGLES, OUTER_RADIAL * 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, makeOuterLut());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, OUTER_ANGLES, OUTER_RADIAL * 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, makeOuterLut());
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
