@@ -1,5 +1,4 @@
 import { Spring, springFromResponse } from '../core/spring.js';
-import { schedule } from '../core/scheduler.js';
 
 // Velocity-driven squash & stretch. Slow drags barely deform the shape; fast flicks
 // stretch it along the motion and the under-damped springs wobble it back on release.
@@ -85,7 +84,7 @@ export class Jelly {
 
   kick() {
     if (this._stop) return;
-    this._stop = schedule((dt) => this._step(dt));
+    this._stop = this.glass.animate((dt) => this._step(dt));
   }
 
   _step(dt) {
