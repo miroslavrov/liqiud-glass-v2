@@ -172,3 +172,11 @@ Performance note: drag remains at 16.7ms average / 19.5ms p95 in clean Chrome be
 Implementation note: WebGL rejects CPU `texImage3D` uploads if `UNPACK_PREMULTIPLY_ALPHA_WEBGL` is enabled; the renderer disables that flag only for LUT creation. Without this fix the LUT texture was incomplete/black.
 
 Conclusion: adopt the measured LUT. Next errors are spatial (blur/vibrancy interaction) and edge light/geometry, not flat material color.
+
+## 2026-11-29 — Regular-material shadow calibration
+
+Hypothesis: the inherited Figma-like Regular shadows are too strong for iOS 27 and dominate error outside circular probes.
+
+Measurement: on flat `k128`, large-rect below-edge light reference/profile was `[118,120,123,125]` at 2/8/16/24pt while the browser was `[109,112,116,120]`; scaling light shadow alpha 0.25→0.10 gave `[120,121,123,125]`. Dark alpha 0.45→0.13 changed `[94,100,107,114]` to `[118,120,122,124]` vs reference `[113,117,121,124]` (near-field remainder is outer edge light, not cast shadow).
+
+Result after adoption: mean RMSE pattern light 11.88, pattern dark 10.97, blobs light 6.14, blobs dark 5.57 (previously 12.12/12.20/6.39/6.60). Adopted.

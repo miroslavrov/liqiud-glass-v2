@@ -49,13 +49,13 @@ export const MATERIALS = {
       // fitted to the iOS 27 simulator (tools/calibrate.py)
       params: {frost: 21.0, refraction: 18.0, depth: 38.0, fillStrength: 0.7, saturation: 1.6, brightness: 1.14, glare: 1.6, rimWidth: 1.1, light: {intensity: 1.0}},
       fills: [['lighten', '#ffffff', 0.7], ['darken', '#bfbfbf', 0.1]],
-      inner: HI(0.157), rim: RIM(0.859, 0.859), shadow: [0.25, 48, 0, 8],
+      inner: HI(0.157), rim: RIM(0.859, 0.859), shadow: [0.10, 48, 0, 8],
     },
     dark_: {
       // fitted to the iOS 27 simulator (tools/calibrate.py)
       params: {frost: 28.0, refraction: 24.0, depth: 36.0, fillStrength: 0.1, saturation: 1.25, brightness: 1.06, glare: 1.2, rimWidth: 1.4, light: {intensity: 13.0}},
       fills: [['luminosity', '#1a1a1a', 0.7], ['luminosity', '#1a1a1a', 0.9], ['lighten', '#1a1a1a', 1]],
-      inner: HI(0.102), rim: RIM(0.651, 0.651), shadow: [0.45, 48, 0, 8],
+      inner: HI(0.102), rim: RIM(0.651, 0.651), shadow: [0.13, 48, 0, 8],
     },
   },
   // Buttons, tab bars, toolbars ("Liquid Glass - Regular - Small").
