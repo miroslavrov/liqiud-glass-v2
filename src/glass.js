@@ -304,6 +304,8 @@ export class Glass {
       uTouch: [this.touch.x - origin[0], this.touch.y - origin[1], Math.max(Math.min(sw, shh) * 0.9, 36 * k), this.touch.a * (this.options.glow ?? 1)],
       uTint: [0, 0, 0, 0],
       uTintLut: new Array(15).fill(0),
+      uRimParams: [0, 0, 1, 0],
+      uRimAngle: 0,
     };
     const ms = p.measured;
     if (ms) {
@@ -329,6 +331,11 @@ export class Glass {
       const vib = Math.max(0, 0.45 * (1 - (size - 60) / 90));
       const detail = ms.detail || (p.variant === 'regular' ? (p.scheme === 'dark' ? [0, vib * 0.9] : [vib, 0]) : [0, 0]);
       U.uDetail = [detail[0], detail[1], detail[0] || detail[1] ? 1 : 0];
+      const rimTable = p.variant === 'clear' ? 0 : p.scheme === 'dark' ? 2 : 1;
+      const rimScale = this.options.light?.intensity != null ? p.light.intensity / Math.max(p.lightBase, 1e-3) : 1;
+      U.uRimParams = [rimTable, rimScale, 1, 1];
+      U.uRimBurn = [1, 1, p.rim.spread, p.rim.offset];
+      U.uRimAngle = this.options.light?.angle != null ? ((p.light.angle - p.lightBaseAngle) * Math.PI) / 180 : 0;
       U.uDispersion = 0;
     } else {
       U.uLens = [0, 1, 3, 0];

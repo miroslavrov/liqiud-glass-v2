@@ -105,3 +105,11 @@ Initial overlay captures could show rectangular holes around nested slider/toggl
 
 - Kept measured defaults bit-identical while making explicit playground/API overrides effective: `fills`/`fillStrength` can layer over measured materials, explicit `frost` selects the Figma frost blur law, `ior` scales measured lens displacement physically, and colour adjustments run after measured tone mapping.
 - Default compare remains unchanged at pattern-light mean RMSE 12.84; screenshots with explicit `fillStrength`, `frost`, `brightness`, and `ior` all differ, confirming the controls now reach the measured path.
+
+## Measured edge light LUT
+
+- Added `demo/probe.html`, a browser replica of the probe grid that can be compared directly with simulator probe screenshots.
+- Flat mid-grey probes show that Apple edge light is thin (about 2pt), angular and size-invariant. Clear peaks near white at top/bottom; Regular is weaker and differs between light/dark materials. Extracted 6 radial x 12 angular measured tables for Clear, Regular light and Regular dark.
+- Implemented the tables as a small repeating RGBA LUT sampled only in the 3pt edge band. It replaces the approximate Figma specular rim for measured materials while preserving explicit light angle/intensity controls as rotation/scale overrides.
+- Compare mean RMSE: pattern light 12.84 -> 11.71, pattern dark 17.28 -> 14.29, blobs light 8.93 -> 6.24, blobs dark 11.46 -> 7.32. The Clear capsule is now visually almost indistinguishable in side-by-side crops.
+- Added low-contrast stripe probe backgrounds and captured missing Regular/Clear stripe/signed probes for later blur-versus-size work.

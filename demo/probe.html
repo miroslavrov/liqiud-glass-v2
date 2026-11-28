@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glass — probe layout</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; }
+  #stage { position: relative; width: 402px; height: 874px; overflow: hidden; }
+  #bg, #layer { position: absolute; left: 0; top: 0; width: 402px; height: 874px; }
+  .g { position: absolute; }
+</style>
+</head>
+<body>
+<div id="stage"><img id="bg" alt=""><div id="layer"></div></div>
+<script type="module">
+  import { Glass, setBackdrop } from '../src/index.js';
+  const q = new URLSearchParams(location.search);
+  const layout = q.get('layout') || 'A';
+  const bgName = q.get('bg') || 'probe-k128';
+  const variant = q.get('var') || 'regular';
+  const scheme = q.get('dark') === '1' ? 'dark' : 'light';
+  const bg = document.getElementById('bg');
+  bg.src = `../reference/probe/bg/${bgName}.png`;
+  setBackdrop(bg);
+  const cells = (await (await fetch('../reference/probe/layout.json')).json())[layout];
+  window.glasses = cells.map((c) => {
+    const el = document.createElement('div');
+    el.className = 'g';
+    const w = c.gw, h = c.gh;
+    Object.assign(el.style, {
+      left: `${c.x + (c.w - w) / 2}px`, top: `${c.y + (c.h - h) / 2}px`,
+      width: `${w}px`, height: `${h}px`,
+    });
+    document.getElementById('layer').append(el);
+    return new Glass(el, {
+      variant, scheme,
+      radius: c.shape === 'capsule' || c.shape === 'circle' ? 'capsule' : c.r,
+    });
+  });
+  bg.decode().then(() => requestAnimationFrame(() => requestAnimationFrame(() => document.body.dataset.ready = '1')));
+</script>
+</body>
+</html>

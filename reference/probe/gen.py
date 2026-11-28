@@ -48,6 +48,18 @@ for axis in 'xy':
         png(f'{out}/probe-s{axis}{period}.png', rows)
 # Narrow signed line probes. period 24pt, line width 2pt: bright lines reveal
 # positive-detail vibrancy, dark lines reveal whether dark detail is preserved.
+# Low-contrast stripe probes isolate spatial blur from nonlinear tone mapping.
+for axis in 'xy':
+    for period in (24, 48):
+        rows = []
+        for y in range(H):
+            row = bytearray()
+            for x in range(W):
+                pos = x if axis == 'x' else y
+                v = 120 if ((pos // (period // 2)) & 1) else 136
+                row += bytes((v, v, v))
+            rows.append(bytes(row))
+        png(f'{out}/probe-a{axis}{period}.png', rows)
 for axis in 'xy':
     for sign, v in (('plus', 255), ('minus', 0)):
         rows = []

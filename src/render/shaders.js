@@ -87,6 +87,9 @@ uniform float uGlare;
 uniform vec4 uShadow;
 uniform float uOpacity;
 uniform vec4 uLens;        // measured lens: A, b (screen px), exponent, enabled
+uniform sampler2D uRimLut;
+uniform vec4 uRimParams;   // measured edge light: table, scale, width scale, enabled
+uniform float uRimAngle;
 uniform vec3 uDetail;      // vibrancy: positive/negative high-frequency gain, enabled
 uniform float uLut[5];     // measured tone curve on luma
 uniform vec3 uTintLut[5];
@@ -158,6 +161,18 @@ vec3 innerShadow(vec3 c, vec2 p, vec4 s, vec4 sc) {
 }
 float cover(float d) { return clamp(0.5 - d * uDpr, 0.0, 1.0); }
 
+float measuredRim(vec2 n, float e) {
+  if (uRimParams.w < 0.5) return 0.0;
+  float theta = atan(n.y, n.x) - uRimAngle;
+  if (theta < 0.0) theta += 6.28318530718;
+  float x = theta / 6.28318530718 + 0.5 / 64.0;
+  float er = clamp(e / max(uRimParams.z, 0.001), 0.0, 3.0);
+  float row = (er / 3.0) * 15.0;
+  float y = (uRimParams.x * 16.0 + row + 0.5) / 48.0;
+  float q = texture(uRimLut, vec2(x, y)).r;
+  return ((q * 320.0 - 160.0) / 255.0) * uRimParams.y;
+}
+
 void main() {
   vec2 local = vPos * uCanvasSize;
   vec2 p = local - uCenter;
@@ -194,7 +209,7 @@ void main() {
   // Surface orientation is only observable inside the optical edge bands
   // (lens/bezel, directional rim and touch rim). In the flat interior the
   // slope is exactly zero, so avoid four extra SDF evaluations per pixel.
-  float nBand = max(bez, max(uLens.y, uRim + uTouch.z * 0.15)) + 2.0 * px;
+  float nBand = max(bez, max(max(uLens.y, uRimParams.w > 0.5 ? 3.0 * uRimParams.z : 0.0), uRim + uTouch.z * 0.15)) + 2.0 * px;
   vec2 n = vec2(0.0);
   if (e < nBand) {
     float eps = 0.5;
@@ -256,14 +271,18 @@ void main() {
   if (uStrokeW > 0.0) c = mix(c, uStroke.rgb, uStroke.a * (1.0 - cover(d + uStrokeW * uScale)));
 
   // Figma "Light": angle + intensity drive the specular rim and glare
-  float f = dot(n, uLight);
   float rimMask = 1.0 - smoothstep(0.0, uRim + px, e);
-  float rim = rimMask * (0.22 + 0.78 * pow(abs(f), 1.6)) * (f > 0.0 ? 1.0 : 0.65);
-  vec3 L3 = normalize(vec3(uLight, 0.45));
-  vec3 refl = reflect(vec3(0.0, 0.0, -1.0), N);
-  float spec = pow(max(dot(refl, L3), 0.0), 18.0) + 0.6 * pow(max(dot(refl, vec3(-L3.xy, L3.z)), 0.0), 18.0);
-  float glare = spec * smoothstep(1.0, 0.0, t) * uGlare;
-  c += vec3(1.0) * (rim + glare) * uLightIntensity;
+  if (uRimParams.w > 0.5) {
+    if (e < 3.0 * uRimParams.z) c += vec3(measuredRim(n, e));
+  } else {
+    float f = dot(n, uLight);
+    float rim = rimMask * (0.22 + 0.78 * pow(abs(f), 1.6)) * (f > 0.0 ? 1.0 : 0.65);
+    vec3 L3 = normalize(vec3(uLight, 0.45));
+    vec3 refl = reflect(vec3(0.0, 0.0, -1.0), N);
+    float spec = pow(max(dot(refl, L3), 0.0), 18.0) + 0.6 * pow(max(dot(refl, vec3(-L3.xy, L3.z)), 0.0), 18.0);
+    float glare = spec * smoothstep(1.0, 0.0, t) * uGlare;
+    c += vec3(1.0) * (rim + glare) * uLightIntensity;
+  }
   // Touch glow: soft light under the finger that also brightens the nearby rim.
   if (uTouch.w > 0.001) {
     float r = max(uTouch.z, 1.0);
