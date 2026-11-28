@@ -69,3 +69,12 @@ Conclusion: keep. This is the required cross-browser performance architecture.
 ### Overlay nested-compositing fix
 
 Initial overlay captures could show rectangular holes around nested slider/toggle glass. Root cause: `layer()` disables GL blending when it creates a cached blur target, so the first overlay frame could draw later nested jobs with blending disabled and overwrite the parent glass with transparent pixels. Re-enable premultiplied-alpha blending after every `layer()` call. Verified in a fresh headless Chrome screenshot: parent panel is continuous and slider rows no longer cut holes.
+
+## Checkpoint — after overlay/review fixes
+
+- GitHub Pages workflow PR #2 was squash-merged; Pages is enabled in workflow mode and https://miroslavrov.github.io/liqiud-glass-v2/ serves the demo.
+- Controlled drag benchmark with no competing calibration/headless Chrome load: `.lg-slider` avg 16.7, p95 18.6, max 18.8; `.drag` avg 16.7, p95 18.7, max 20.6; `.lg-btn` avg 16.7, p95 18.6, max 18.8; `.lg-toggle` avg 16.7, p95 18.6, max 19.2. Earlier bad drag numbers were measurement interference from calibration Chrome instances.
+- iOS 27 Simulator (iPhone 17, booted UDID E0224A22-F874-4B8C-83FB-EB084492C493) successfully renders the demo in mobile Safari; see local /tmp/ios27-demo2.png during session.
+- Clear material blur sweep on pattern light: 0→20.49 mean, .3→19.48, .6→17.60, 1→15.99, 2→17.33, 4→20.62. Fine sweep: .8→16.61, 1→15.99, 1.2→15.79, 1.5→16.13. Clear blur changed to 1.2. Across all four combinations blur1.2 gives means 15.79/20.21/10.23/12.28 vs baseline 17.56/21.61/10.07/11.87: three improve, blobs-dark worsens 0.41 while total mean improves 0.65.
+- Optional Figma-style 8-tap spectral sampling added; measured-capable variants keep chromatic aberration off unless the user explicitly sets `dispersion`.
+- Active calibration in `/tmp/lg-calib` on port 8124 is fitting Regular tone/blur. It is deliberately isolated from source edits. Current partial best around light 9.9, dark 14.6 element RMSE.
