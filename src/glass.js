@@ -76,6 +76,8 @@ function tick(dt, now) {
   if (r) r.frame++;
   const dirty = globalDirty;
   globalDirty = false;
+  const states = new Map();
+  let forceDirect = false;
   for (const g of instances) {
     if (g._animators.size) {
       for (const fn of [...g._animators]) if (fn(dt, now) === false) g._animators.delete(fn);
@@ -84,8 +86,13 @@ function tick(dt, now) {
     }
     const dyn = g._backdrop()?.dynamic;
     if (dyn) keepAlive = true;
-    if (dirty || g._dirty || dyn) g._render();
+    const on = dirty || g._dirty || dyn;
+    states.set(g, on);
+    if (r?.direct && on) forceDirect = true;
   }
+  // A shared screen-space overlay cannot be partially cleared: once any job is
+  // dirty, all visible jobs must be composited again in document order.
+  for (const g of instances) if ((r?.direct && forceDirect) || states.get(g)) g._render();
   r?.flush();
   if (!keepAlive && !globalDirty) {
     running = false;
