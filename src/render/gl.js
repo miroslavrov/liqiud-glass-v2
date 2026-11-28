@@ -471,6 +471,7 @@ export class GLRenderer {
       }
 
       const drawJob = (j) => {
+        if (j.out.x + j.out.w <= 0 || j.out.y + j.out.h <= 0 || j.out.x >= innerWidth || j.out.y >= innerHeight) return;
         const e = this.layer(j.backdrop, j.blur);
         const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0) ? this.layer(j.backdrop, 0) : null;
         const { region, fx, fy } = e;
