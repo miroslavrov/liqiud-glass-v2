@@ -65,3 +65,7 @@ Result:
 - Static pattern-light compare RMSE mean 17.60 vs 17.56 baseline; per-element differences are within 0.36 RMSE except cap-clear +0.36 and rect-regular -0.27. Needs visual verification of nested controls, but isolated reference geometry is effectively unchanged.
 
 Conclusion: keep. This is the required cross-browser performance architecture.
+
+### Overlay nested-compositing fix
+
+Initial overlay captures could show rectangular holes around nested slider/toggle glass. Root cause: `layer()` disables GL blending when it creates a cached blur target, so the first overlay frame could draw later nested jobs with blending disabled and overwrite the parent glass with transparent pixels. Re-enable premultiplied-alpha blending after every `layer()` call. Verified in a fresh headless Chrome screenshot: parent panel is continuous and slider rows no longer cut holes.

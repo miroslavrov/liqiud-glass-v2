@@ -213,6 +213,9 @@ export class GLRenderer {
       for (const j of jobs) {
         const e = this.layer(j.backdrop, j.blur);
         const { region, fx, fy } = e;
+        // layer() disables blending while rendering cached blur targets.
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
         const x = Math.max(0, Math.floor(j.out.x * dpr));
