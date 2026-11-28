@@ -20,6 +20,7 @@
   const bgName = q.get('bg') || 'probe-k128';
   const variant = q.get('var') || 'regular';
   const scheme = q.get('dark') === '1' ? 'dark' : 'light';
+  const over = q.get('p') ? JSON.parse(q.get('p')) : {};
   const bg = document.getElementById('bg');
   bg.src = `../reference/probe/bg/${bgName}.png`;
   setBackdrop(bg);
@@ -33,8 +34,11 @@
       width: `${w}px`, height: `${h}px`,
     });
     document.getElementById('layer').append(el);
+    const material = variant === 'tint' ? 'regular' : variant;
     return new Glass(el, {
-      variant, scheme,
+      variant: material, scheme,
+      tint: variant === 'tint' ? 'blue' : undefined,
+      ...(over[variant] || over[material] || {}),
       radius: c.shape === 'capsule' || c.shape === 'circle' ? 'capsule' : c.r,
     });
   });
