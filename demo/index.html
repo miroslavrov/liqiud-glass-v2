@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Liquid Glass — playground</title>
+<style>
+  :root { color-scheme: light; font: 15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; grid-template-columns: 1fr 320px; }
+  #bg { position: fixed; inset: 0; right: 320px; background: #222 center / cover no-repeat; }
+  main { position: relative; padding: 28px 28px 120px; min-width: 0; }
+  main.lg-dark { color: #fff; }
+  section { margin: 0 0 36px; }
+  h2 { margin: 0 0 14px; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .row { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; }
+  .shape { position: relative; isolation: isolate; display: grid; place-items: center; font-weight: 600; color: #1c1c1e; }
+  .lg-dark .shape { color: #fff; }
+  .card { width: 260px; height: 160px; padding: 18px; align-content: start; justify-items: start; }
+  .card small { font-weight: 400; opacity: .7; }
+  .controls { display: grid; gap: 22px; max-width: 360px; padding: 20px; }
+  .controls .lg-slider { width: 100%; }
+  .drag { cursor: grab; touch-action: none; }
+  aside { position: relative; z-index: 2; height: 100vh; overflow: auto; padding: 16px 16px 40px; background: #f5f5f7; border-left: 1px solid #d2d2d7; color: #1d1d1f; font-size: 13px; }
+  aside h3 { margin: 18px 0 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #86868b; }
+  aside label { display: grid; grid-template-columns: 92px 1fr 44px; gap: 8px; align-items: center; margin: 5px 0; }
+  aside output { text-align: right; font-variant-numeric: tabular-nums; color: #515154; }
+  aside select, aside button { font: inherit; padding: 4px 8px; border: 1px solid #c7c7cc; border-radius: 7px; background: #fff; }
+  aside .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  aside img { width: 100%; border-radius: 8px; margin-top: 6px; display: block; }
+  aside a { color: #0066cc; }
+  @media (max-width: 760px) {
+    body { grid-template-columns: 1fr; }
+    #bg { right: 0; }
+    aside { height: auto; border-left: 0; border-top: 1px solid #d2d2d7; }
+  }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<main id="stage">
+  <section>
+    <h2>Materials</h2>
+    <div class="row">
+      <div class="shape g" data-v="regular" data-r="capsule" style="width:80px;height:80px"></div>
+      <div class="shape g" data-v="clear" data-r="capsule" style="width:80px;height:80px"></div>
+      <div class="shape g" data-v="small" data-r="capsule" data-tint="#0088ff" style="width:80px;height:80px;color:#fff">+</div>
+      <div class="shape g" data-v="regular" data-r="capsule" style="width:200px;height:64px">Capsule</div>
+      <div class="shape g" data-v="clear" data-r="capsule" style="width:200px;height:64px">Clear</div>
+    </div>
+  </section>
+  <section>
+    <h2>Cards — drag them</h2>
+    <div class="row">
+      <div class="shape card g drag" data-v="regular" data-r="34">Regular<small>radius 34 · smoothing 0.6</small></div>
+      <div class="shape card g drag" data-v="clear" data-r="23">Clear<small>radius 23 · smoothing 0.6</small></div>
+    </div>
+  </section>
+  <section>
+    <h2>Buttons</h2>
+    <div class="row">
+      <button id="b1">Glass</button>
+      <button id="b2">Prominent</button>
+      <button id="b3" style="width:48px;padding:0">&#9733;</button>
+      <button id="b4" style="width:48px;padding:0">&#10005;</button>
+    </div>
+  </section>
+  <section>
+    <h2>Controls — drag slowly, then flick fast</h2>
+    <div class="controls shape g" data-v="regular" data-r="34" style="place-items:stretch">
+      <div id="s1"></div>
+      <div id="s2"></div>
+      <div class="row"><div id="t1"></div><div id="t2"></div></div>
+      <div id="seg"></div>
+    </div>
+  </section>
+  <section>
+    <h2>Tab bar</h2>
+    <div id="tabs" style="max-width:360px"></div>
+  </section>
+</main>
+<aside id="panel">
+  <strong style="font-size:15px">Liquid Glass</strong>
+  <h3>Scene</h3>
+  <label>Background <select id="bgSel"><option>pattern</option><option>blobs</option><option>checker</option><option value="custom">upload…</option></select><span></span></label>
+  <input id="file" type="file" accept="image/*" hidden>
+  <label>Appearance <select id="scheme"><option>light</option><option>dark</option></select><span></span></label>
+  <label>Apply to <select id="target"><option value="surface">surfaces</option><option value="knob">knobs &amp; pills</option><option value="all">everything</option></select><span></span></label>
+  <h3>Glass (Figma names)</h3>
+  <div id="glassCtl"></div>
+  <h3>Colour</h3>
+  <div id="colorCtl"></div>
+  <h3>Shape</h3>
+  <div id="shapeCtl"></div>
+  <h3>Jelly</h3>
+  <div id="jellyCtl"></div>
+  <div class="btns"><button id="reset">Reset</button><button id="copy">Copy JSON</button><a href="compare.html" style="align-self:center">iOS comparison →</a></div>
+  <h3>iOS 27 reference</h3>
+  <img src="../reference/shots/glass-pattern-d0.png" alt="iOS 27 glass on pattern">
+  <img src="../reference/shots/controls-pattern-d0.png" alt="iOS 27 controls">
+</aside>
+<script type="module">
+import { Glass, setBackdrop, refreshBackdrop, GlassButton, GlassSlider, GlassToggle, GlassSegmented, GlassTabBar, Jelly } from '../src/index.js';
+
+const bg = document.getElementById('bg');
+const stage = document.getElementById('stage');
+const assets = { pattern: 'assets/pattern.png', blobs: 'assets/blobs.jpg', checker: 'assets/checker.png' };
+const setBg = (url) => { bg.style.backgroundImage = `url("${url}")`; refreshBackdrop(bg); setTimeout(() => refreshBackdrop(bg), 300); };
+setBackdrop(bg);
+setBg(assets.pattern);
+
+const surfaces = [];
+const knobs = [];
+const jellies = [];
+document.querySelectorAll('.g').forEach((n) => {
+  const r = n.dataset.r === 'capsule' ? 'capsule' : +n.dataset.r;
+  const g = new Glass(n, { variant: n.dataset.v, radius: r, tint: n.dataset.tint });
+  g.base = { variant: n.dataset.v, radius: r, tint: n.dataset.tint };
+  surfaces.push(g);
+  if (n.classList.contains('drag')) {
+    const j = new Jelly(g, { stretch: 0.0006, maxLag: 14 });
+    jellies.push(j);
+    let ox = 0, oy = 0, sx = 0, sy = 0;
+    n.addEventListener('pointerdown', (e) => { n.setPointerCapture(e.pointerId); sx = e.clientX - ox; sy = e.clientY - oy; j.press(1.04); j.track(e.clientX, e.clientY); j.touch(e.clientX, e.clientY); n.style.zIndex = 3; });
+    n.addEventListener('pointermove', (e) => { if (!n.hasPointerCapture(e.pointerId)) return; ox = e.clientX - sx; oy = e.clientY - sy; n.style.translate = `${ox}px ${oy}px`; j.track(e.clientX, e.clientY); j.touch(e.clientX, e.clientY); g.invalidate(); });
+    n.addEventListener('pointerup', () => { j.release(); j.press(1); });
+  }
+});
+const btns = [
+  new GlassButton(document.getElementById('b1')),
+  new GlassButton(document.getElementById('b2'), { tint: '#0088ff' }),
+  new GlassButton(document.getElementById('b3')),
+  new GlassButton(document.getElementById('b4')),
+];
+btns.forEach((b) => { b.glass.base = { variant: 'small', tint: b.glass.options.tint }; surfaces.push(b.glass); jellies.push(b.jelly); });
+const s1 = new GlassSlider(document.getElementById('s1'), { value: 0.35 });
+const s2 = new GlassSlider(document.getElementById('s2'), { value: 0.7 });
+const t1 = new GlassToggle(document.getElementById('t1'), { checked: true });
+const t2 = new GlassToggle(document.getElementById('t2'));
+const seg = new GlassSegmented(document.getElementById('seg'), { items: ['Day', 'Week', 'Month', 'Year'], index: 1 });
+const icon = (d) => `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="${d}"/></svg>`;
+const tabs = new GlassTabBar(document.getElementById('tabs'), { items: [
+  { html: icon('M12 3 2 11h3v9h5v-6h4v6h5v-9h3z') + 'Home' },
+  { html: icon('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z') + 'Info' },
+  { html: icon('M12 17.3 18.2 21l-1.6-7 5.4-4.7-7.2-.6L12 2 9.2 8.7 2 9.3 7.4 14l-1.6 7z') + 'Saved' },
+  { html: icon('M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z') + 'Search' },
+] });
+tabs.bar.base = { variant: 'small' };
+surfaces.push(tabs.bar);
+for (const c of [s1, s2, t1, t2]) { knobs.push(c.knob.g); jellies.push(c.knob.j); }
+for (const c of [seg, tabs]) { knobs.push(c.pg); jellies.push(c.jelly); }
+knobs.forEach((g) => (g.base = { variant: 'knob' }));
+window.lg = { surfaces, knobs, jellies };
+
+const defs = {
+  glassCtl: [['refraction', 0, 100, 1, 70], ['depth', 0, 60, 0.5, 30], ['dispersion', 0, 100, 1, 20], ['frost', 0, 40, 0.5, 16], ['splay', 0, 100, 1, 20], ['angle', -180, 180, 1, 0], ['intensity', 0, 100, 1, 25], ['ior', 1, 2.4, 0.01, 1.5]],
+  colorCtl: [['saturation', 0, 3, 0.01, 1.5], ['brightness', 0.5, 1.5, 0.01, 1], ['contrast', 0.5, 1.5, 0.01, 1], ['fillStrength', 0, 1.5, 0.01, 0.55]],
+  shapeCtl: [['radius', 0, 80, 1, -1], ['smoothing', 0, 1, 0.01, 0.6]],
+  jellyCtl: [['response', 0.15, 1, 0.01, 0.42], ['damping', 0.15, 1, 0.01, 0.48], ['stretch', 0, 0.003, 0.0001, 0.0011]],
+};
+const state = {};
+const touched = new Set();
+for (const [box, list] of Object.entries(defs)) {
+  for (const [key, min, max, step, val] of list) {
+    const l = document.createElement('label');
+    l.innerHTML = `<span>${key}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><output>${val < 0 ? 'auto' : val}</output>`;
+    const inp = l.querySelector('input');
+    const out = l.querySelector('output');
+    inp.addEventListener('input', () => { state[key] = +inp.value; touched.add(key); out.textContent = inp.value; apply(); });
+    inp.dataset.def = val;
+    document.getElementById(box).append(l);
+  }
+}
+const targetSel = document.getElementById('target');
+const schemeSel = document.getElementById('scheme');
+function overrides() {
+  const o = {};
+  for (const k of ['refraction', 'depth', 'dispersion', 'frost', 'splay', 'ior', 'saturation', 'brightness', 'contrast', 'fillStrength', 'smoothing']) if (touched.has(k)) o[k] = state[k];
+  if (touched.has('angle') || touched.has('intensity')) o.light = { ...(touched.has('angle') && { angle: state.angle }), ...(touched.has('intensity') && { intensity: state.intensity }) };
+  if (touched.has('radius') && state.radius >= 0) o.radius = state.radius;
+  return o;
+}
+function apply() {
+  const o = overrides();
+  const t = targetSel.value;
+  const scheme = schemeSel.value;
+  for (const g of [...surfaces, ...knobs]) {
+    const isK = knobs.includes(g);
+    const use = t === 'all' || (t === 'knob') === isK;
+    g.options = { ...g.options, ...g.base, scheme, ...(use ? o : {}) };
+    for (const k of ['refraction', 'depth', 'dispersion', 'frost', 'splay', 'ior', 'saturation', 'brightness', 'contrast', 'fillStrength', 'light']) if (!use || !(k in o)) delete g.options[k];
+    g.invalidate();
+  }
+  if (touched.has('response') || touched.has('damping') || touched.has('stretch')) {
+    const jo = {};
+    for (const k of ['response', 'damping', 'stretch']) if (touched.has(k)) jo[k] = state[k];
+    jellies.forEach((j) => j.configure(jo));
+  }
+  stage.classList.toggle('lg-dark', scheme === 'dark');
+}
+targetSel.onchange = schemeSel.onchange = apply;
+document.getElementById('bgSel').onchange = (e) => {
+  if (e.target.value === 'custom') return document.getElementById('file').click();
+  setBg(assets[e.target.value]);
+};
+document.getElementById('file').onchange = (e) => { const f = e.target.files[0]; if (f) setBg(URL.createObjectURL(f)); };
+document.getElementById('reset').onclick = () => {
+  touched.clear();
+  document.querySelectorAll('aside input[type=range]').forEach((i) => { i.value = i.dataset.def; i.nextElementSibling.textContent = i.dataset.def < 0 ? 'auto' : i.dataset.def; });
+  apply();
+};
+document.getElementById('copy').onclick = () => navigator.clipboard?.writeText(JSON.stringify(overrides(), null, 2));
+if (location.search.includes('bench')) import('./bench.js');
+</script>
+</body>
+</html>

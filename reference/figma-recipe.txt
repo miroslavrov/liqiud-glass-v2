@@ -1,0 +1,427 @@
+Figma iOS 27 UI Kit — Materials page layer recipe (numeric values only, via REST API)
+COMPONENT_SET 'Liquid Glass - Regular - Large' r=None s=None op=1 blend=PASS_THROUGH
+  fill NORMAL rgb=(0.000,0.000,0.000) op=0.100
+  COMPONENT 'Mode=Dark' r=None s=None op=1 blend=PASS_THROUGH
+    FRAME 'Fill + Shadow' r=34.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fill LUMINOSITY rgb=(0.102,0.102,0.102) op=0.700
+      fill LUMINOSITY rgb=(0.102,0.102,0.102) op=0.900
+      fill LIGHTEN rgb=(0.102,0.102,0.102) op=1.000
+      fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.45) off={'x': 0.0, 'y': 8.0} r=48.0 sp=0 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.651,0.651,0.651,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.651,0.651,0.651,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.651,0.651,0.651,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+    FRAME 'Glass Effect' r=34.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fill MULTIPLY rgb=(1.000,1.000,1.000) op=1.000
+      fx GLASS
+      fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=False
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.102,0.102,0.102,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.102,0.102,0.102,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+  COMPONENT 'Mode=Light' r=None s=None op=1 blend=PASS_THROUGH
+    FRAME 'Fill + Shadow' r=34.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fill LIGHTEN rgb=(1.000,1.000,1.000) op=0.700
+      fill DARKEN rgb=(0.749,0.749,0.749) op=0.100
+      fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.25) off={'x': 0.0, 'y': 8.0} r=48.0 sp=0 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.859,0.859,0.859,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.859,0.859,0.859,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.859,0.859,0.859,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+    FRAME 'Glass Effect' r=34.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fill MULTIPLY rgb=(1.000,1.000,1.000) op=1.000
+      fx GLASS
+      fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=False
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+COMPONENT_SET 'Liquid Glass - Regular - Medium' r=None s=None op=1 blend=PASS_THROUGH
+  fill NORMAL rgb=(0.000,0.000,0.000) op=0.100
+  COMPONENT 'Mode=Light' r=None s=None op=1 blend=PASS_THROUGH
+    FRAME 'Fill + Shadow' r=34.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fill LIGHTEN rgb=(1.000,1.000,1.000) op=0.700
+      fill DARKEN rgb=(0.749,0.749,0.749) op=0.100
+      fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.25) off={'x': 0.0, 'y': 8.0} r=48.0 sp=0 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.859,0.859,0.859,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.859,0.859,0.859,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.859,0.859,0.859,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+    FRAME 'Glass Effect' r=34.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fill MULTIPLY rgb=(1.000,1.000,1.000) op=1.000
+      fx GLASS
+      fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=False
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+  COMPONENT 'Mode=Dark' r=None s=None op=1 blend=PASS_THROUGH
+    FRAME 'Fill + Shadow' r=34.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fill LUMINOSITY rgb=(0.102,0.102,0.102) op=0.700
+      fill LUMINOSITY rgb=(0.102,0.102,0.102) op=0.900
+      fill LIGHTEN rgb=(0.102,0.102,0.102) op=1.000
+      fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.45) off={'x': 0.0, 'y': 8.0} r=48.0 sp=0 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.651,0.651,0.651,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.651,0.651,0.651,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.651,0.651,0.651,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+    FRAME 'Glass Effect' r=34.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fill MULTIPLY rgb=(1.000,1.000,1.000) op=1.000
+      fx GLASS
+      fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=False
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.102,0.102,0.102,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.102,0.102,0.102,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+COMPONENT_SET 'Liquid Glass - Regular - Small' r=None s=None op=1 blend=PASS_THROUGH
+  fill NORMAL rgb=(0.000,0.000,0.000) op=0.100
+  COMPONENT 'Mode=Dark, Active=False, Prominent=False' r=100.0 s=1.0 op=1 blend=PASS_THROUGH
+    fill NORMAL rgb=(0.463,0.463,0.502) op=0.240
+    fx DROP_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+  COMPONENT 'Mode=Light, Active=False, Prominent=False' r=100.0 s=1.0 op=1 blend=PASS_THROUGH
+    fill NORMAL rgb=(0.455,0.455,0.502) op=0.080
+    fx DROP_SHADOW LINEAR_BURN rgb=(0.922,0.922,0.922,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+  COMPONENT 'Mode=Dark, Active=False, Prominent=True' r=100.0 s=1.0 op=1 blend=PASS_THROUGH
+    fill NORMAL rgb=(0.463,0.463,0.502) op=0.240
+    fx DROP_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+  COMPONENT 'Mode=Light, Active=False, Prominent=True' r=100.0 s=1.0 op=1 blend=PASS_THROUGH
+    fill NORMAL rgb=(0.455,0.455,0.502) op=0.080
+    fx DROP_SHADOW LINEAR_BURN rgb=(0.922,0.922,0.922,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+  COMPONENT 'Mode=Dark, Active=True, Prominent=True' r=None s=None op=1 blend=PASS_THROUGH
+    FRAME 'Fill + Shadow' r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.04) off={'x': 0.0, 'y': 8.0} r=15.0 sp=0 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+    FRAME 'White Backing' r=1000.0 s=0.6000000238418579 op=0.9399999976158142 blend=PASS_THROUGH
+      fill NORMAL rgb=(1.000,1.000,1.000) op=1.000
+    FRAME 'Tint' r=1000.0 s=0.6000000238418579 op=1 blend=LINEAR_BURN
+      fill LINEAR_BURN rgb=(0.000,0.533,1.000) op=1.000
+    FRAME 'Glass Effect' r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fx GLASS
+      fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=True
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.102,0.102,0.102,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.102,0.102,0.102,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+  COMPONENT 'Mode=Light, Active=True, Prominent=True' r=None s=None op=1 blend=PASS_THROUGH
+    FRAME 'Fill + Shadow' r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.02) off={'x': 0.0, 'y': 8.0} r=15.0 sp=0 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+    FRAME 'White Backing' r=1000.0 s=0.6000000238418579 op=0.9399999976158142 blend=PASS_THROUGH
+      fill NORMAL rgb=(1.000,1.000,1.000) op=1.000
+    FRAME 'Tint' r=1000.0 s=0.6000000238418579 op=1 blend=LINEAR_BURN
+      fill LINEAR_BURN rgb=(0.000,0.533,1.000) op=1.000
+    FRAME 'Glass Effect' r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fx GLASS
+      fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=True
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+  COMPONENT 'Mode=Dark, Active=True, Prominent=False' r=None s=None op=1 blend=PASS_THROUGH
+    FRAME 'Fill + Shadow' r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fill LUMINOSITY rgb=(0.600,0.600,0.600) op=0.170
+      fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.04) off={'x': 0.0, 'y': 8.0} r=15.0 sp=0 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.651,0.651,0.651,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.651,0.651,0.651,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.651,0.651,0.651,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+    FRAME 'Glass Effect' r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fx GLASS
+      fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=True
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.102,0.102,0.102,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.102,0.102,0.102,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+  COMPONENT 'Mode=Light, Active=True, Prominent=False' r=None s=None op=1 blend=PASS_THROUGH
+    FRAME 'Fill + Shadow' r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fill NORMAL rgb=(0.000,0.000,0.000) op=0.250
+      fill NORMAL rgb=(1.000,1.000,1.000) op=0.250
+      fill LINEAR_DODGE rgb=(0.267,0.267,0.267) op=0.600
+      fill LUMINOSITY rgb=(0.973,0.973,0.973) op=0.200
+      fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.02) off={'x': 0.0, 'y': 8.0} r=15.0 sp=0 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.910,0.910,0.910,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+    FRAME 'Glass Effect' r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+      fx GLASS
+      fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=True
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+      fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+COMPONENT 'Liquid Glass - Clear' r=None s=None op=1 blend=PASS_THROUGH
+  FRAME 'Fill + Shadow' r=23.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+    fill LINEAR_DODGE rgb=(0.063,0.063,0.063) op=1.000
+    fill LUMINOSITY rgb=(1.000,1.000,1.000) op=0.040
+    fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.02) off={'x': 0.0, 'y': 8.0} r=15.0 sp=0 vis=True
+    fx DROP_SHADOW LINEAR_BURN rgb=(0.800,0.800,0.800,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+    fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+    fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+  FRAME 'Glass Effect' r=23.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+    fx GLASS
+    fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=True
+    fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+    fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+
+GLASS effect params (read from Figma Effects panel, iOS 27 kit):
+  Liquid Glass - Regular - Large/Medium : light 0deg 25%, refraction 70, depth 30, dispersion 20, frost 16, splay 20
+  Liquid Glass - Regular - Small (buttons, tab bars) : light 0deg 25%, refraction 70, depth 30, dispersion 20, frost 6, splay 20
+  Liquid Glass - Clear : light 0deg 40%, refraction 70, depth 30, dispersion 20, frost 6, splay 20
+  Slider _Knob - Pressed (60x40 capsule, fill #FFF 9%, stroke #CCC 0.5 inside) : light 0deg 0%, refraction 80, depth 7, dispersion 0, frost 0, splay 0
+
+===== Sliders
+COMPONENT '_Track' 282.0x6.0 r=None s=None op=1 blend=PASS_THROUGH
+  RECTANGLE 'Track' 282.0x6.0 r=3.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+    fill SOLID NORMAL rgb=(0.471,0.471,0.471) op=0.200
+COMPONENT '_Fill' 282.0x6.0 r=None s=None op=1 blend=PASS_THROUGH
+  RECTANGLE 'Fill' 282.0x6.0 r=3.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+    fill SOLID NORMAL rgb=(0.000,0.533,1.000) op=1.000
+COMPONENT '_Knob - Idle' 2.0x24.0 r=100.0 s=0.0 op=1 blend=PASS_THROUGH
+  fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000 HIDDEN
+  fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.12) off={'x': 0.0, 'y': 6.0} r=13.0 sp=0 vis=False
+  fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.12) off={'x': 0.0, 'y': 0.5} r=4.0 sp=0 vis=False
+  RECTANGLE 'Knob' 38.0x24.0 r=100.0 s=1.0 op=1 blend=PASS_THROUGH stroke=1.0/CENTER
+    fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000
+    stroke SOLID rgb=(1.000,0.000,0.000) op=1.000
+    fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.12) off={'x': 0.0, 'y': 6.0} r=13.0 sp=0 vis=True
+    fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.12) off={'x': 0.0, 'y': 0.5} r=4.0 sp=0 vis=True
+COMPONENT '_Knob - Pressed' 2.0x24.0 r=100.0 s=0.0 op=1 blend=PASS_THROUGH
+  fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000 HIDDEN
+  fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.12) off={'x': 0.0, 'y': 6.0} r=13.0 sp=0 vis=False
+  fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.12) off={'x': 0.0, 'y': 0.5} r=4.0 sp=0 vis=False
+  FRAME 'Shadow' 58.0x38.0 r=1000.0 s=1.0 op=0.4000000059604645 blend=PASS_THROUGH stroke=1.0/INSIDE
+    stroke SOLID rgb=(0.000,0.000,0.000) op=1.000
+    fx LAYER_BLUR  rgb=(0.000,0.000,0.000,0.00) off=None r=6.0 sp=0 vis=True
+  FRAME 'Glass Effect' 60.0x40.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH stroke=0.5/INSIDE
+    fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=0.090
+    stroke SOLID rgb=(0.800,0.800,0.800) op=1.000
+    fx GLASS
+    fx INNER_SHADOW LINEAR_BURN rgb=(0.900,0.900,0.900,1.00) off={'x': 0.0, 'y': 15.0} r=25.0 sp=-10.0 vis=True
+    fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+    fx INNER_SHADOW LINEAR_DODGE rgb=(0.250,0.250,0.250,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+  FRAME 'Specular Light' 58.0x38.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+    fill SOLID MULTIPLY rgb=(1.000,1.000,1.000) op=1.000
+    fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -3.0} r=0.5 sp=-2.25 vis=True
+    fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': 3.0} r=0.5 sp=-2.25 vis=True
+
+===== Toggles
+SET Toggle - Switch ['State=Idle, Is On=False, Is Enabled=False', 'State=Pressed, Is On=False, Is Enabled=False', 'State=Idle, Is On=True, Is Enabled=False', 'State=Pressed, Is On=True, Is Enabled=False', 'State=Pressed, Is On=False, Is Enabled=True', 'State=Pressed, Is On=True, Is Enabled=True', 'State=Idle, Is On=False, Is Enabled=True', 'State=Idle, Is On=True, Is Enabled=True']
+COMPONENT 'State=Idle, Is On=False, Is Enabled=Fals' 64.0x28.0 r=100.0 s=0.6000000238418579 op=0.5 blend=PASS_THROUGH
+  fill SOLID NORMAL rgb=(0.235,0.235,0.263) op=0.300
+  FRAME 'Knob' 38.0x24.0 r=100.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+    fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000
+  FRAME 'Frame' 21.0x10.0 r=None s=None op=1 blend=PASS_THROUGH
+    ELLIPSE 'AX Label' 10.0x10.0 r=None s=None op=1 blend=PASS_THROUGH stroke=1.0/INSIDE
+      stroke SOLID rgb=(0.702,0.702,0.702) op=1.000
+COMPONENT 'State=Pressed, Is On=False, Is Enabled=F' 64.0x28.0 r=100.0 s=0.6000000238418579 op=0.5 blend=PASS_THROUGH
+  fill SOLID NORMAL rgb=(0.235,0.235,0.263) op=0.300
+  FRAME 'Knob' 38.0x24.0 r=100.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+    fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000
+  FRAME 'Frame' 21.0x10.0 r=None s=None op=1 blend=PASS_THROUGH
+    ELLIPSE 'AX Label' 10.0x10.0 r=None s=None op=1 blend=PASS_THROUGH stroke=1.0/INSIDE
+      stroke SOLID rgb=(0.702,0.702,0.702) op=1.000
+COMPONENT 'State=Idle, Is On=True, Is Enabled=False' 64.0x28.0 r=100.0 s=0.6000000238418579 op=0.5 blend=PASS_THROUGH
+  fill SOLID NORMAL rgb=(0.204,0.780,0.349) op=1.000
+  FRAME 'Frame' 21.0x10.0 r=None s=None op=1 blend=PASS_THROUGH
+    RECTANGLE 'AX Label' 1.0x10.0 r=None s=None op=1 blend=PASS_THROUGH
+      fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000
+  FRAME 'Knob' 38.0x24.0 r=100.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+    fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000
+
+===== Segmented Controls
+SET Segmented Control ['Size=Small, Is Enabled=True', 'Size=Large, Is Enabled=True', 'Size=Small, Is Enabled=False', 'Size=Large, Is Enabled=False']
+COMPONENT 'Size=Small, Is Enabled=True' 370.0x32.0 r=100.0 s=0.6000000238418579 op=0.5 blend=PASS_THROUGH
+  fill SOLID NORMAL rgb=(0.463,0.463,0.502) op=0.120
+  SLOT 'Segments' 370.0x32.0 r=None s=None op=1 blend=PASS_THROUGH
+    INSTANCE 'Option' 70.0x28.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000
+      fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.06) off={'x': 0.0, 'y': 2.0} r=20.0 sp=0 vis=True
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+    INSTANCE 'Option' 70.0x28.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+    INSTANCE 'Option' 70.0x28.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+    INSTANCE 'Option' 70.0x28.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+    INSTANCE 'Option' 70.0x28.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+COMPONENT 'Size=Large, Is Enabled=True' 370.0x50.0 r=100.0 s=0.6000000238418579 op=0.5 blend=PASS_THROUGH
+  fill SOLID NORMAL rgb=(0.463,0.463,0.502) op=0.120
+  SLOT 'Segments' 370.0x50.0 r=None s=None op=1 blend=PASS_THROUGH
+    INSTANCE 'Option' 70.0x46.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000
+      fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.06) off={'x': 0.0, 'y': 2.0} r=20.0 sp=0 vis=True
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+    INSTANCE 'Option' 70.0x46.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+    INSTANCE 'Option' 70.0x46.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+    INSTANCE 'Option' 70.0x46.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+    INSTANCE 'Option' 70.0x46.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+COMPONENT 'Size=Small, Is Enabled=False' 370.0x32.0 r=100.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+  fill SOLID NORMAL rgb=(0.463,0.463,0.502) op=0.120
+  SLOT 'Segments' 370.0x32.0 r=None s=None op=1 blend=PASS_THROUGH
+    INSTANCE 'Option' 70.0x28.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000
+      fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.06) off={'x': 0.0, 'y': 2.0} r=20.0 sp=0 vis=True
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+    INSTANCE 'Option' 70.0x28.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+    INSTANCE 'Option' 70.0x28.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+    INSTANCE 'Option' 70.0x28.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+    INSTANCE 'Option' 70.0x28.0 r=1000.0 s=1.0 op=1 blend=PASS_THROUGH
+      TEXT 'Label' 58.0x18.0 r=None s=None op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=1.000
+
+===== Tab Bars
+SET Tab Bar - iPhone ['Minimized=True, Tabs=5, Type=Prominent Tab', 'Minimized=True, Tabs=4, Type=Prominent Tab', 'Minimized=True, Tabs=3, Type=Prominent Tab', 'Minimized=True, Tabs=2, Type=Prominent Tab', 'Minimized=False, Tabs=5, Type=Prominent Tab', 'Minimized=False, Tabs=4, Type=Prominent Tab', 'Minimized=False, Tabs=3, Type=Prominent Tab', 'Minimized=False, Tabs=2, Type=Prominent Tab', 'Minimized=True, Tabs=5, Type=Search Role', 'Minimized=True, Tabs=4, Type=Search Role', 'Minimized=True, Tabs=3, Type=Search Role', 'Minimized=True, Tabs=2, Type=Search Role']
+COMPONENT 'Minimized=True, Tabs=5, Type=Prominent T' 402.0x88.0 r=None s=None op=1 blend=PASS_THROUGH
+  FRAME 'Tab Bar Buttons' 298.0x40.0 r=None s=None op=1 blend=PASS_THROUGH
+    INSTANCE 'BG' 48.0x48.0 r=None s=None op=1 blend=PASS_THROUGH
+      FRAME 'Fill + Shadow' 48.0x48.0 r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=0.250
+        fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=0.250
+        fill SOLID LINEAR_DODGE rgb=(0.267,0.267,0.267) op=0.600
+        fill SOLID LUMINOSITY rgb=(0.973,0.973,0.973) op=0.200
+        fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.02) off={'x': 0.0, 'y': 8.0} r=15.0 sp=0 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.910,0.910,0.910,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      FRAME 'Glass Effect' 48.0x48.0 r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+        fx GLASS
+        fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=True
+        fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+        fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+    INSTANCE 'Tab' 40.0x40.0 r=None s=None op=1 blend=PASS_THROUGH
+      RECTANGLE 'Selection' 44.0x40.0 r=100.0 s=0.0 op=1 blend=LINEAR_BURN
+        fill SOLID NORMAL rgb=(0.929,0.929,0.929) op=1.000
+      FRAME 'Symbol' 40.0x41.0 r=None s=None op=1 blend=PASS_THROUGH
+        FRAME 'Symbol and Label' 68.0x28.0 r=None s=None op=1 blend=PASS_THROUGH
+          FRAME 'Tab image' 68.0x28.0 r=None s=None op=1 blend=PASS_THROUGH
+            TEXT '􀋃' 68.0x28.0 r=None s=None op=1 blend=PASS_THROUGH
+              fill SOLID NORMAL rgb=(1.000,0.000,0.000) op=1.000
+          TEXT 'Label' 68.0x12.0 r=None s=None op=1 blend=PASS_THROUGH
+            fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000
+        RECTANGLE 'FFFFFF @50%' 40.0x41.0 r=None s=None op=1 blend=PASS_THROUGH
+          fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=0.500
+        RECTANGLE 'Tint (Plus D)' 40.0x41.0 r=None s=None op=1 blend=LINEAR_BURN
+          fill SOLID NORMAL rgb=(0.000,0.533,1.000) op=1.000
+  FRAME 'Search' 40.0x40.0 r=None s=None op=1 blend=PASS_THROUGH
+    INSTANCE 'BG' 48.0x48.0 r=None s=None op=1 blend=PASS_THROUGH
+      FRAME 'Fill + Shadow' 48.0x48.0 r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=0.250
+        fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=0.250
+        fill SOLID LINEAR_DODGE rgb=(0.267,0.267,0.267) op=0.600
+        fill SOLID LUMINOSITY rgb=(0.973,0.973,0.973) op=0.200
+        fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.02) off={'x': 0.0, 'y': 8.0} r=15.0 sp=0 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.910,0.910,0.910,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      FRAME 'Glass Effect' 48.0x48.0 r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+        fx GLASS
+        fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=True
+        fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+        fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+    INSTANCE 'Search Tab' 40.0x40.0 r=None s=None op=1 blend=PASS_THROUGH
+      TEXT '􀊫' 24.0x28.0 r=None s=None op=1 blend=LINEAR_BURN
+        fill SOLID NORMAL rgb=(0.102,0.102,0.102) op=1.000
+COMPONENT 'Minimized=True, Tabs=4, Type=Prominent T' 402.0x88.0 r=None s=None op=1 blend=PASS_THROUGH
+  FRAME 'Tab Bar Buttons' 298.0x40.0 r=None s=None op=1 blend=PASS_THROUGH
+    INSTANCE 'BG' 48.0x48.0 r=None s=None op=1 blend=PASS_THROUGH
+      FRAME 'Fill + Shadow' 48.0x48.0 r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=0.250
+        fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=0.250
+        fill SOLID LINEAR_DODGE rgb=(0.267,0.267,0.267) op=0.600
+        fill SOLID LUMINOSITY rgb=(0.973,0.973,0.973) op=0.200
+        fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.02) off={'x': 0.0, 'y': 8.0} r=15.0 sp=0 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.910,0.910,0.910,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      FRAME 'Glass Effect' 48.0x48.0 r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+        fx GLASS
+        fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=True
+        fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+        fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+    INSTANCE 'Tab' 40.0x40.0 r=None s=None op=1 blend=PASS_THROUGH
+      RECTANGLE 'Selection' 44.0x40.0 r=100.0 s=0.0 op=1 blend=LINEAR_BURN
+        fill SOLID NORMAL rgb=(0.929,0.929,0.929) op=1.000
+      FRAME 'Symbol' 40.0x41.0 r=None s=None op=1 blend=PASS_THROUGH
+        FRAME 'Symbol and Label' 68.0x28.0 r=None s=None op=1 blend=PASS_THROUGH
+          FRAME 'Tab image' 68.0x28.0 r=None s=None op=1 blend=PASS_THROUGH
+            TEXT '􀋃' 68.0x28.0 r=None s=None op=1 blend=PASS_THROUGH
+              fill SOLID NORMAL rgb=(1.000,0.000,0.000) op=1.000
+          TEXT 'Label' 68.0x12.0 r=None s=None op=1 blend=PASS_THROUGH
+            fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000
+        RECTANGLE 'FFFFFF @50%' 40.0x41.0 r=None s=None op=1 blend=PASS_THROUGH
+          fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=0.500
+        RECTANGLE 'Tint (Plus D)' 40.0x41.0 r=None s=None op=1 blend=LINEAR_BURN
+          fill SOLID NORMAL rgb=(0.000,0.533,1.000) op=1.000
+  FRAME 'Search' 40.0x40.0 r=None s=None op=1 blend=PASS_THROUGH
+    INSTANCE 'BG' 48.0x48.0 r=None s=None op=1 blend=PASS_THROUGH
+      FRAME 'Fill + Shadow' 48.0x48.0 r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=0.250
+        fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=0.250
+        fill SOLID LINEAR_DODGE rgb=(0.267,0.267,0.267) op=0.600
+        fill SOLID LUMINOSITY rgb=(0.973,0.973,0.973) op=0.200
+        fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.02) off={'x': 0.0, 'y': 8.0} r=15.0 sp=0 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.910,0.910,0.910,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      FRAME 'Glass Effect' 48.0x48.0 r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+        fx GLASS
+        fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=True
+        fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+        fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+    INSTANCE 'Search Tab' 40.0x40.0 r=None s=None op=1 blend=PASS_THROUGH
+      TEXT '􀊫' 24.0x28.0 r=None s=None op=1 blend=LINEAR_BURN
+        fill SOLID NORMAL rgb=(0.102,0.102,0.102) op=1.000
+COMPONENT 'Minimized=True, Tabs=3, Type=Prominent T' 402.0x88.0 r=None s=None op=1 blend=PASS_THROUGH
+  FRAME 'Tab Bar Buttons' 298.0x40.0 r=None s=None op=1 blend=PASS_THROUGH
+    INSTANCE 'BG' 48.0x48.0 r=None s=None op=1 blend=PASS_THROUGH
+      FRAME 'Fill + Shadow' 48.0x48.0 r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=0.250
+        fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=0.250
+        fill SOLID LINEAR_DODGE rgb=(0.267,0.267,0.267) op=0.600
+        fill SOLID LUMINOSITY rgb=(0.973,0.973,0.973) op=0.200
+        fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.02) off={'x': 0.0, 'y': 8.0} r=15.0 sp=0 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.910,0.910,0.910,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      FRAME 'Glass Effect' 48.0x48.0 r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+        fx GLASS
+        fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=True
+        fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+        fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+    INSTANCE 'Tab' 40.0x40.0 r=None s=None op=1 blend=PASS_THROUGH
+      RECTANGLE 'Selection' 44.0x40.0 r=100.0 s=0.0 op=1 blend=LINEAR_BURN
+        fill SOLID NORMAL rgb=(0.929,0.929,0.929) op=1.000
+      FRAME 'Symbol' 40.0x41.0 r=None s=None op=1 blend=PASS_THROUGH
+        FRAME 'Symbol and Label' 68.0x28.0 r=None s=None op=1 blend=PASS_THROUGH
+          FRAME 'Tab image' 68.0x28.0 r=None s=None op=1 blend=PASS_THROUGH
+            TEXT '􀋃' 68.0x28.0 r=None s=None op=1 blend=PASS_THROUGH
+              fill SOLID NORMAL rgb=(1.000,0.000,0.000) op=1.000
+          TEXT 'Label' 68.0x12.0 r=None s=None op=1 blend=PASS_THROUGH
+            fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=1.000
+        RECTANGLE 'FFFFFF @50%' 40.0x41.0 r=None s=None op=1 blend=PASS_THROUGH
+          fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=0.500
+        RECTANGLE 'Tint (Plus D)' 40.0x41.0 r=None s=None op=1 blend=LINEAR_BURN
+          fill SOLID NORMAL rgb=(0.000,0.533,1.000) op=1.000
+  FRAME 'Search' 40.0x40.0 r=None s=None op=1 blend=PASS_THROUGH
+    INSTANCE 'BG' 48.0x48.0 r=None s=None op=1 blend=PASS_THROUGH
+      FRAME 'Fill + Shadow' 48.0x48.0 r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+        fill SOLID NORMAL rgb=(0.000,0.000,0.000) op=0.250
+        fill SOLID NORMAL rgb=(1.000,1.000,1.000) op=0.250
+        fill SOLID LINEAR_DODGE rgb=(0.267,0.267,0.267) op=0.600
+        fill SOLID LUMINOSITY rgb=(0.973,0.973,0.973) op=0.200
+        fx DROP_SHADOW NORMAL rgb=(0.000,0.000,0.000,0.02) off={'x': 0.0, 'y': 8.0} r=15.0 sp=0 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.910,0.910,0.910,1.00) off={'x': 0.0, 'y': 0.0} r=0.0 sp=0.5 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': -1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+        fx DROP_SHADOW LINEAR_BURN rgb=(0.816,0.816,0.816,1.00) off={'x': 1.25, 'y': 0.0} r=0.0 sp=-0.75 vis=True
+      FRAME 'Glass Effect' 48.0x48.0 r=1000.0 s=0.6000000238418579 op=1 blend=PASS_THROUGH
+        fx GLASS
+        fx INNER_SHADOW LINEAR_BURN rgb=(0.902,0.902,0.902,1.00) off={'x': 0.0, 'y': 40.0} r=30.0 sp=-40.0 vis=True
+        fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': -40.0} r=10.0 sp=-40.0 vis=True
+        fx INNER_SHADOW LINEAR_DODGE rgb=(0.157,0.157,0.157,1.00) off={'x': 0.0, 'y': 40.0} r=10.0 sp=-40.0 vis=True
+    INSTANCE 'Search Tab' 40.0x40.0 r=None s=None op=1 blend=PASS_THROUGH
+      TEXT '􀊫' 24.0x28.0 r=None s=None op=1 blend=LINEAR_BURN
+        fill SOLID NORMAL rgb=(0.102,0.102,0.102) op=1.000
+  Toggle Knob (pressed, 60x40, fill #FFF 9%, stroke #CCC 0.5) : light 0deg 0%, refraction 80, depth 7, dispersion 0, frost 0, splay 0

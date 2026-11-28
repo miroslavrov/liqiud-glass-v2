@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glass — reference layout</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; }
+  #stage { position: relative; width: 402px; height: 874px; overflow: hidden; }
+  #bg { position: absolute; left: 0; top: 0; width: 402px; height: 874px; }
+  .g { position: absolute; }
+  #layer { position: absolute; left: 0; top: 62px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="bg" alt="">
+  <div id="layer">
+  <div class="g" data-v="regular" data-r="capsule" style="left:24px;top:80px;width:80px;height:80px"></div>
+  <div class="g" data-v="clear" data-r="capsule" style="left:124px;top:80px;width:80px;height:80px"></div>
+  <div class="g" data-v="regular" data-r="capsule" data-tint="blue" style="left:224px;top:80px;width:80px;height:80px"></div>
+  <div class="g" data-v="regular" data-r="capsule" style="left:24px;top:200px;width:354px;height:64px"></div>
+  <div class="g" data-v="clear" data-r="capsule" style="left:24px;top:290px;width:354px;height:64px"></div>
+  <div class="g" data-v="regular" data-r="36" style="left:24px;top:390px;width:354px;height:180px"></div>
+  <div class="g" data-v="clear" data-r="36" style="left:24px;top:600px;width:354px;height:180px"></div>
+</div>
+<script type="module">
+  import { Glass, setBackdrop } from '../src/index.js';
+  const q = new URLSearchParams(location.search);
+  const bg = document.getElementById('bg');
+  const name = q.get('bg') || 'pattern';
+  bg.src = `assets/${name}.${name === 'blobs' ? 'jpg' : 'png'}`;
+  setBackdrop(bg);
+  const over = q.get("p") ? JSON.parse(q.get("p")) : {};
+  const scheme = q.get('dark') === '1' ? 'dark' : 'light';
+  window.glasses = [...document.querySelectorAll('.g')].map((el) => new Glass(el, {
+    variant: el.dataset.v,
+    ...(over[el.dataset.v] || {}),
+    radius: el.dataset.r === 'capsule' ? 'capsule' : +el.dataset.r,
+    scheme,
+    tint: el.dataset.tint || undefined,
+  }));
+  bg.decode().then(() => requestAnimationFrame(() => requestAnimationFrame(() => document.body.dataset.ready = '1')));
+</script>
+</body>
+</html>

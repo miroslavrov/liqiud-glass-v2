@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Writes probe backgrounds (402x874 pt @3x): flat levels/colours and per-cell x/y ramps.
+Glass over a ramp reveals where each pixel samples from; flat levels give the tone curve."""
+import json, os, struct, zlib
+HERE = os.path.dirname(os.path.abspath(__file__))
+W, H, S = 1206, 2622, 3
+FLAT = {'k0': (0, 0, 0), 'k64': (64, 64, 64), 'k128': (128, 128, 128), 'k192': (192, 192, 192), 'k255': (255, 255, 255),
+        'cr': (200, 0, 0), 'cg': (0, 200, 0), 'cb': (0, 0, 200)}
+
+def png(path, rows):
+    raw = b''.join(b'\0' + r for r in rows)
+    chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    with open(path, 'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', W, H, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+
+def ramp(cells, axis):
+    img = [bytearray(W * 3) for _ in range(H)]
+    for c in cells:
+        x0, y0, x1, y1 = c['x'] * S, c['y'] * S, (c['x'] + c['w']) * S, (c['y'] + c['h']) * S
+        n = (x1 - x0 if axis == 'x' else y1 - y0) - 1
+        for y in range(y0, y1):
+            row = img[y]
+            for x in range(x0, x1):
+                v = round(255 * ((x - x0) if axis == 'x' else (y - y0)) / n)
+                row[x * 3:x * 3 + 3] = bytes((v, v, v))
+    return [bytes(r) for r in img]
+
+out = os.path.join(HERE, 'bg'); os.makedirs(out, exist_ok=True)
+for k, c in FLAT.items():
+    png(f'{out}/probe-{k}.png', [bytes(c) * W] * H)
+for name, cells in json.load(open(f'{HERE}/layout.json')).items():
+    for axis in 'xy':
+        png(f'{out}/probe-{name}-{axis}.png', ramp(cells, axis))
+print('ok')

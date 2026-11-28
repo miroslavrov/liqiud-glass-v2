@@ -1,0 +1,81 @@
+# liquid-glass
+
+Zero-dependency Apple **Liquid Glass** for the web (iOS 27 / macOS 27 look): WebGL2 refraction,
+chromatic dispersion, frost, Figma-accurate layer stack, superellipse corners and velocity-driven
+"jelly" controls. Chrome, Safari (macOS + iOS) and Firefox via WebGL2; CSS `backdrop-filter`
+fallback elsewhere.
+
+Calibrated against two sources:
+
+- **Device**: a SwiftUI app on the iOS 27 Simulator (`reference/ios-app`) rendering `.glassEffect`,
+  native buttons, sliders, toggles, segmented controls and tab bars over deterministic backgrounds
+  (`reference/shots`).
+- **Figma**: the numbers of the iOS 27 UI kit's Glass effect and the layers around it
+  (`reference/figma-recipe.txt`, numeric values only — no Apple assets are included).
+
+## Quick start
+
+```html
+<div id="bg" style="position:fixed;inset:0;background:url(photo.jpg) center/cover"></div>
+<div id="card" style="width:260px;height:160px"></div>
+<script type="module">
+  import { Glass, setBackdrop, GlassSlider } from './src/index.js';
+  setBackdrop('#bg');                       // what the glass refracts (img, video, canvas or CSS background)
+  new Glass('#card', { variant: 'regular', radius: 34 });
+  new GlassSlider(document.querySelector('#slider'), { value: 0.4, onInput: console.log });
+</script>
+```
+
+Or declaratively: `<div data-glass="clear" data-glass-radius="capsule"></div>` + `autoInit()`.
+
+Open `demo/index.html` (any static server, e.g. `python3 -m http.server`) for the playground and
+`demo/compare.html` for the side-by-side iOS comparison.
+
+## Materials
+
+| variant | use | Figma Glass (light, refraction, depth, dispersion, frost, splay) |
+|---|---|---|
+| `regular` | large surfaces, cards | 0° 25%, 70, 30, 20, 16, 20 |
+| `small` | buttons, tab bars, toolbars | 0° 25%, 70, 30, 20, 6, 20 |
+| `clear` | over media | 0° 40%, 70, 30, 20, 6, 20 |
+| `knob` | pressed slider/toggle knob | 0° 0%, 80, 7, 0, 0, 0 |
+
+## `new Glass(el, options)`
+
+| option | default | meaning |
+|---|---|---|
+| `variant` | `'regular'` | material preset above |
+| `scheme` | `'light'` | `'light'`, `'dark'` or `'auto'` |
+| `radius` | `'capsule'` | px or `'capsule'` |
+| `smoothing` | `0.6` | Figma corner smoothing (0 = circular, 1 = full squircle) |
+| `refraction`, `depth`, `dispersion`, `frost`, `splay` | preset | Figma Glass controls (0–100, depth in px) |
+| `light` | preset | `{ angle, intensity }` (degrees, 0–100) |
+| `tint` | – | colour for prominent glass (`'#0088ff'`, `'blue'`, `[r,g,b]`) |
+| `saturation`, `brightness`, `contrast`, `ior`, `fillStrength` | preset | fine tuning |
+| `fills`, `inner`, `shadow`, `rim`, `stroke` | preset | Figma layer stack overrides |
+| `opacity`, `backdrop`, `overflow`, `maxDpr` | – | rendering |
+
+Methods: `set(options)`, `setDeform({ sx, sy, x, y, scale })`, `setTouch(x, y, amount)`, `invalidate()`, `destroy()`, `path()`.
+Globals: `setBackdrop(target)`, `refreshBackdrop()`, `invalidateAll()`, `resolveMaterial()`, `ENGINE`.
+
+## Components
+
+`GlassButton`, `GlassSlider`, `GlassToggle`, `GlassSegmented`, `GlassTabBar` and the `Jelly`
+helper. `Jelly` tracks pointer velocity: slow drags barely deform the shape, fast flicks stretch it
+along the motion and the under-damped springs wobble back on release (`response`, `damping`,
+`stretch`, `maxStretch`, `lag`).
+
+Press-and-drag gestures follow iOS: a held button grows, lights up under the finger and leans
+toward it with rubber-band resistance (`jelly.pull(dx, dy)`, `pullMax`, `pullStretch`); slider
+and toggle knobs turn into a lens and stretch when dragged past the ends; segmented controls and
+tab bars let you slide the selection and the bar itself follows a finger that leaves it.
+
+## Tools
+
+- `reference/ios-app/build.sh` — builds the SwiftUI reference app (Xcode 27).
+- `tools/shot.sh <path> <out.png>` — headless Chrome screenshot of a demo page.
+- `tools/diff.sh <ios.png> <web.png>` — per-element RMSE between a simulator shot and `demo/compare.html`.
+- `tools/calibrate.py <dark 0|1>` — fits material parameters to the simulator shots by coordinate descent.
+- `demo/index.html?bench` — scrolls the playground and reports the render cost per frame.
+
+Live demo: https://miroslavrov.github.io/liquid-glass/
