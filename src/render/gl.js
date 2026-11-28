@@ -45,6 +45,10 @@ class Target {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tex, 0);
   }
+  destroy() {
+    this.gl.deleteTexture(this.tex);
+    this.gl.deleteFramebuffer(this.fbo);
+  }
 }
 
 export class GLRenderer {
@@ -142,7 +146,17 @@ export class GLRenderer {
     if (!byB) this.layers.set(backdrop, (byB = new Map()));
     const sk = blur.toFixed(2);
     let e = byB.get(sk);
-    if (!e) byB.set(sk, (e = { key: '', t: new Target(gl), tmp: new Target(gl), region, fx: 1, fy: 1 }));
+    if (!e) {
+      // Sliding frost continuously creates new radii. Keep only the most
+      // recently used few blur layers; each one owns two viewport-sized textures.
+      if (byB.size >= 4) {
+        const [oldKey, old] = byB.entries().next().value;
+        old.t.destroy();
+        old.tmp.destroy();
+        byB.delete(oldKey);
+      }
+      byB.set(sk, (e = { key: '', t: new Target(gl), tmp: new Target(gl), region, fx: 1, fy: 1 }));
+    }
     if (e.key === key) return e;
     e.key = key;
     e.region = region;
