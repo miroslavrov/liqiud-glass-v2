@@ -15,7 +15,7 @@ let rendererFailed = false;
 function getRenderer() {
   if (!renderer && !rendererFailed) {
     try {
-      renderer = new GLRenderer();
+      renderer = new GLRenderer(true);
     } catch (e) {
       rendererFailed = true;
       console.warn(e);
@@ -217,7 +217,8 @@ export class Glass {
       if (!gl || !bd) this._fallback(p, lw, lh);
       return;
     }
-    this.canvas.style.display = '';
+    this.canvas.style.display = gl.direct ? 'none' : '';
+    if (gl.direct) gl.attachOverlay(bd.target);
 
     const k = rect.width / lw;
     let dpr = Math.min(devicePixelRatio || 1, this.options.maxDpr || 3);
@@ -320,7 +321,7 @@ export class Glass {
       U[`uSC${i}`] = s ? [...toRGBA(s.color).slice(0, 3), BLEND_MODES.indexOf(s.mode)] : [0, 0, 0, -1];
     }
 
-    gl.render({ backdrop: bd, blur, out: { w: pxW, h: pxH }, ctx: this.ctx, uniforms: U });
+    gl.render({ backdrop: bd, blur, out: { x: origin[0], y: origin[1], w: csize[0], h: csize[1], dpr }, ctx: this.ctx, uniforms: U });
   }
 
   // SVG path for the current shape, handy for clip-path on content layers.

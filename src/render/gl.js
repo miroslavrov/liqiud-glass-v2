@@ -56,8 +56,14 @@ export class GLRenderer {
     }
   }
 
-  constructor() {
+  constructor(direct = false) {
+    this.direct = direct;
     this.canvas = document.createElement('canvas');
+    if (direct) {
+      this.canvas.className = 'lg-overlay-canvas';
+      Object.assign(this.canvas.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', pointerEvents: 'none' });
+      this.canvas.setAttribute('aria-hidden', 'true');
+    }
     const gl = this.canvas.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false });
     if (!gl) throw new Error('[liquid-glass] WebGL2 unavailable');
     this.gl = gl;
@@ -75,6 +81,12 @@ export class GLRenderer {
     this.layers = new Map();
     this.frame = 0;
     this.cw = this.ch = 0;
+  }
+
+  attachOverlay(anchor) {
+    if (!this.direct || this.canvas.isConnected) return;
+    if (anchor?.parentNode) anchor.parentNode.insertBefore(this.canvas, anchor.nextSibling);
+    else document.body.prepend(this.canvas);
   }
 
   texture(backdrop) {
@@ -183,6 +195,48 @@ export class GLRenderer {
     if (!jobs?.length) return;
     this.queue = [];
     const gl = this.gl;
+    if (this.direct) {
+      const dpr = Math.min(...jobs.map((j) => j.out.dpr || devicePixelRatio || 1));
+      const pw = Math.max(1, Math.ceil(innerWidth * dpr));
+      const ph = Math.max(1, Math.ceil(innerHeight * dpr));
+      if (this.canvas.width !== pw) this.canvas.width = pw;
+      if (this.canvas.height !== ph) this.canvas.height = ph;
+      this.cw = pw;
+      this.ch = ph;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, pw, ph);
+      gl.disable(gl.BLEND);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      for (const j of jobs) {
+        const e = this.layer(j.backdrop, j.blur);
+        const { region, fx, fy } = e;
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
+        const x = Math.max(0, Math.floor(j.out.x * dpr));
+        const y = Math.max(0, Math.floor(j.out.y * dpr));
+        const w = Math.max(1, Math.ceil(j.out.w * dpr));
+        const h = Math.max(1, Math.ceil(j.out.h * dpr));
+        this.draw(this.glass, null, w, h, (u) => {
+          gl.uniform1i(u.uTex, 0);
+          gl.uniform4f(u.uRegion, region.x, region.y, region.w / fx, region.h / fy);
+          const U = j.uniforms;
+          for (const k in U) {
+            const loc = u[k];
+            if (!loc) continue;
+            const v = U[k];
+            if (typeof v === 'number') gl.uniform1f(loc, v);
+            else if (v.length === 5) gl.uniform1fv(loc, v);
+            else if (v.length === 2) gl.uniform2fv(loc, v);
+            else if (v.length === 3) gl.uniform3fv(loc, v);
+            else gl.uniform4fv(loc, v);
+          }
+        }, x, y);
+      }
+      return;
+    }
     const MAX = 4096;
     let x = 0, y = 0, row = 0, W = 0;
     for (const j of jobs) {

@@ -48,3 +48,20 @@ Result, real Chrome scroll emulation:
 - static RMSE unchanged exactly: pattern light 17.56, pattern dark 21.61, blobs light 10.07, blobs dark 11.87
 
 Conclusion: keep. Static quality is unchanged and high-DPR motion hits 60fps target in Chrome emulation.
+
+## Cycle 3 — single-overlay rendering architecture
+
+Hypothesis: Safari's bottleneck is not shader JS setup but copying each WebGL atlas tile into many 2D canvases and compositing many layers. Figma instead renders glass as a screen-space pass over tiles.
+
+Change:
+- render all glass jobs directly into one fixed transparent WebGL overlay inserted immediately after the backdrop and before page content;
+- draw jobs at their screen-space rectangles, removing all per-element `drawImage` copies;
+- composite nested glass jobs with premultiplied-alpha blending;
+- keep per-element canvases only as the non-overlay fallback path.
+
+Result:
+- Safari 26.6 scroll, DPR1, 19 glass elements: before avgFrame 57.14, p95 254, max 481; after avgFrame 16.59, p95 18, max 19.
+- Chrome DPR1: avgFrame 16.51, p95 18.2; DPR2: 16.57/18.6; DPR3 repeated runs: 16.48–16.50 avg, 18.6–18.7 p95, 18.9–19.5 max.
+- Static pattern-light compare RMSE mean 17.60 vs 17.56 baseline; per-element differences are within 0.36 RMSE except cap-clear +0.36 and rect-regular -0.27. Needs visual verification of nested controls, but isolated reference geometry is effectively unchanged.
+
+Conclusion: keep. This is the required cross-browser performance architecture.
