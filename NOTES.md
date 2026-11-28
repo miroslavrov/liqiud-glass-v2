@@ -220,3 +220,11 @@ What changed: made inside-rim extraction reproducible (`build_rimlut.py`) and pa
 Numbers: clear sinusoidal amplitude transfer is essentially exact in the browser (period16 about 0.82/0.83 reference/browser at 60pt; period32 about 0.91/0.91 at 120/180pt), with matching phase and mean. Regular low-frequency transfer also matches closely. Flat interiors are already exact (0.0 RMSE in large patches); residual crop RMSE is edge-localised. The final inner-rim radial shift experiment was rejected because it worsened blobs dark mean from 5.18 to 5.38 despite tiny flat-circle gains.
 
 Conclusion: do not chase blur radius or angular resolution next. The remaining fidelity problem is edge rasterisation/size/geometry dependence; performance work should focus on compositing rather than JS, which is only about 0.14ms/frame in scroll instrumentation.
+
+## 2026-11-29 — desktop Safari/Firefox verification
+
+Hypothesis: the direct overlay architecture is browser-portable, with Firefox using full redraw because preserved buffers are expensive there.
+
+Measurements at 1200×957, 180 scrolling frames, 19 glass elements: Safari 16.82ms avg / 20.0ms p95 / 27ms max; Firefox 16.81ms avg / 18.9ms p95 / 34.2ms max. Chrome remains noisier in this VM, but hiding only the composited overlay reduces the same scroll benchmark to 16.58ms avg / 19.8ms p95, showing the residual is compositor cost rather than JS (`jsPerFrame` about 0.14ms). Visual compare screenshots in desktop Safari and Firefox both render the measured materials correctly with no black LUT/edge fallback.
+
+Conclusion: cross-browser 60fps interaction is effectively at target on real desktop browsers. Further scroll gains must come from compositing architecture, not shader JS.
