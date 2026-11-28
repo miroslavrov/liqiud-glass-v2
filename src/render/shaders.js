@@ -146,7 +146,7 @@ vec3 blend(vec3 b, vec3 s, float m) {
 }
 vec3 layer(vec3 c, vec4 f, float m) {
   if (m < -0.5 || f.a <= 0.0) return c;
-  return mix(c, blend(c, f.rgb, m), f.a);
+  return mix(c, blend(c, f.rgb, m), clamp(f.a, 0.0, 1.0));
 }
 // Figma inner shadow, evaluated analytically on the shape SDF.
 vec3 innerShadow(vec3 c, vec2 p, vec4 s, vec4 sc) {
