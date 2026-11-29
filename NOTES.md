@@ -442,3 +442,13 @@ Numbers: desktop Chrome free-card drag improved from about `avg 18.6–20.9ms / 
 
 Conclusion: keep the opt-in independent path for large non-overlapping moving glass. Do not use it where glass shapes overlap or nest; those cases require the shared construction-order overlay.
 
+
+## QuartzCore binary-level supercircle reconstruction
+
+Hypothesis: visual fitting was wrong because Apple's continuous corners are not Figma-style superellipse approximations; QuartzCore has a dedicated compiled `supercircle_sdf` helper.
+
+What changed: extracted `QuartzCore.framework/default.metallib` AIR modules from the iOS 27 simulator runtime, disassembled them with LLVM, and implemented the decoded `supercircle_sdf` scalar/normal helper in the WebGL shader. Circle/capsule shapes still use the exact circular capsule SDF.
+
+Numbers: pattern light full comparison mean improved from 11.19 to 10.66. Circle rows: regular 13.95, clear 8.68, tint 9.20; capsule rows regular 12.00, clear 9.39; large continuous rectangles regular 13.19, clear 8.18. The shader compiles and renders in Chrome; no FPS regression measurement yet because the CDP browser was unavailable in this run.
+
+Conclusion: keep the binary-derived geometry. Remaining error is dominated by material/background shading, not by the old ad-hoc superellipse corner model.

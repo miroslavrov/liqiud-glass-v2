@@ -113,21 +113,48 @@ float lenN(vec2 v, float n) {
   v /= m;
   return m * pow(pow(v.x, n) + pow(v.y, n), 1.0 / n);
 }
-float shapeSdf(vec2 p, vec2 halfSize, float extent, float n) {
+// Exact reconstruction of QuartzCore's supercircle_sdf helper. The scalar
+// corner radius is expanded by Apple's measured continuous-corner constant
+// 1.5286649465560913 rather than treated as a circular arc radius.
+vec3 appleSupercircleSdf(vec2 p, vec2 halfSize, float radius) {
+  float ar = abs(radius);
+  float corner = ar * 1.5286649465560913;
+  if (corner <= 1e-6) {
+    vec2 qb = abs(p) - halfSize;
+    float db = length(max(qb, 0.0)) + min(max(qb.x, qb.y), 0.0);
+    vec2 gb = abs(p).x - halfSize.x > abs(p).y - halfSize.y ? vec2(sign(p.x), 0.0) : vec2(0.0, sign(p.y));
+    return vec3(db, gb);
+  }
+  vec2 pa = abs(p);
+  vec2 qc = pa - halfSize + vec2(corner);
+  vec2 q = max(vec2(0.0), qc / vec2(corner));
+  float lenq = length(q);
+  float mx = max(q.x, q.y);
+  float mn = min(q.x, q.y);
+  float ratio = mx == 0.0 ? 0.0 : clamp(mn / mx, 0.0, 1.0);
+  float poly = ((((3.15601 - ratio * 0.926054) * ratio - 3.64122) * ratio + 1.26803) * ratio + 0.268531);
+  float z = lenq + 1.0 - 1.0 / max(1.0 - ratio * ratio * clamp(lenq, 0.0, 1.0) * poly, 1e-5);
+  float curved = z - 1.0;
+  vec2 outv = max(qc, vec2(0.0));
+  vec2 grad = dot(outv, outv) > 1e-12 ? normalize(outv) : (qc.x > qc.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+  float d = min(max(qc.x, qc.y), 0.0) + corner * curved;
+  return vec3(d, grad * sign(p));
+}
+float circleSdf(vec2 p, vec2 halfSize, float extent) {
   vec2 q = abs(p) - (halfSize - vec2(extent));
-  return lenN(q, n) + min(max(q.x, q.y), 0.0) - extent;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - extent;
+}
+float shapeSdf(vec2 p, vec2 halfSize, float extent, float n) {
+  if (n > 1.5) return circleSdf(p, halfSize, extent);
+  return appleSupercircleSdf(p, halfSize, extent).x;
 }
 vec2 shapeGrad(vec2 p, vec2 halfSize, float extent, float n) {
-  vec2 sg = sign(p);
-  vec2 q = abs(p) - (halfSize - vec2(extent));
-  vec2 qp = max(q, 0.0);
-  float l = lenN(qp, n);
-  if (l <= 1e-6) {
-    if (q.x >= q.y) return vec2(sg.x, 0.0);
-    return vec2(0.0, sg.y);
+  if (n > 1.5) {
+    float e = 0.2;
+    vec2 g = vec2(circleSdf(p + vec2(e, 0.0), halfSize, extent) - circleSdf(p - vec2(e, 0.0), halfSize, extent), circleSdf(p + vec2(0.0, e), halfSize, extent) - circleSdf(p - vec2(0.0, e), halfSize, extent));
+    return length(g) > 1e-5 ? normalize(g) : vec2(0.0, 1.0);
   }
-  vec2 g = abs(n - 2.0) < 0.001 ? qp / l : pow(qp, vec2(n - 1.0)) * pow(l, 1.0 - n);
-  return sg * g;
+  return appleSupercircleSdf(p, halfSize, extent).yz;
 }
 float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / max(k, 1e-3), 0.0, 1.0);

@@ -36,6 +36,7 @@ struct Root: View {
       case "buttons": buttons
       case "buttonprobe": buttonprobe
       case "probe": probe
+      case "introspect": introspect
       default: glass
       }
     }
@@ -113,6 +114,8 @@ let probeCells: [Cell] = {
 let probeGlass: Glass = env["VAR"] == "clear" ? .clear : (env["VAR"] == "tint" ? .regular.tint(.blue) : .regular)
 
 extension Root {
+  var introspect: some View { GlassRuntimeDump() }
+
   var probe: some View {
     ZStack(alignment: .topLeading) {
       ForEach(Array(probeCells.enumerated()), id: \.offset) { _, c in
@@ -128,5 +131,66 @@ extension Root {
     }
     .frame(width: 402, height: 874, alignment: .topLeading)
     .ignoresSafeArea()
+  }
+}
+
+struct GlassRuntimeDump: UIViewRepresentable {
+  func makeUIView(context: Context) -> UIView {
+    let root = UIView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+    let style: UIGlassEffect.Style = env["VAR"] == "clear" ? .clear : .regular
+    let effect = UIGlassEffect(style: style)
+    if env["VAR"] == "tint" { effect.tintColor = UIColor.systemBlue }
+    effect.isInteractive = env["INTERACTIVE"] == "1"
+    let v = UIVisualEffectView(effect: effect)
+    v.frame = CGRect(x: 80, y: 120, width: 220, height: 140)
+    v.layer.cornerRadius = 28
+    v.layer.cornerCurve = .continuous
+    v.clipsToBounds = true
+    root.addSubview(v)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+      var s = "root \(root)\n"
+      dumpObjectTree(obj: v, depth: 0, out: &s)
+      if let win = v.window { s += "\nWINDOW\n"; dumpLayerTree(layer: win.layer, depth: 0, out: &s) }
+      let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("glassdump.txt")
+      try? s.write(to: url, atomically: true, encoding: .utf8)
+    }
+    return root
+  }
+  func updateUIView(_ uiView: UIView, context: Context) {}
+}
+
+func dumpLayerTree(layer: CALayer, depth: Int, out: inout String) {
+  let ind = String(repeating: "  ", count: depth)
+  out += "\(ind)LAYER \(type(of: layer)) \(layer) name=\(layer.name ?? "-") frame=\(layer.frame) opacity=\(layer.opacity) hidden=\(layer.isHidden) corner=\(layer.cornerRadius)/\(layer.cornerCurve.rawValue)\n"
+  let mr = layer.responds(to: NSSelectorFromString("mode")); let er = layer.responds(to: NSSelectorFromString("effect")); let sr = layer.responds(to: NSSelectorFromString("smoothness"))
+  out += "\(ind)  sdfdebug modeResp=\(mr) effectResp=\(er) smoothResp=\(sr)\n"
+  for key in ["filters", "backgroundFilters", "compositingFilter", "contents", "contentsCenter", "contentsScale", "cornerContents", "maskedCorners", "allowsGroupOpacity", "allowsGroupBlending", "drawsAsynchronously", "effect", "gaussianRadius", "smoothness", "effectOffset", "mergeElements", "mode", "operation", "contentsZeroValueDistance", "contentsOneValueDistance", "gradientOvalization", "hitTestsAsFill"] {
+    if let val = layer.value(forKey: key) { out += "\(ind)  \(key): \(describeAny(val, depth: depth + 1))\n" }
+  }
+  for sub in layer.sublayers ?? [] { dumpLayerTree(layer: sub, depth: depth + 1, out: &out) }
+}
+
+func describeAny(_ obj: Any, depth: Int = 0) -> String {
+  let ind = String(repeating: "  ", count: depth)
+  if let arr = obj as? [AnyObject] {
+    var s = "[\n"
+    for x in arr { s += "\(ind)  \(describeAny(x, depth: depth + 1))\n" }
+    return s + ind + "]"
+  }
+  var s = "\(type(of: obj as AnyObject)) \(obj)"
+  if let o = obj as? NSObject {
+    for key in ["name", "type", "inputInnerRefractionAmount", "inputInnerRefractionHeight", "inputOuterRefractionAmount", "inputOuterRefractionHeight", "inputRefractionDistance0", "inputRefractionDistance1", "inputRefractionOpacity", "inputBlurRadius", "inputBlurOpacity0", "inputBlurOpacity1", "inputBlurOpacity2", "inputBlurOpacity3", "inputBlurDistance0", "inputBlurDistance1", "inputBlurDistance2", "inputBlurDistance3", "inputFaceOpacity", "inputBleedAmount", "inputBleedHeight", "inputBleedOpacity", "inputBleedBlurRadius", "inputBleedDistance0", "inputBleedDistance1", "inputBleedDarkenBlend", "inputShadowAmount", "inputShadowHeight", "inputShadowOpacity", "inputShadowBlurRadius", "inputShadowRadius", "inputShadowDistanceOffset", "inputShadowVibrancyContribution", "inputAberrationAmount", "inputAberrationHeight", "inputAberrationOffset", "inputAberrationAngle", "inputRefractionAmount", "inputRefractionHeight", "inputRefractionOffset", "inputEdgeStart", "inputEdgeEnd", "inputEdgeOpacityStart", "inputEdgeOpacityEnd", "angle", "curvature", "height", "maskOffset", "amount", "color", "global", "spread", "diffuseAmountScale", "diffuseHeightScale", "diffuseSpreadScale", "fillAmount", "fillAngle", "fillColor", "fillHeight", "fillHeightOffset", "fillHeightScale", "fillSpread", "fillSpreadOffset", "fillSpreadScale", "keyAmount", "keyAngle", "keyColor", "keyHeight", "keyHeightOffset", "keyHeightScale", "keySpread", "keySpreadOffset", "keySpreadScale"] {
+      if let v = o.value(forKey: key) { s += " \(key)=\(v);" }
+    }
+  }
+  return s
+}
+
+func dumpObjectTree(obj: NSObject, depth: Int, out: inout String) {
+  let ind = String(repeating: "  ", count: depth)
+  out += "\(ind)OBJ \(type(of: obj)) \(obj)\n"
+  if let v = obj as? UIView {
+    dumpLayerTree(layer: v.layer, depth: depth + 1, out: &out)
+    for sub in v.subviews { dumpObjectTree(obj: sub, depth: depth + 1, out: &out) }
   }
 }
