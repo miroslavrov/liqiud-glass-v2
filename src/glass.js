@@ -208,6 +208,19 @@ export class Glass {
     el.style.boxShadow = `inset 0 1px 0.5px rgba(255,255,255,${0.2 + p.light.intensity / 150}), inset 0 -1px 0.5px rgba(255,255,255,${0.1 + p.light.intensity / 300}), 0 0 0 0.5px rgba(0,0,0,0.1), 0 ${p.shadow[3]}px ${p.shadow[1] / 2}px rgba(0,0,0,${p.shadow[0]})`;
     el.style.clipPath = '';
     el.style.borderRadius = `${r}px`;
+    const union = Array.isArray(this.options.union) ? this.options.union : [];
+    if (union.length) {
+      // WebGL renders the smooth metaball union. In the CSS fallback keep the
+      // individual child silhouettes so the proxy does not fill the rectangular
+      // bounding-box gaps between separated controls.
+      const shapes = union.map((c) => `<rect x="${c.x - c.w / 2}" y="${c.y - c.h / 2}" width="${c.w}" height="${c.h}" rx="${c.extent}" fill="white"/>`).join('');
+      const mask = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${lw}" height="${lh}" viewBox="0 0 ${lw} ${lh}">${shapes}</svg>`)}")`;
+      el.style.webkitMaskImage = el.style.maskImage = mask;
+      el.style.webkitMaskRepeat = el.style.maskRepeat = 'no-repeat';
+      el.style.webkitMaskSize = el.style.maskSize = '100% 100%';
+    } else {
+      el.style.webkitMaskImage = el.style.maskImage = '';
+    }
     this.canvas.style.display = 'none';
     this.shadow.style.display = 'none';
   }
@@ -230,6 +243,7 @@ export class Glass {
       return;
     }
     this.canvas.style.display = gl.direct ? 'none' : '';
+    el.style.webkitMaskImage = el.style.maskImage = '';
     if (gl.direct) gl.attachOverlay(bd.target);
 
     const k = rect.width / lw;
