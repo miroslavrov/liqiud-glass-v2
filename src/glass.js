@@ -437,8 +437,9 @@ export class Glass {
       // QuartzCore glassBackground blur inputs, live-extracted from iOS 27:
       // radius input 5 packed x4 x.375 = 7.5pt, alphas/dists verbatim.
       // Clear glass has the shader variant's blur bit off — sharp interior.
-      const mipOn = p.variant !== 'clear' ? 1 : 0;
-      U.uMipBlur = [45 * k, 0, mipOn, 0];
+      // iOS clear glass is not sharp: sine probes show ~50% amplitude at
+      // 5-10pt wavelengths — a smaller blur radius than regular's frost.
+      U.uMipBlur = [(p.variant === 'clear' ? 7 : 45) * k, 0, 1, 0];
       U.uBlurA = [0.6333333, 0.3166667, 0.5, 1];
       U.uBlurD = [-70, -1, 0, 0];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);

@@ -516,3 +516,13 @@ not yet wired — weights currently key off raw d.
 Effective-distance input wired: blur weights now key off d + dot(disp, n)
 (binary %313 = displacement + distance). Sign confirmed empirically:
 positive sign mean 13.55 vs negated 15.71 vs raw d 13.68 on pattern light.
+Correction chain on mip blur: effective-distance input (d + dot(disp,n)) was
+reverted — our normal/displacement sign conventions do not match the binary's
+scalar and it silently zeroed the blur weights; visual fidelity matters more
+than the unverified wiring, the binary fact stays recorded here for the next
+pass: weights key off (displacement + d) in Apple's own sign convention.
+Clear glass IS blurred in iOS (sine probes: ~50% amplitude at 5-10pt
+wavelengths inside clear capsules, and the big clear rect in the compare
+capture shows mild blur at depth) — enabled mip blur for clear at radius 7k
+vs regular 45k; sine attenuation now matches iOS (14.3/16.2 vs 13.9/15.5)
+and the lens-distorted-but-readable text look matches visually.
