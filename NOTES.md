@@ -314,3 +314,11 @@ Action: matched dark system blue/green, made the dark segmented selection transl
 Numbers: controls dark full-scene RMSE improved from 12.20 to 9.83. Representative exact matches are toggle green `[48,209,88]` and progress/slider blue `[0,145,255]`; segmented pill sample is now within about 1–10 RGB units depending on backdrop. Tab-bar light RMSE improved slightly from 4.06 to 4.00 after correcting geometry to x21 width360.
 
 Conclusion: keep the control material corrections. Remaining control error is mostly optical glass texture, icons, progress-track vibrancy and merged-container geometry rather than basic metrics or colours.
+
+## Rejected mobile performance experiments
+
+Hypothesis: Figma-style shape textures or browser-native backdrop filters might reduce mobile scroll cost.
+
+Numbers on the iOS 27 Simulator: a precomputed RGBA distance/normal texture preserved stationary pattern-light RMSE (11.17 versus 11.22 baseline) but regressed scrolling to about 27–28ms avg / 44–52ms p95 versus the analytic-SDF baseline 23.3ms avg / 35ms p95. A transient CSS `backdrop-filter` fallback was much worse (28.8ms avg / 112ms p95 / 230ms max) because many simultaneous filtered layers are expensive. Reducing the compositor overlay size as a probe also regressed (29.7ms avg), confirming that mobile cost is not a simple full-screen layer-size effect.
+
+Conclusion: keep the analytic shader. Hiding the overlay on empty frames is unsafe because idle animation frames also submit no jobs.
