@@ -8,7 +8,6 @@ O=${2:-$D/shots/buttonprobe}; mkdir -p "$O"
 xcrun simctl install "$U" "$D/../ios-app/build/GlassRef.app"
 for K in 0 1; do for G in 0 64 128 192 255; do
   o="$O/d$K-k$G.png"
-  [ -f "$o" ] && continue
   SIMCTL_CHILD_SCREEN=buttonprobe SIMCTL_CHILD_DARK=$K SIMCTL_CHILD_BG=probe-k$G \
     xcrun simctl launch --terminate-running-process "$U" dev.liquidglass.ref >/dev/null
   sleep 1.5
