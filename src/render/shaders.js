@@ -342,7 +342,7 @@ void main() {
   if (uLens.w > 0.5) {
     float xr = clamp(e / max(uLens.y, 1e-3), 0.0, 1.0);
     float prof = sqrt(max(xr * (2.0 - xr), 0.0));
-    disp = -n * uLens.x * max(1.0 - prof, 0.0);
+    disp = -n * uLens.x * pow(max(1.0 - prof, 0.0), max(uLens.z, 0.1) / 3.0);
   }
   if (uMagnify > 1.001) disp -= p * ((uMagnify - 1.0) / uMagnify);
 
