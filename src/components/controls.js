@@ -2,6 +2,12 @@ import { Glass } from '../glass.js';
 import { Jelly } from './jelly.js';
 
 const CSS = `
+.lg-btn{position:relative;overflow:visible}
+.lg-btn::after{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,0);transition:background .1s;pointer-events:none;z-index:1}
+.lg-btn.lg-held::after{background:rgba(255,255,255,.17)}
+.lg-btn.lg-prominent.lg-held::after{background:rgba(255,255,255,.32)}
+.lg-btn.lg-held{color:rgba(92,92,92,.82)}
+.lg-dark .lg-btn.lg-held{color:#fff}
 .lg-btn{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 20px;border:0;background:none;font:600 17px/1 -apple-system,system-ui,sans-serif;color:#1c1c1e;cursor:pointer;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .lg-btn.lg-prominent{color:#fff}
 .lg-dark .lg-btn{color:#fff}
@@ -131,6 +137,7 @@ export class GlassButton {
     drag(node, {
       down: (e) => {
         sx = e.clientX; sy = e.clientY;
+        node.classList.add('lg-held');
         this.jelly.press(o.pressScale ?? 1.12);
         this.jelly.track(e.clientX, e.clientY);
         this.jelly.touch(e.clientX, e.clientY);
@@ -140,7 +147,7 @@ export class GlassButton {
         this.jelly.touch(e.clientX, e.clientY);
         this.jelly.pull(e.clientX - sx, e.clientY - sy);
       },
-      up: () => { this.jelly.release(); this.jelly.press(1); },
+      up: () => { node.classList.remove('lg-held'); this.jelly.release(); this.jelly.press(1); },
     });
   }
   destroy() { this.glass.destroy(); }
