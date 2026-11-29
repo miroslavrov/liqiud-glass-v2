@@ -17,7 +17,7 @@ function finish() {
   const el = document.createElement('div');
   el.id = 'bench';
   el.textContent = text;
-  Object.assign(el.style, { position: 'fixed', top: '8px', left: '8px', zIndex: 20, background: 'rgba(0,0,0,.82)', color: '#fff', font: '600 16px/1.2 monospace', padding: '8px 10px', borderRadius: '8px' });
+  Object.assign(el.style, { position: 'fixed', top: '48px', left: '8px', zIndex: 9999, background: 'rgba(0,0,0,.82)', color: '#fff', font: '600 16px/1.2 monospace', padding: '8px 10px', borderRadius: '8px' });
   document.body.append(el);
 }
 function step(t) {
