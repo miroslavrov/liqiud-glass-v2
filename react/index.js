@@ -112,7 +112,7 @@ export function GlassSlider({
 }) {
   const [ref, inst] = useControl(
     (node) => new CoreSlider(node, {
-      min, max, step, value, tone, glass,
+      min, max, step, ...(value != null ? { value } : {}), tone, glass,
       onInput: (v) => onChange?.(v),
     }), [],
   );
@@ -135,7 +135,7 @@ export function GlassToggle({
   );
   useEffect(() => {
     if (inst.current && checked != null && inst.current.checked !== checked) {
-      inst.current.set?.(checked);
+      inst.current.setChecked?.(checked);
     }
   }, [checked, inst]);
   return h('div', { ref, style, ...rest });

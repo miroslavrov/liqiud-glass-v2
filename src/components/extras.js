@@ -44,7 +44,8 @@ export class GlassMenu {
     this.o = { items: [], placement: 'bottom', onSelect: null, ...o };
     this.anchor = anchor;
     this.open = false;
-    anchor.addEventListener('click', () => this.toggle());
+    this._click = () => this.toggle();
+    anchor.addEventListener('click', this._click);
     this._outside = (e) => {
       if (this.open && this.menu && !this.menu.contains(e.target) && e.target !== anchor) this.hide();
     };
@@ -113,6 +114,7 @@ export class GlassMenu {
 
   destroy() {
     document.removeEventListener('pointerdown', this._outside, true);
+    this.anchor.removeEventListener('click', this._click);
     this.glass?.destroy();
     this.menu?.remove();
   }
@@ -180,7 +182,7 @@ export class GlassCCSlider {
 }
 
 const SHEETCSS = `
-.lg-sheet{position:fixed;left:0;right:0;bottom:0;z-index:999;isolation:isolate;border-radius:28px 28px 0 0;min-height:120px;touch-action:none;user-select:none;font:400 16px/1.3 -apple-system,system-ui,sans-serif;color:#1c1c1e}
+.lg-sheet{position:fixed;left:0;right:0;bottom:0;z-index:999;isolation:isolate;border-radius:28px 28px 0 0;min-height:120px;padding:26px 18px 18px;touch-action:none;user-select:none;font:400 16px/1.3 -apple-system,system-ui,sans-serif;color:#1c1c1e}
 .lg-dark .lg-sheet{color:#fff}
 .lg-sheet .lg-grab{position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:2.5px;background:rgba(120,120,128,.45);z-index:2}
 .lg-sheet .lg-body{position:relative;z-index:1;padding:26px 18px 18px}
@@ -213,12 +215,7 @@ export class GlassSheet {
     this.el = node;
     node.classList.add('lg-sheet');
     this.grab = el('div', 'lg-grab', node);
-    this.body = el('div', 'lg-body', node);
-    while (node.firstChild !== this.grab && node.firstChild && node.firstChild !== this.body) {
-      const c = node.firstChild;
-      if (c === this.grab || c === this.body) break;
-      this.body.append(c);
-    }
+    node.prepend(this.grab);
     this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, composite: 'element', ...o.glass });
     this.detentIndex = this.o.detent;
     let startY = 0, startH = 0, vy = 0, lastT = 0, lastY = 0, id = null;
