@@ -238,3 +238,13 @@ What changed: compared the shader contour with the SVG continuous-corner constru
 Numbers: flat k128 large rect RMSE improves from 6.38/2.46 (regular light/dark) to 2.53/1.95; clear rect is 2.82. Corner-region regular-light RMSE falls from 14.15 to about 5.33. Four-scene means improve to pattern light 11.22, pattern dark 10.32, blobs light 5.05, blobs dark 4.79.
 
 Conclusion: keep. This was the largest remaining geometric error. Next residual work is circular/capsule edge rasterisation and nonlinear edge color mixing on high-contrast backgrounds.
+
+## 2026-11-29 — high-frequency detail and colour-order audit
+
+Hypothesis: residual Regular-material interior error might be caused by an incorrect signed vibrancy balance or by applying the measured nonlinear colour response after blur rather than before it.
+
+Measurements: corrected the stripe-probe analysis units (24/48 are device-pixel periods, not CSS-pixel periods). Clear transfer is then essentially exact even at the highest measured frequency: period16 device px amplitude ratios are about 0.50/0.48, 0.63/0.60 and 0.60/0.60 reference/browser at 60/120/180pt; period48 is 0.84–0.85 on both sides. Signed line probes show current light-mode positive detail is close; adding cross-sign detail improved isolated line probes slightly but did not improve the four scene means (pattern light 11.28 vs 11.22, pattern dark 10.36 vs 10.32, blobs unchanged), so it was rolled back.
+
+A numerical colour-order experiment on the central large-rect patch compared gamma-space blur→LUT, linear blur→LUT, gamma LUT→blur and linear LUT→blur. Linear pre-toned blur helped only the light large rect (about 7.3 vs 10.6 RMSE at strong blur) but worsened caps and severely worsened dark appearance (circle about 30 vs 15), so the simple order inversion hypothesis is not globally correct and was not adopted.
+
+Conclusion: do not change vibrancy signs or colour operation order yet. The remaining patterned-error discrepancy is a nonlinear spatial colour/edge interaction that needs probes with colour mixtures and edges, not another global blur-radius or vibrancy adjustment.

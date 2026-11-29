@@ -80,4 +80,4 @@ tab bars let you slide the selection and the bar itself follows a finger that le
 - `tools/calibrate.py <dark 0|1>` — fits material parameters to the simulator shots by coordinate descent.
 - `demo/index.html?bench` — scrolls the playground and reports the render cost per frame.
 
-Live demo: https://miroslavrov.github.io/liquid-glass/
+Live demo: https://miroslavrov.github.io/liqiud-glass-v2/
