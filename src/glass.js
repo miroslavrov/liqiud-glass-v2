@@ -336,7 +336,12 @@ export class Glass {
       const size = Math.min(lw, lh);
       const L = ms.lens;
       const t = Math.min(1, Math.max(0, (size - 60) / 90));
-      U.uLens = [Math.min(L.aMax, L.aK * size) * k * ms.gain, Math.min(L.bMax, L.b0 + L.bK * size) * k, 3, 1];
+      // Native defaults are depth 30 / splay 20 with a cubic falloff. Keep those
+      // exact, but expose depth as a scale of the measured lens and splay as a
+      // falloff exponent so playground overrides remain live.
+      const lensScale = p.depth / (p.depthBase || 30);
+      const lensPower = Math.max(1.4, Math.min(5, 3 + ((p.splayBase ?? 20) - p.splay) / 50));
+      U.uLens = [Math.min(L.aMax, L.aK * size) * k * ms.gain * lensScale, Math.min(L.bMax, L.b0 + L.bK * size) * k * lensScale, lensPower, 1];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);
       U.uLutSat = ms.tone.sat;
       if (this.options.saturation == null) U.uSaturation = 1;

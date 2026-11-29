@@ -150,7 +150,7 @@ tabs.bar.base = { variant: 'small' };
 surfaces.push(tabs.bar);
 for (const c of [s1, s2, t1, t2]) { knobs.push(c.knob.g); jellies.push(c.knob.j); }
 for (const c of [seg, tabs]) { knobs.push(c.pg); jellies.push(c.jelly); }
-knobs.forEach((g) => (g.base = { variant: 'knob' }));
+knobs.forEach((g) => (g.base = { variant: g.options.variant }));
 window.lg = { surfaces, knobs, jellies };
 
 const defs = {

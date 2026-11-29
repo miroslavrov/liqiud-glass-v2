@@ -33,7 +33,7 @@ const CSS = `
 .lg-tabbar button{flex:1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px;gap:3px;border:0;background:none;font:inherit;color:#1c1c1e;cursor:pointer}
 .lg-dark .lg-tabbar button{color:#fff}
 .lg-tabbar button.lg-sel{color:#0088ff}
-.lg-tabbar .lg-tabpill{position:absolute;top:4px;bottom:4px;left:10.5px;border-radius:27px;background:rgba(120,120,128,.16);isolation:isolate}
+.lg-tabbar .lg-tabpill{position:absolute;top:4px;bottom:4px;left:10.5px;border-radius:27px;background:none;isolation:isolate}
 .lg-stepper{position:relative;isolation:isolate;display:flex;width:94px;height:29px;border-radius:14.5px;overflow:hidden;background:rgba(120,120,128,.16);touch-action:none;user-select:none;font:500 19px/1 -apple-system,system-ui,sans-serif;color:#1c1c1e}
 .lg-stepper button{flex:1;position:relative;z-index:1;border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0 0 2px;-webkit-tap-highlight-color:transparent}
 .lg-stepper button+button{border-left:1px solid rgba(120,120,128,.22)}
@@ -335,8 +335,12 @@ export class GlassSegmented extends Selector {
 
 export class GlassTabBar extends Selector {
   constructor(node, o = {}) {
-    super(node, o, 'lg-tabbar', 'lg-tabpill', { variant: 'knob', opacity: 0, ...o.glass });
-    this.bar = new Glass(node, { variant: 'small', radius: 'capsule', overflow: 20, ...o.barGlass });
+    // Create the bar material before the selection pill: direct screen-space
+    // jobs are composited in construction order, and the pill must be on top.
+    const bar = new Glass(node, { variant: 'small', radius: 'capsule', overflow: 20, ...o.barGlass });
+    super(node, o, 'lg-tabbar', 'lg-tabpill', { variant: 'tabSelection', opacity: 1, ...o.glass });
+    this.pillOpacity = this.pg.options.opacity ?? 1;
+    this.bar = bar;
     this.barJelly = new Jelly(this.bar, { stretch: 0.0003, maxLag: 4, pullMax: 6 });
   }
   _touch(e) {
@@ -349,7 +353,7 @@ export class GlassTabBar extends Selector {
   get _extraWidth() { return 11; }
   _press(v) {
     this.pill.classList.toggle('lg-on', v);
-    this.jelly.press(v ? 1.15 : 1, v ? 1 : 0);
+    this.jelly.press(v ? 1.15 : 1, this.pillOpacity);
     this.barJelly?.press(v ? 1.03 : 1);
     if (!v) this.barJelly?.release();
   }
