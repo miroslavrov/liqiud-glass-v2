@@ -368,7 +368,8 @@ export class Glass {
     const depth = p.depth * k;
     const bezel = Math.min(depth, minHalf);
     const refract = (p.refraction / 100) * ENGINE.refractionGain;
-    const blur = (p.measured && this.options.frost == null ? p.measured.blur ?? measuredBlur(p, Math.min(lw, lh)) : p.frost * p.frost * ENGINE.frostToSigma) * k;
+    let blur = (p.measured && this.options.frost == null ? p.measured.blur ?? measuredBlur(p, Math.min(lw, lh)) : p.frost * p.frost * ENGINE.frostToSigma) * k;
+    blur = (p.variant === 'clear' ? 5 : 22) * k;
     const a = ((p.light.angle - 90) * Math.PI) / 180;
 
     const U = {
