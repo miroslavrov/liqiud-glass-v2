@@ -473,3 +473,10 @@ Hypothesis: the raw QuartzCore runtime `inputInnerRefractionAmount=-60` is scale
 Change: replaced the temporary 15pt displacement with 45pt while retaining the exact sqrt edge profile and 20pt height.
 Numbers: pattern-light mean 18.20→13.34; pattern-dark 17.38→12.38; blobs-light 5.42→5.20; blobs-dark 4.35→4.68. Most importantly clear rows fell from the 20–38 range to roughly 13–18 on pattern and now visually reproduce the large mirrored text deformation in the native references.
 Conclusion: keep. The remaining blobs regression is small compared with the binary-input fidelity gain; the scale still needs a direct runtime extraction of `sdf-distance-scale` for final proof.
+
+
+### Rejected first variable mip-blur port
+
+Hypothesis: sampling a mipmapped sharp backdrop with QuartzCore's exact alpha/distance formula would replace the fixed per-element Gaussian blur.
+Result: pattern-light mean regressed 13.34→19.45. A 1.5x radius scale improved only to 17.94; 2x jumped to 43.34 because the mip pyramid bottoms out. Visually regular glass kept dark stripe detail that native smooths away.
+Conclusion: reverted. The missing piece is not the formula transcription but Apple's source-pyramid construction and the exact interpretation of blur alpha coefficients/texture scale; do not re-enable until those are extracted.
