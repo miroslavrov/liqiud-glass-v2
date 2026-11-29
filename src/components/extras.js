@@ -316,3 +316,76 @@ export class GlassInput {
   set value(v) { this.input.value = v; this.clear.classList.toggle('lg-vis', !!v); }
   destroy() { this.glass.destroy(); }
 }
+
+const ALERTCSS = `
+.lg-alertback{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.24);display:flex;align-items:center;justify-content:center}
+.lg-alert{position:relative;isolation:isolate;width:270px;border-radius:26px;overflow:visible;text-align:center;font:400 13px/1.35 -apple-system,system-ui,sans-serif;color:#1c1c1e}
+.lg-dark .lg-alert{color:#fff}
+.lg-alert .lg-atitle{position:relative;z-index:1;font-weight:600;font-size:17px;padding:16px 16px 2px}
+.lg-alert .lg-amsg{position:relative;z-index:1;padding:4px 16px 14px}
+.lg-alert .lg-acts{position:relative;z-index:1;display:flex;border-top:1px solid rgba(120,120,128,.25)}
+.lg-alert .lg-acts.col{flex-direction:column}
+.lg-alert .lg-acts button{flex:1;padding:11px 8px;border:0;background:none;font:400 17px/1 -apple-system,system-ui,sans-serif;color:#0088ff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lg-alert .lg-acts button.lg-bold{font-weight:600}
+.lg-alert .lg-acts button.lg-destr{color:#ff3b30}
+.lg-alert .lg-acts button:active{background:rgba(120,120,128,.14)}
+.lg-alert .lg-acts.col button+button{border-top:1px solid rgba(120,120,128,.25)}
+.lg-alert .lg-acts:not(.col) button+button{border-left:1px solid rgba(120,120,128,.25)}
+.lg-dark .lg-alert .lg-acts button{color:#0091ff}
+`;
+let alertStyled = false;
+function alertStyle() {
+  if (alertStyled || typeof document === 'undefined') return;
+  alertStyled = true;
+  const s = document.createElement('style');
+  s.textContent = ALERTCSS;
+  document.head.append(s);
+}
+
+/**
+ * iOS-style alert dialog in glass.
+ * actions: [{ title, style: 'default'|'bold'|'destructive', onTap }] — two actions
+ * lay out side by side, three or more stack, like UIAlertController.
+ */
+export class GlassAlert {
+  constructor(o = {}) {
+    alertStyle();
+    this.o = { title: '', message: '', actions: [{ title: 'OK' }], ...o };
+    this.back = el('div', 'lg-alertback');
+    this.box = el('div', 'lg-alert', this.back);
+    if (this.o.title) { const t = el('div', 'lg-atitle', this.box); t.textContent = this.o.title; }
+    if (this.o.message) { const m = el('div', 'lg-amsg', this.box); m.textContent = this.o.message; }
+    const acts = el('div', `lg-acts${this.o.actions.length > 2 ? ' col' : ''}`, this.box);
+    for (const a of this.o.actions) {
+      const b = el('button', a.style === 'bold' ? 'lg-bold' : a.style === 'destructive' ? 'lg-destr' : '', acts);
+      b.textContent = a.title;
+      b.addEventListener('click', () => { a.onTap?.(); this.dismiss(); });
+    }
+    this.glass = null;
+  }
+  present(parent = document.body) {
+    parent.append(this.back);
+    this.glass = new Glass(this.box, { variant: 'regular', radius: 26, overflow: 24, ...this.o.glass });
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min((now - t0) / 220, 1);
+      this.back.style.opacity = k;
+      this.box.style.transform = `scale(${1.12 - 0.12 * (1 - Math.pow(1 - k, 2.4))})`;
+      this.glass?.invalidate();
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    return this;
+  }
+  dismiss() {
+    const back = this.back;
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min((now - t0) / 160, 1);
+      back.style.opacity = 1 - k;
+      if (k < 1) requestAnimationFrame(step);
+      else { this.glass?.destroy(); back.remove(); }
+    };
+    requestAnimationFrame(step);
+  }
+}

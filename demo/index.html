@@ -111,7 +111,7 @@
   <img src="../reference/shots/controls-pattern-d0.png" alt="iOS 27 controls">
 </aside>
 <script type="module">
-import { Glass, setBackdrop, refreshBackdrop, GlassButton, GlassSlider, GlassToggle, GlassSegmented, GlassTabBar, Jelly, GlassMenu, GlassCCSlider, GlassSheet, GlassInput } from '../src/index.js';
+import { Glass, setBackdrop, refreshBackdrop, GlassButton, GlassSlider, GlassToggle, GlassSegmented, GlassTabBar, Jelly, GlassMenu, GlassCCSlider, GlassSheet, GlassInput, GlassAlert } from '../src/index.js';
 
 const bg = document.getElementById('bg');
 const stage = document.getElementById('stage');
@@ -150,7 +150,9 @@ const menu = new GlassMenu(document.getElementById('menuBtn'), {
     { title: 'Copy', icon: '⧉' }, { title: 'Share…', icon: '↗' }, '-',
     { title: 'Rename', icon: '✎' }, { title: 'Delete', icon: '✕', destructive: true },
   ],
-  onSelect: (it) => console.log('menu', it.title),
+  onSelect: (it) => {
+    if (it.title === 'Delete') new GlassAlert({ title: 'Delete this item?', message: 'This action cannot be undone.', actions: [{ title: 'Cancel' }, { title: 'Delete', style: 'destructive' }] }).present();
+  },
 });
 new GlassInput(document.getElementById('search'));
 new GlassButton(document.getElementById('sheetBtn'));
