@@ -260,6 +260,15 @@ const SHEETCSS = `
 .lg-banner .lg-btext{position:relative;z-index:1;min-width:0}
 .lg-banner .lg-btitle{font-weight:600}
 .lg-banner .lg-bsub{opacity:.65;font-size:13px}
+.lg-window{position:relative;isolation:isolate;border-radius:12px;overflow:visible;font:400 13px/1.3 -apple-system,system-ui,sans-serif;color:#1c1c1e;box-shadow:0 22px 70px rgba(0,0,0,.28)}
+.lg-dark .lg-window{color:#fff}
+.lg-window .lg-wintitle{position:relative;z-index:1;display:flex;align-items:center;height:38px;padding:0 12px}
+.lg-window .lg-winlights{display:flex;gap:8px}
+.lg-window .lg-wl{width:12px;height:12px;border-radius:6px;display:block}
+.lg-window .lg-wl-close{background:#ff5f57}
+.lg-window .lg-wl-min{background:#febc2e}
+.lg-window .lg-wl-zoom{background:#28c840}
+.lg-window .lg-wintext{position:absolute;left:0;right:0;text-align:center;font-weight:600;pointer-events:none;opacity:.75}
 `;
 let sheetStyled = false;
 function sheetStyle() {
@@ -467,6 +476,26 @@ export class GlassBanner {
     this._springTo?.(-(this.el.offsetHeight + 60));
     setTimeout(() => { this.glass?.destroy(); this.el.remove(); this.o.onDismiss?.(); }, 400);
   }
+}
+
+
+// macOS-style window chrome: translucent title bar with traffic lights and a
+// sidebar, composed from the same glass material as iOS elements — macOS 27
+// uses the same liquid glass material system for window chrome.
+export class GlassWindow {
+  constructor(node, o = {}) {
+    sheetStyle();
+    this.o = { title: 'Window', ...o };
+    this.el = node;
+    node.classList.add('lg-window');
+    this.bar = el('div', 'lg-wintitle', node);
+    const lights = el('div', 'lg-winlights', this.bar);
+    for (const c of ['close', 'min', 'zoom']) { const b = el('span', `lg-wl lg-wl-${c}`, lights); b.title = c; }
+    const t = el('span', 'lg-wintext', this.bar);
+    t.textContent = this.o.title;
+    this.glass = new Glass(node, { variant: 'regular', radius: 12, overflow: 24, composite: 'element', ...o.glass });
+  }
+  destroy() { this.glass.destroy(); }
 }
 
 export class GlassAlert {

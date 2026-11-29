@@ -93,6 +93,10 @@
     </div>
   </section>
   <section>
+    <h2>macOS window</h2>
+    <div id="macwin" style="width:340px;height:200px"></div>
+  </section>
+  <section>
     <h2>Tab bar</h2>
     <div id="tabs" style="max-width:360px"></div>
   </section>
@@ -118,7 +122,7 @@
   <img src="../reference/shots/controls-pattern-d0.png" alt="iOS 27 controls">
 </aside>
 <script type="module">
-import { Glass, setBackdrop, refreshBackdrop, GlassButton, GlassSlider, GlassToggle, GlassSegmented, GlassTabBar, Jelly, GlassMenu, GlassCCSlider, GlassCCTile, GlassSheet, GlassInput, GlassAlert, GlassBanner } from '../src/index.js';
+import { Glass, setBackdrop, refreshBackdrop, GlassButton, GlassSlider, GlassToggle, GlassSegmented, GlassTabBar, Jelly, GlassMenu, GlassCCSlider, GlassCCTile, GlassSheet, GlassInput, GlassAlert, GlassBanner, GlassWindow } from '../src/index.js';
 
 const bg = document.getElementById('bg');
 const stage = document.getElementById('stage');
@@ -202,6 +206,7 @@ const tabs = new GlassTabBar(document.getElementById('tabs'), { items: [
   { html: icon('M12 17.3 18.2 21l-1.6-7 5.4-4.7-7.2-.6L12 2 9.2 8.7 2 9.3 7.4 14l-1.6 7z') + 'Saved' },
   { html: icon('M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z') + 'Search' },
 ] });
+new GlassWindow(document.getElementById('macwin'), { title: 'Liquid Glass' });
 tabs.bar.base = { variant: 'small' };
 surfaces.push(tabs.bar);
 for (const c of [s1, s2, t1, t2]) { knobs.push(c.knob.g); jellies.push(c.knob.j); }
