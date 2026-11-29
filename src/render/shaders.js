@@ -549,8 +549,12 @@ void main() {
       c += vec3(rv);
     }
   } else {
-    float f = dot(n, uLight);
-    float rim = rimMask * (0.22 + 0.78 * pow(abs(f), 1.6)) * (f > 0.0 ? 1.0 : 0.65);
+    // Apple key/fill highlight: per-side angular sharpening (fields 51-56)
+    float proj = dot(n, uLight);
+    float spread = 0.3;
+    float keyS = clamp((proj - spread) / max(1.0 - spread, 1e-4), 0.0, 1.0);
+    float fillS = clamp((-proj - spread) / max(1.0 - spread, 1e-4), 0.0, 1.0);
+    float rim = rimMask * (0.22 + 0.78 * (keyS + 0.6 * fillS));
     vec3 L3 = normalize(vec3(uLight, 0.45));
     vec3 refl = reflect(vec3(0.0, 0.0, -1.0), N);
     float spec = pow(max(dot(refl, L3), 0.0), 18.0) + 0.6 * pow(max(dot(refl, vec3(-L3.xy, L3.z)), 0.0), 18.0);
