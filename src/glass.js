@@ -58,7 +58,7 @@ function scrollInvalidate(event) {
     r.canvas.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
     // Keep newly entering glass and the fixed-backdrop response fresh without
     // paying a fullscreen render on every scroll frame.
-    if (Math.hypot(dx, dy) > 220) invalidateAll();
+    if (Math.hypot(dx, dy) > 400) invalidateAll();
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(() => {
       scrollFrozen = false;

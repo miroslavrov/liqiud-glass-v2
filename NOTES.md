@@ -408,7 +408,7 @@ Conclusion: keep the measured selection material. Flat-colour response is now es
 
 Hypothesis: iOS Safari scroll cost is dominated by re-rendering/uploading the fullscreen glass overlay every frame, not by compositing an unchanged fullscreen layer or by JavaScript layout work.
 
-Action: while a window scroll is in progress, keep the existing overlay bitmap and move it with the document using a compositor transform. The renderer re-anchors and redraws after roughly 220px of travel and once scrolling settles. Fixed/sticky/independently scrolling glass falls back to the previous immediate invalidation path.
+Action: while a window scroll is in progress, keep the existing overlay bitmap and move it with the document using a compositor transform. The renderer re-anchors and redraws after roughly 400px of travel and once scrolling settles. Fixed/sticky/independently scrolling glass falls back to the previous immediate invalidation path.
 
 Numbers: on iPhone 18 Pro Max Simulator at DPR 3, the standard benchmark improved from about `avg 30.5ms / p95 59.0ms / max 71.0ms / js 0.49ms` to `avg 16.9ms / p95 19.0ms / max 51.0ms / js 0.02ms` with periodic re-anchoring. A static-overlay probe was `avg 16.8ms / p95 19.0ms`, showing that unchanged fullscreen compositing is cheap and texture regeneration is the bottleneck.
 
