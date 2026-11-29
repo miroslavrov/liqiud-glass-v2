@@ -103,6 +103,7 @@ uniform vec4 uTouch;       // interactive glow: local xy, radius, strength
 
 float lenN(vec2 v, float n) {
   v = max(v, 0.0);
+  if (abs(n - 2.0) < 0.001) return length(v);
   if (v.x <= 0.0 && v.y <= 0.0) return 0.0;
   float m = max(v.x, v.y);
   v /= m;
@@ -111,6 +112,15 @@ float lenN(vec2 v, float n) {
 float sdf(vec2 p) {
   vec2 q = abs(p) - (uHalf - vec2(uExtent));
   return lenN(q, uN) + min(max(q.x, q.y), 0.0) - uExtent;
+}
+vec2 sdfGrad(vec2 p) {
+  vec2 sg = sign(p);
+  vec2 q = abs(p) - (uHalf - vec2(uExtent));
+  vec2 qp = max(q, 0.0);
+  float l = lenN(qp, uN);
+  if (l <= 1e-6) return vec2(0.0);
+  if (abs(uN - 2.0) < 0.001) return sg * qp / l;
+  return sg * pow(qp, vec2(uN - 1.0)) * pow(l, 1.0 - uN);
 }
 vec4 sampleAt(vec2 s) {
   vec2 uv = (s - uRegion.xy) / uRegion.zw;
@@ -209,8 +219,7 @@ void main() {
   float nBand0 = max(bez0, max(max(uLens.y, uRimParams.w > 0.5 ? 3.0 * uRimParams.z : 0.0), uRim + uTouch.z * 0.15)) + 2.0 * px;
   vec2 n0 = vec2(0.0, 1.0);
   if (d > -nBand0 && d < 5.0 / uDpr) {
-    float eps = 0.5;
-    vec2 g = vec2(sdf(p + vec2(eps, 0.0)) - sdf(p - vec2(eps, 0.0)), sdf(p + vec2(0.0, eps)) - sdf(p - vec2(0.0, eps)));
+    vec2 g = sdfGrad(p);
     n0 = length(g) > 1e-5 ? normalize(g) : vec2(0.0, 1.0);
   }
 

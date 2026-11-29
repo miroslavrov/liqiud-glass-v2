@@ -286,3 +286,13 @@ Hypothesis: below 0.75, motion DPR may stop helping because viewport compositing
 Numbers on the iOS 27 Simulator: pattern-only scrolling baseline is 16.8ms avg / 19.0ms p95, proving Safari itself can hold the target. With glass, motionDpr 0.75 measured 30.2/54.0ms, 0.5 measured 26.9/45.0ms, and 0.25 measured 28.3/47.0ms. JS remains only about 0.45ms/frame.
 
 Conclusion: adopt 0.5 as the best measured transient default. Further gains require caching each glass raster as a texture and reblitting it while the element and backdrop scroll together, rather than rerunning the full glass shader every frame; lowering resolution further does not help.
+
+## Shader gradient optimization
+
+Hypothesis: Figma avoids repeated exact shape evaluation because edge normals dominate GPU cost. The WebGL shader was evaluating the superellipse SDF five times per pixel only to estimate a normal.
+
+Action: replaced the four central-difference SDF evaluations with an analytic superellipse gradient and specialized circular capsules (`n=2`) to use `length()` rather than generic `pow()`. A deeper-interior branch around refraction was also tested.
+
+Numbers: stationary pattern-light RMSE stays 11.19. iOS Safari scrolling improves from 26.9ms avg / 45.0ms p95 to 22.9ms avg / 34.0ms p95 / 56ms max, with JS falling to about 0.36ms/frame. The interior branch regressed to 26.2/41.0ms because of shader divergence and was reverted.
+
+Conclusion: keep the analytic gradient. Remaining mobile cost is real GPU fragment/compositing work; the next large win needs precomputed shape height/distance textures like Figma rather than further ad-hoc branching.
