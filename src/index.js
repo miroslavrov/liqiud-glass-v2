@@ -4,3 +4,4 @@ export { squirclePath } from './core/shape.js';
 export { MATERIALS, ENGINE, resolveMaterial } from './core/presets.js';
 export { Jelly } from './components/jelly.js';
 export { GlassButton, GlassSlider, GlassToggle, GlassSegmented, GlassTabBar, GlassStepper, GlassProgress } from './components/controls.js';
+export { GlassEffectContainer } from './components/container.js';

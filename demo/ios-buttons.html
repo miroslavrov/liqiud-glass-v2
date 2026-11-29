@@ -10,9 +10,12 @@
   #bg { position: absolute; left: 0; top: 0; width: 402px; height: 874px; }
   #layer { position: absolute; left: 0; top: 62px; }
   #stack { position: absolute; left: 24px; top: 100px; display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
-  #round { width: 44px; height: 44px; padding: 0; font-size: 24px; font-weight: 400; }
+  #plain, #prominent { height: 50.5px; padding: 0 18px; }
+  #round { width: 58.5px; height: 58.5px; padding: 0; font-size: 32px; font-weight: 300; }
   #tools { display: flex; gap: 8px; }
-  .tool { width: 56px; height: 56px; padding: 0; font-size: 24px; font-weight: 400; }
+  .tool { width: 56px; height: 56px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; color: #1c1c1e; }
+  .tool svg { width: 22px; height: 22px; display: block; }
+  .lg-dark .tool { color: #fff; }
 </style>
 </head>
 <body>
@@ -22,11 +25,11 @@
     <button id="plain" type="button">Glass</button>
     <button id="prominent" type="button">Prominent</button>
     <button id="round" type="button">+</button>
-    <div id="tools"><button class="tool" type="button">✎</button><button class="tool" type="button">◱</button></div>
+    <div id="tools"><button class="tool" type="button" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"><path d="M6.8 17.2 14.2 9.8"/><path d="M16.4 5.4h3.2v3.2h-3.2z" fill="currentColor" stroke="none"/></svg></button><button class="tool" type="button" aria-label="Erase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><g transform="rotate(45 12 12)"><rect x="7.2" y="4.4" width="9.6" height="15.2" rx="1.8"/><path d="M7.2 14.6h9.6"/></g></svg></button></div>
   </div></div>
 </div>
 <script type="module">
-  import { GlassButton, setBackdrop } from '../src/index.js';
+  import { GlassButton, GlassEffectContainer, setBackdrop } from '../src/index.js';
   const q = new URLSearchParams(location.search);
   const bg = document.getElementById('bg');
   const name = q.get('bg') || 'pattern';
@@ -38,7 +41,7 @@
   new GlassButton(plain, glass);
   new GlassButton(prominent, { ...glass, tint: 'blue' });
   new GlassButton(round, { ...glass, radius: 'capsule' });
-  document.querySelectorAll('.tool').forEach((n) => new GlassButton(n, { ...glass, radius: 'capsule' }));
+  new GlassEffectContainer(document.getElementById('tools'), { ...glass, variant: 'small', spacing: 20 });
   bg.decode().then(() => requestAnimationFrame(() => requestAnimationFrame(() => document.body.dataset.ready = '1')));
 </script>
 </body>

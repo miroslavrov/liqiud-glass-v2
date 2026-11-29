@@ -64,7 +64,8 @@ Globals: `setBackdrop(target)`, `refreshBackdrop()`, `invalidateAll()`, `resolve
 ## Components
 
 `GlassButton`, `GlassSlider`, `GlassToggle`, `GlassSegmented`, `GlassTabBar`, `GlassStepper`,
-`GlassProgress` and the `Jelly` helper. `Jelly` tracks pointer velocity: slow drags barely deform the shape, fast flicks stretch it
+`GlassProgress`, `GlassEffectContainer` and the `Jelly` helper. `GlassEffectContainer(el, { spacing, ...glassOptions })`
+merges the capsule/circle geometry of up to four direct children into one smooth union material while the children keep their own DOM content and hit areas, matching SwiftUI's `GlassEffectContainer` for clustered tools. `Jelly` tracks pointer velocity: slow drags barely deform the shape, fast flicks stretch it
 along the motion and the under-damped springs wobble back on release (`response`, `damping`,
 `stretch`, `maxStretch`, `lag`).
 

@@ -208,6 +208,19 @@ export class Glass {
     el.style.boxShadow = `inset 0 1px 0.5px rgba(255,255,255,${0.2 + p.light.intensity / 150}), inset 0 -1px 0.5px rgba(255,255,255,${0.1 + p.light.intensity / 300}), 0 0 0 0.5px rgba(0,0,0,0.1), 0 ${p.shadow[3]}px ${p.shadow[1] / 2}px rgba(0,0,0,${p.shadow[0]})`;
     el.style.clipPath = '';
     el.style.borderRadius = `${r}px`;
+    const union = Array.isArray(this.options.union) ? this.options.union : [];
+    if (union.length) {
+      // WebGL renders the smooth metaball union. In the CSS fallback keep the
+      // individual child silhouettes so the proxy does not fill the rectangular
+      // bounding-box gaps between separated controls.
+      const shapes = union.map((c) => `<rect x="${c.x - c.w / 2}" y="${c.y - c.h / 2}" width="${c.w}" height="${c.h}" rx="${c.extent}" fill="white"/>`).join('');
+      const mask = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${lw}" height="${lh}" viewBox="0 0 ${lw} ${lh}">${shapes}</svg>`)}")`;
+      el.style.webkitMaskImage = el.style.maskImage = mask;
+      el.style.webkitMaskRepeat = el.style.maskRepeat = 'no-repeat';
+      el.style.webkitMaskSize = el.style.maskSize = '100% 100%';
+    } else {
+      el.style.webkitMaskImage = el.style.maskImage = '';
+    }
     this.canvas.style.display = 'none';
     this.shadow.style.display = 'none';
   }
@@ -230,6 +243,7 @@ export class Glass {
       return;
     }
     this.canvas.style.display = gl.direct ? 'none' : '';
+    el.style.webkitMaskImage = el.style.maskImage = '';
     if (gl.direct) gl.attachOverlay(bd.target);
 
     const k = rect.width / lw;
@@ -313,6 +327,9 @@ export class Glass {
       uRimParams: [0, 0, 1, 0],
       uRimAngle: 0,
       uColorLut: [0, 0, 0, 0],
+      uMergeA: new Array(16).fill(0),
+      uMergeB: new Array(16).fill(0),
+      uMerge: [0, 0],
     };
     const ms = p.measured;
     if (ms) {
@@ -352,6 +369,22 @@ export class Glass {
     } else {
       U.uLens = [0, 1, 3, 0];
       U.uDetail = [0, 0, 0, 0];
+    }
+    const union = Array.isArray(this.options.union) ? this.options.union.slice(0, 4) : [];
+    if (union.length) {
+      const sx = k * d.sx * d.scale;
+      const sy = k * d.sy * d.scale;
+      const sm = Math.min(sx, sy);
+      union.forEach((c, i) => {
+        U.uMergeA[i * 4] = (c.x - lw / 2) * sx;
+        U.uMergeA[i * 4 + 1] = (c.y - lh / 2) * sy;
+        U.uMergeA[i * 4 + 2] = (c.w / 2) * sx;
+        U.uMergeA[i * 4 + 3] = (c.h / 2) * sy;
+        U.uMergeB[i * 4] = c.extent * sm;
+        U.uMergeB[i * 4 + 1] = c.n ?? 2;
+        U.uMergeB[i * 4 + 2] = 1;
+      });
+      U.uMerge = [(this.options.unionSpacing ?? 20) * sm, union.length];
     }
     // Real iOS materials have essentially no chromatic aberration. Keep it off
     // by default for measured-capable variants (including tinted glass), but
