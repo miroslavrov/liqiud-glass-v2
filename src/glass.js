@@ -351,7 +351,7 @@ export class Glass {
       U.uDispersion = 0;
     } else {
       U.uLens = [0, 1, 3, 0];
-      U.uDetail = [0, 0, 0];
+      U.uDetail = [0, 0, 0, 0];
     }
     // Real iOS materials have essentially no chromatic aberration. Keep it off
     // by default for measured-capable variants (including tinted glass), but
