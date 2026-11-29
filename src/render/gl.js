@@ -368,12 +368,6 @@ export class GLRenderer {
   flush() {
     const jobs = this.queue;
     if (!jobs?.length) {
-      if (this.direct && this.overlayPrimed) {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        this.canvas.style.display = 'none';
-      }
       this.prevRects?.clear();
       this.overlayPrimed = false;
       return;
@@ -381,7 +375,6 @@ export class GLRenderer {
     this.queue = [];
     const gl = this.gl;
     if (this.direct) {
-      this.canvas.style.display = '';
       const dpr = Math.min(...jobs.map((j) => j.out.dpr || devicePixelRatio || 1));
       const pw = Math.max(1, Math.ceil(innerWidth * dpr));
       const ph = Math.max(1, Math.ceil(innerHeight * dpr));

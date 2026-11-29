@@ -321,4 +321,4 @@ Hypothesis: Figma-style shape textures or browser-native backdrop filters might 
 
 Numbers on the iOS 27 Simulator: the precomputed RGBA distance/normal texture preserved stationary pattern-light RMSE (11.17 versus 11.22 baseline) but regressed scrolling to about 27–28ms avg / 44–52ms p95 versus the analytic-SDF baseline 23.3ms avg / 35ms p95. A transient CSS `backdrop-filter` fallback was much worse (28.8ms avg / 112ms p95 / 230ms max) because many simultaneous filtered layers are expensive. Reducing the compositor overlay size as a probe also regressed (29.7ms avg), confirming that mobile cost is not a simple full-screen layer-size effect.
 
-Conclusion: keep the analytic shader. The only retained performance change is hiding and clearing the shared overlay when no glass job is visible, avoiding a permanent transparent compositing layer on pages whose elements are entirely offscreen or removed.
+Conclusion: keep the analytic shader. No renderer change was retained: hiding the overlay on an empty frame is unsafe because idle animation frames also submit no jobs.
