@@ -170,3 +170,95 @@ The compiled shader exposes exact helper names through mangled/internal function
 - 0 `inv_aberration_height`; 4 `aberration_offset`; 8 `sdr_white_value`; 12 `clamp_limit`; 16 `face_color_matrix_max_luma_complement`; bools 20 `preserve_hue`, 21 `blur_fill_enabled`, 22 `stroke_mode`, 23 `highlight_extension`, 24 `wants_highlight_bias_correction`.
 
 The foreground/background public Metal fragment inputs are `position` (unused), `texcoord0`, `texcoord1`, `source_texture`, `sdf_texture`, uniforms and `edr_scale`. In `glass_background_base_tex`, the SDF texture sample means: red = signed distance-like scalar in pixels, green/blue = normal/gradient, alpha = generated shape alpha. Edge coverage is `saturate(0.5 - d/max(fwidth(d),~1e-4)) * shapeAlpha`.
+
+
+## Runtime-extracted UIKit/QuartzCore values (2026-11-29)
+
+Runtime `CAFilter.valueForKey` probing of a live `UIGlassEffect` in the iOS 27 Simulator produced these exact `glassBackground` inputs. They were constant across `regular`, `clear` and tint construction and across tested frames `44x44`, `56x56`, `80x80`, `354x64`, `220x140`, `354x180` with continuous radii 22-40:
+
+```text
+inputInnerRefractionAmount=-60
+inputInnerRefractionHeight=20
+inputOuterRefractionAmount=35
+inputOuterRefractionHeight=28
+inputRefractionDistance0=-1
+inputRefractionDistance1=0
+inputRefractionOpacity=0.6
+inputBlurRadius=5
+inputBlurOpacity0=0.6333333
+inputBlurOpacity1=0.3166667
+inputBlurOpacity2=0.5
+inputBlurOpacity3=1
+inputBlurDistance0=-70
+inputBlurDistance1=-1
+inputBlurDistance2=0
+inputBlurDistance3=0
+inputFaceOpacity=1
+inputBleedAmount=49
+inputBleedHeight=49
+inputBleedOpacity=0.3958333
+inputBleedBlurRadius=49
+inputBleedDistance0=1
+inputBleedDistance1=0
+inputBleedDarkenBlend=1
+inputShadowAmount=0
+inputShadowHeight=0
+inputShadowOpacity=0.325
+inputShadowBlurRadius=0
+inputShadowRadius=19.83333333333333
+inputShadowDistanceOffset=0
+inputShadowVibrancyContribution=0
+```
+
+RenderBox multiplies `inputBlurRadius` by 4 while packing, so this probe becomes shader uniform `blur_radius=20`, not 5. Positive heights are inverted when packed.
+
+The first `float4` uniform is not a conventional affine matrix. RenderBox debug XML names the four source-layer configuration scalars copied into it:
+
+```text
+x = sdf-distance-scale
+y = sdf-distance-bias
+z = sdf-gradient-scale
+w = sdf-gradient-bias
+```
+
+Thus applying raw pixel amplitudes directly in the browser is incorrect. This explains the failed `-150` experiment and also why even the runtime `-60` input produces excessive mirrored content if treated as screen pixels without the QuartzCore SDF scale/bias transform.
+
+A live simple `UIGlassEffect` layer tree also contains a `CASDFOutputEffect` and a `CASDFKeyFillHighlightEffect`. Exact runtime highlight values in one regular probe were:
+
+```text
+curvature=0.75
+global=false
+diffuseAmountScale=0.1500000059604645
+diffuseHeightScale=8
+diffuseSpreadScale=0.6499999761581421
+fillAmount=0.5
+fillAngle=pi
+fillHeight=1
+fillHeightOffset=0
+fillHeightScale=1
+fillSpread=1.476257658978537
+fillSpreadOffset=0
+fillSpreadScale=1
+keyAmount=0.5
+keyAngle=0
+keyHeight=1
+keyHeightOffset=0
+keyHeightScale=1
+keySpread=1.476257658978537
+keySpreadOffset=0
+keySpreadScale=1
+keyColor=white
+fillColor=white
+```
+
+`CASDFOutputEffect` has only `minimum`/`maximum` ObjC properties. In the 220x140 r28 probe memory they were `minimum=-10000`, `maximum≈30.0696`; the maximum is generated dynamically and must be decoded before assuming a meaning.
+
+A live `_UILiquidLensView` uses a `CAFilter displacementMap` over a `CASDFLayer` whose `CASDFGlassDisplacementEffect` is `angle=0; curvature=1; height=11.2; maskOffset=0` in the default small variant. This is interactive/lifted lens warping, not the same uniform block as the static `glassBackground` material.
+
+The small lens spec object is a Swift object whose numeric fields are not exposed as ObjC properties. Raw object memory after the object header contained these doubles, in order, with object references interspersed:
+
+```text
+0.22, 0, 9, 50, 6, 3, 0.06, 7, -17.5, 0, 0, 0
+```
+
+Their field mapping is still unresolved because Swift field metadata is not exposed through the ObjC ivar list.

@@ -74,6 +74,8 @@ A = vec2(dot(m0,v), m0.y*v.x - m0.x*v.y)
 B = vec2(dot(m1,v), m1.y*v.x - m1.x*v.y)
 dirRef = vec2(dot(A,n), dot(B,n))
 ```
+Uniform correction: RenderBox packs `displacement_mat` as `[sdf-distance-scale, sdf-distance-bias, sdf-gradient-scale, sdf-gradient-bias]` copied from the generated source-layer configuration. It is not a conventional affine matrix, so `refraction_amount` is transformed through QuartzCore SDF scale/bias rather than being a raw screen-pixel displacement.
+
 For refraction (`refraction_dir`):
 ```
 x = saturate((-d - refraction_offset) * inv_refraction_height)
