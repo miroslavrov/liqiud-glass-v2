@@ -190,3 +190,46 @@ disp = normal · (field11 · (1 − cp))    // field11 = lens strength in pt
 ```
 
 Then the backdrop is sampled at `pos + disp` — this is the main inner lens displacement, applied BEFORE blur sampling (displacement-first order confirmed).
+
+## Face composite (fields 14, 22–26) — exact
+
+```
+// gated by field25 (face mix opacity) > eps
+lod  = mipLod(field14)                          // field14 = face blur radius; same lod formula as main blur
+s    = sample(backdrop, pos + innerLensDisp, lod)   // blurred mip sample AT the displaced position
+f    = unpremultiply(s)                         // rgb/max(a,eps), flush denormals to zero
+face = field25 · (M · f) + aOff                 // M rows = fields 22,23,24 rgb; aOff = their .w
+alpha = mix(field26, 1.0, field25)              // field26 = face alpha base
+```
+
+Key facts: the face color matrix input is the BLURRED and DISPLACED backdrop (not the sharp one),
+sampled with its own mip radius field14, unpremultiplied before the matrix. The matrix rows are
+half4 (rgb weights in xyz, alpha offset in w). Final face color is composited at alpha
+mix(field26,1,field25) — i.e. field25 is the face "strength" and field26 the residual alpha floor.
+
+## Layered fill structure — the material is THREE stacked tinted layers
+
+The shader repeats the same sample-matrix-composite pattern three times with
+independent parameters. Each layer:
+
+```
+lensDisp = normal · (strength · (1 − circleProfile(sat(invH · −(off + d)))))
+sample = backdrop(pos + lensDisp, lod=mipLod(blurRadius))
+layerRgb = M · unpremultiply(sample) + aOff      // per-layer 3x4 half matrix
+```
+
+Layers and their uniform fields:
+
+| layer | lens strength/invH | blur radius | matrix rows | mix/alpha fields |
+|-------|--------------------|-------------|-------------|------------------|
+| fill A  | fields 9, 10  | field 8  | fields 16,17,18 | mixed by %561 (fill opacity) |
+| fill B  | fields 11, 12 | field 42 (blur_fill gate) | fields 19,20,21 | fields 57-60 blur_fill weights |
+| face    | (inner lens)    | field 14 | fields 22,23,24 | fields 25 (strength), 26 (alpha floor) |
+
+The "blur_fill" variant (fields 57–60) samples at MIRRORED positions (±offset) and
+combines lighten/darken/normal per-component: `result = lightenOp·min(a,b) + darkenOp·max(a,b) + (1−lo−do)·base`,
+then `mix(that, sample, normalOp)` — this is the vibrancy control.
+
+Confirmed: dEff = d + field1·(1 − circleProfile(sat(field2·−d))) — field1 = u1 amplitude,
+field2 = inv height; the blur weight ramp uses fields 27–34 as documented (a0..a3 = 27..30,
+dists = 31..34).
