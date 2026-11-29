@@ -352,3 +352,13 @@ Action: calibrated small dark detail as positive `0.25×vib` and negative `1.2×
 Numbers: circle60 dark amplitude transfer, native / previous / new, is period8 `0.165/0.084/0.145`, period16 `0.171/0.106/0.182`, period32 `0.173/0.121/0.165`, and period64 `0.291/0.306/0.312`. Buttons dark crop/full RMSE improves from `22.42/13.88` to `21.87/13.53`; standard dark scene means remain `10.29` pattern and `4.74` blobs. The strict-gate experiment instead reduced period8/16/32 to `0.11/0.14/0.12` and was reverted.
 
 Conclusion: keep the small-specific signed dark vibrancy calibration. Remaining error is frequency-selective spatial shape, not a simple constant gain.
+
+## Mobile compositing probes and shader precision
+
+Hypothesis: after analytic-SDF, texture and padding experiments, the remaining iOS Simulator cost might still be a removable shader/canvas attribute overhead rather than fundamental compositing.
+
+Action: paired iOS Safari scroll probes compared high-precision shaders with `mediump` plus exact cubic multiplication, a compile-time measured-material shader variant, interaction-only overflow padding, non-preserved full redraw, and an opaque canvas probe. Visual output of the retained precision/cubic change is metrically unchanged: four scene means remain `11.19/10.29/4.99/4.74`.
+
+Numbers: in paired runs highp was about `28.0ms avg / 45.0ms p95 / 83ms max`; mediump+cubic was `25.8/41/80` and `26.4/44/66`. The measured-material shader variant (`27.1/46/77`), dynamic overflow (`27.3/46/72`), non-preserved redraw (`27.8/45/76`) and opaque-canvas probe (`28.3/46/80`) gave no reliable further improvement, so those structural experiments were rejected. JS remains only about `0.4ms/frame`.
+
+Conclusion: keep only the low-risk `mediump` precision and cubic multiplication. The evidence now strongly indicates a fixed WebGL canvas update/compositing cost in the iOS Simulator rather than fragment coverage, padding, blending or preserve-buffer overhead. Future performance work should either prototype damage-localized compositing with careful layer-count control or validate on physical hardware before further invasive renderer changes.

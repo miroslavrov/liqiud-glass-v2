@@ -49,8 +49,8 @@ void main() {
 }`;
 
 export const GLASS = `#version 300 es
-precision highp float;
-precision highp sampler3D;
+precision mediump float;
+precision mediump sampler3D;
 in vec2 vPos;
 out vec4 o;
 uniform sampler2D uTex;
@@ -270,7 +270,7 @@ void main() {
   vec3 N = normalize(vec3(n * slope, 1.0));
   vec3 R = refract(vec3(0.0, 0.0, -1.0), N, 1.0 / uIor);
   vec2 disp = R.xy / max(-R.z, 0.08) * uThickness * uRefract;
-  if (uLens.w > 0.5) disp = -n * uLens.x * pow(max(1.0 - e / max(uLens.y, 1e-3), 0.0), uLens.z);
+  if (uLens.w > 0.5) { float q = max(1.0 - e / max(uLens.y, 1e-3), 0.0); disp = -n * uLens.x * q * q * q; }
 
   vec4 col;
   if (uDispersion > 0.001) col = sampleSpectral(screen + disp, disp, uDispersion);
