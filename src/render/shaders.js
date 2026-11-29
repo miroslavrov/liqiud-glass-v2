@@ -433,7 +433,16 @@ void main() {
 
   vec4 col;
   if (uDispersion > 0.001) col = sampleSpectral(screen + disp, disp, uDispersion);
-  else if (uMipBlur.z > 0.5) col = sampleMip(screen + disp, d, n);
+  else if (uMipBlur.z > 0.5) {
+    float bw = mipBlurW(d);
+    vec4 bc = sampleAt(screen + disp);
+    if (bw >= 0.999) col = bc;
+    else {
+      vec2 suv2 = (screen + disp - uRegionSharp.xy) / uRegionSharp.zw;
+      vec4 sh2 = texture(uSharp, vec2(suv2.x, 1.0 - suv2.y));
+      col = mix(sh2, bc, bw);
+    }
+  }
   else col = sampleAt(screen + disp);
   if (outerMix > 0.0) {
     vec4 outerCol;
