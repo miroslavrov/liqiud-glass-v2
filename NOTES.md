@@ -278,3 +278,11 @@ Action: kept only positive rim deltas dependent on pre-LUT local luminance, usin
 Numbers: conservative scaling changed four-scene mean RMSE from 11.22/10.32/5.05/4.79 to 11.18/10.27/5.04/4.81. The exact gray interpolation instead gave 11.30/10.39/5.04/4.80 and was rejected under the rollback rule. Uniform-probe residual remains several units because positive rim light interacts nonlinearly with the material tone curve rather than behaving as a simple independent additive delta.
 
 Conclusion: backdrop dependence is real and the conservative model is a small net improvement, but constant-radius additive rim extraction is still only a first-order approximation. A correct model likely needs separate additive light and saturation/tonemapping measurements rather than final-output deltas alone.
+
+## iOS Safari transient resolution sweep
+
+Hypothesis: below 0.75, motion DPR may stop helping because viewport compositing rather than fragment shading dominates.
+
+Numbers on the iOS 27 Simulator: pattern-only scrolling baseline is 16.8ms avg / 19.0ms p95, proving Safari itself can hold the target. With glass, motionDpr 0.75 measured 30.2/54.0ms, 0.5 measured 26.9/45.0ms, and 0.25 measured 28.3/47.0ms. JS remains only about 0.45ms/frame.
+
+Conclusion: adopt 0.5 as the best measured transient default. Further gains require caching each glass raster as a texture and reblitting it while the element and backdrop scroll together, rather than rerunning the full glass shader every frame; lowering resolution further does not help.
