@@ -51,3 +51,4 @@
 ### Kernel pyramid debugging (cont.)
 - Feedback-loop theory insufficient: even with scratch-texture two-pass (copy level k-1 to scratch, kernel-filter scratch into level k) mip levels still render black. generateMipmap works fine. Open causes: framebuffer attachment of mip levels failing silently, viewport/uv mismatch in scratch pass, or ANGLEMetal mip-attachment quirk on this GPU. Next debug step: readback pixels of level 1 after one kernel pass in isolation.
 - Practical state: apple pipeline on generateMipmap RMSE 42.1; default path 16.6.
+- clear faceOpacity 0.3 probe: RMSE 42→29.9. innerAmount -45 marginally better than captured -60 (29.2 vs 29.9) — kept captured -60 since size-scaling unproven. Rows now: circles 3.8, cap-reg 51 (darkest gap, stripe phase), cap-clear 12.7, rect edges 22.7, rect interior 29.9, rect-clear 12.
