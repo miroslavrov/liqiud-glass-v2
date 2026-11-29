@@ -115,7 +115,7 @@ const knobs = [];
 const jellies = [];
 document.querySelectorAll('.g').forEach((n) => {
   const r = n.dataset.r === 'capsule' ? 'capsule' : +n.dataset.r;
-  const g = new Glass(n, { variant: n.dataset.v, radius: r, tint: n.dataset.tint });
+  const g = new Glass(n, { variant: n.dataset.v, radius: r, tint: n.dataset.tint, ...(n.classList.contains('drag') ? { composite: 'element' } : {}) });
   g.base = { variant: n.dataset.v, radius: r, tint: n.dataset.tint };
   surfaces.push(g);
   if (n.classList.contains('drag')) {

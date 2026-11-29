@@ -25,6 +25,18 @@ function getRenderer() {
   return renderer;
 }
 
+let elementRenderer = null;
+function getElementRenderer() {
+  if (!elementRenderer) {
+    try { elementRenderer = new GLRenderer(false); }
+    catch { return null; }
+  }
+  return elementRenderer;
+}
+function rendererFor(options) {
+  return options.composite === 'element' ? getElementRenderer() : getRenderer();
+}
+
 const instances = new Set();
 const backdrops = new Map();
 let defaultBackdropTarget = null;
@@ -126,15 +138,16 @@ function tick(dt, now) {
     if (dyn) keepAlive = true;
     const on = dirty || g._dirty || dyn;
     states.set(g, on);
-    if (r?.direct && on) forceDirect = true;
+    if (on && rendererFor(g.options)?.direct) forceDirect = true;
   }
   // A shared screen-space overlay cannot be partially cleared: once any job is
   // dirty, all visible jobs must be composited again in document order.
   for (const g of instances) {
-    if (r?.direct && forceDirect) g._render(!!states.get(g));
+    if (rendererFor(g.options)?.direct && forceDirect) g._render(!!states.get(g));
     else if (states.get(g)) g._render(true);
   }
   r?.flush();
+  elementRenderer?.flush();
   if (!scrollFrozen) {
     renderedScrollX = scrollX;
     renderedScrollY = scrollY;
@@ -286,7 +299,7 @@ export class Glass {
     if (rect.bottom < -200 || rect.top > innerHeight + 200 || rect.right < -200 || rect.left > innerWidth + 200) return;
 
     const bd = this._backdrop();
-    const gl = getRenderer();
+    const gl = rendererFor(this.options);
     if (!gl || !bd || !bd.ready) {
       if (!gl || !bd) this._fallback(p, lw, lh);
       return;
