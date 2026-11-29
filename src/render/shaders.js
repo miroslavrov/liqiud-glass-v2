@@ -339,14 +339,7 @@ void main() {
   vec3 N = normalize(vec3(n * slope, 1.0));
   vec3 R = refract(vec3(0.0, 0.0, -1.0), N, 1.0 / uIor);
   vec2 disp = R.xy / max(-R.z, 0.08) * uThickness * uRefract;
-  if (uLens.w > 0.5) {
-    // QuartzCore glassBackground: x=saturate((-d)*invHeight),
-    // amplitude=-amount*(1-sqrt(x*(2-x))). Positive uLens.x stores
-    // -inner_refraction_amount in screen px and uLens.y the height.
-    float xr = clamp(e / max(uLens.y, 1e-3), 0.0, 1.0);
-    float prof = sqrt(max(xr * (2.0 - xr), 0.0));
-    disp = -n * uLens.x * pow(max(1.0 - prof, 0.0), max(uLens.z, 0.1) / 3.0);
-  }
+  if (uLens.w > 0.5) { float q = max(1.0 - e / max(uLens.y, 1e-3), 0.0); float fall = q * q * q; if (abs(uLens.z - 3.0) > 0.001) fall = pow(q, uLens.z); disp = -n * uLens.x * fall; }
   if (uMagnify > 1.001) disp -= p * ((uMagnify - 1.0) / uMagnify);
 
   vec4 col;
