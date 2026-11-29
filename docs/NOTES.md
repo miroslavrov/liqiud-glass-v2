@@ -18,3 +18,12 @@
   backboardd capture or host-side default extraction.
 - blur_dist0 sweep with new blur values: -40 worse (17.0), -120 best (light 16.30, dark 16.49),
   -160 same, -200 slightly worse. Committed -120.
+
+## Continuation pointers (matrix extraction)
+- Other agent confirmed shape contract: 48 bytes (half-sizes, mode, gradientOvalization,
+  2x2 matrix, per-axis circular-corner flags, radius). Our appleSupercircleSdf already
+  uses 1.5286649465560913 extent and circular-arc capsules — geometry aligned.
+- STILL MISSING for layered fill implementation: actual face/bleed/shadow color matrix
+  VALUES. Extraction routes: (a) backboardd capture after-frame-completion (their method),
+  (b) host-side defaults in qc_full_disasm.txt glass filter init — search for half-float
+  constant writes near CAFilterContext::glass_background_filter.
