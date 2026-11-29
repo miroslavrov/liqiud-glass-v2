@@ -132,13 +132,15 @@ export class GlassButton {
     node.classList.add('lg-btn');
     if (o.tint) node.classList.add('lg-prominent');
     this.glass = new Glass(node, { variant: 'small', radius: 'capsule', overflow: 24, ...o });
-    this.jelly = new Jelly(this.glass, { maxLag: 6, pullMax: 16, ...o.jelly });
+    const bw = node.offsetWidth || 82;
+    this.jelly = new Jelly(this.glass, { maxLag: 6, pullMax: 1e4, pullShift: 0.057 * bw / 82, pullStretch: 0.0207 * (bw / 82) ** 1.4, pullCross: 1.9, ...o.jelly });
     let sx = 0, sy = 0;
     drag(node, {
       down: (e) => {
         sx = e.clientX; sy = e.clientY;
         node.classList.add('lg-held');
-        this.jelly.press(o.pressScale ?? 1.12);
+        if (o.tint && o.pressScale == null) this.jelly.press(1.184, 1, 0.974);
+        else this.jelly.press(o.pressScale ?? (1 + 16.5 / bw));
         this.jelly.track(e.clientX, e.clientY);
         this.jelly.touch(e.clientX, e.clientY);
       },
