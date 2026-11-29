@@ -22,7 +22,13 @@ const CSS = `
 .lg-seg .lg-pill{position:absolute;top:2px;bottom:2px;left:2px;isolation:isolate}
 .lg-seg .lg-pill::before{content:"";position:absolute;inset:0;border-radius:14px;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.12);transition:opacity .18s}
 .lg-seg .lg-pill.lg-on::before{opacity:0}
-.lg-dark .lg-seg .lg-pill::before{background:#636366}
+.lg-dark .lg-seg .lg-pill::before{background:rgba(255,255,255,.28)}
+.lg-dark .lg-seg button{color:#fff}
+.lg-dark .lg-stepper{background:rgba(255,255,255,.08)}
+.lg-dark .lg-toggle{background:rgba(255,255,255,.28)}
+.lg-dark .lg-toggle.lg-checked{background:#30d158}
+.lg-dark .lg-slider .lg-fill,.lg-dark .lg-progress>div{background:#0091ff}
+
 .lg-tabbar{position:relative;isolation:isolate;display:flex;height:62px;padding:4px;touch-action:none;user-select:none;font:500 10px/1 -apple-system,system-ui,sans-serif}
 .lg-tabbar button{flex:1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;font:inherit;color:#1c1c1e;cursor:pointer}
 .lg-dark .lg-tabbar button{color:#fff}

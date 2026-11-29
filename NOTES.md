@@ -304,3 +304,13 @@ Hypothesis: large static overflow padding around controls wastes fragment work b
 Numbers: reducing component overflow from 20–30px to 4–8px left controls RMSE unchanged at 11.27, but two iOS Safari scroll runs regressed from the best 22.9ms avg / 34.0ms p95 configuration to about 24.9–25.3ms avg / 39–40ms p95. The smaller dirty rectangles likely fragment incremental erase/redraw work and do not pay off in the shared-overlay architecture.
 
 Conclusion: reverted. Do not tune component overflow downward without measuring the overlay-level scissor/coalescing behavior.
+
+## Dark control materials
+
+Hypothesis: several remaining control errors were standard iOS dark-mode system colours rather than glass optics. Pixel samples showed native dark blue `[0,145,255]` versus light blue `[0,136,255]`, native dark green `[48,209,88]` versus light green `[52,199,89]`, and a light translucent dark-mode segmented selection rather than opaque grey.
+
+Action: matched dark system blue/green, made the dark segmented selection translucent white with white labels, matched the tab-bar geometry more closely, and used light translucent material for dark Stepper/Toggle tracks.
+
+Numbers: controls dark full-scene RMSE improved from 12.20 to 9.83. Representative exact matches are toggle green `[48,209,88]` and progress/slider blue `[0,145,255]`; segmented pill sample is now within about 1–10 RGB units depending on backdrop. Tab-bar light RMSE improved slightly from 4.06 to 4.00 after correcting geometry to x21 width360.
+
+Conclusion: keep the control material corrections. Remaining control error is mostly optical glass texture, icons, progress-track vibrancy and merged-container geometry rather than basic metrics or colours.
