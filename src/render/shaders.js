@@ -153,11 +153,11 @@ float circleSdf(vec2 p, vec2 halfSize, float extent) {
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - extent;
 }
 float shapeSdf(vec2 p, vec2 halfSize, float extent, float n) {
-  if (n < -500.0 || abs(n - 2.0) < 0.01) return circleSdf(p, halfSize, extent);
+  if (n <= -2.0 || abs(n - 2.0) < 0.01) return circleSdf(p, halfSize, extent);
   return appleSupercircleSdf(p, halfSize, extent, vec2(n)).x;
 }
 vec2 shapeGrad(vec2 p, vec2 halfSize, float extent, float n) {
-  if (n < -500.0 || abs(n - 2.0) < 0.01) {
+  if (n <= -2.0 || abs(n - 2.0) < 0.01) {
     float e = 0.2;
     vec2 g = vec2(circleSdf(p + vec2(e, 0.0), halfSize, extent) - circleSdf(p - vec2(e, 0.0), halfSize, extent), circleSdf(p + vec2(0.0, e), halfSize, extent) - circleSdf(p - vec2(0.0, e), halfSize, extent));
     return length(g) > 1e-5 ? normalize(g) : vec2(0.0, 1.0);
