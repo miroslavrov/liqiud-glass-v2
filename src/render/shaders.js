@@ -293,6 +293,20 @@ vec4 sampleSpectral(vec2 s, vec2 disp, float amount) {
   }
   return vec4(acc * vec3(0.5, 1.0/3.0, 0.5), accA * (1.0/7.0));
 }
+// Apple rim profile — binary-exact polynomial from glassBackground IR
+float rimProfile(float x) {
+  float t = clamp(x * 0.25 + 0.5, 0.0, 1.0);
+  float h = t * 4.0 - 2.0;
+  float h2 = h * h;
+  float p = 0.00295448 * h2 - 0.0344543;
+  p = p * h2 + 0.168213;
+  p = p * h2 - 0.560546;
+  p = p * h + 0.5;
+  return p;
+}
+float rimBand(float x, float w) {
+  return clamp(rimProfile(x + w) - rimProfile(x), 0.0, 1.0);
+}
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 vec3 setLum(vec3 c, float l) {
   c += l - lum(c);
