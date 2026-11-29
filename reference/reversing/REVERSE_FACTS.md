@@ -328,3 +328,8 @@ The normal-distance encoding path is now also exact: for the ordinary element SD
 `zero=-30`, `one=128`, `padding>=128`, and `maximumDistance=inf` for the output texture.
 The generator writes `distance / (one-zero) - zero/(one-zero)`, while normals are written
 scaled/biased as `1/0` for floating-point output or `.5/.5` for normalized output.
+
+
+## RenderBox packing scale for blur distances
+
+After `CAFilterContext::layer_value` copies `displacement_mat` into the shader uniform block, `glass_background_filter` multiplies the packed Gaussian radii by exactly `0.375` (`3/8`). This affects the main blur-radius pair, shadow blur radius and blur-fill radius. It does **not** rescale refraction amounts/heights there; their effective scale comes from the `sdf-distance-scale`/`sdf-gradient-scale` rows in `displacement_mat`.
