@@ -34,6 +34,7 @@ struct Root: View {
       case "controls": controls
       case "tabbar": tabbar
       case "buttons": buttons
+      case "buttonprobe": buttonprobe
       case "probe": probe
       default: glass
       }
@@ -62,6 +63,14 @@ struct Root: View {
       Picker("", selection: $seg) { Text("One").tag(0); Text("Two").tag(1); Text("Three").tag(2) }.pickerStyle(.segmented).frame(width: 354)
       Stepper("", value: $step).labelsHidden()
       ProgressView(value: 0.6).frame(width: 354)
+    }.padding(.leading, 24).padding(.top, 100)
+  }
+
+  var buttonprobe: some View {
+    VStack(alignment: .leading, spacing: 40) {
+      Button("") {}.buttonStyle(.glass).controlSize(.large)
+      Button("") {}.buttonStyle(.glassProminent).controlSize(.large)
+      Button("") {}.buttonStyle(.glass).controlSize(.small)
     }.padding(.leading, 24).padding(.top, 100)
   }
 

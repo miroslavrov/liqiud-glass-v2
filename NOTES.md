@@ -322,3 +322,33 @@ Hypothesis: Figma-style shape textures or browser-native backdrop filters might 
 Numbers on the iOS 27 Simulator: a precomputed RGBA distance/normal texture preserved stationary pattern-light RMSE (11.17 versus 11.22 baseline) but regressed scrolling to about 27–28ms avg / 44–52ms p95 versus the analytic-SDF baseline 23.3ms avg / 35ms p95. A transient CSS `backdrop-filter` fallback was much worse (28.8ms avg / 112ms p95 / 230ms max) because many simultaneous filtered layers are expensive. Reducing the compositor overlay size as a probe also regressed (29.7ms avg), confirming that mobile cost is not a simple full-screen layer-size effect.
 
 Conclusion: keep the analytic shader. Hiding the overlay on empty frames is unsafe because idle animation frames also submit no jobs.
+
+## Small-button vibrancy and frequency response
+
+Hypothesis: native small glass buttons use the same vibrancy mechanism as small Regular probes, but the previous engine disabled detail recovery for `variant: 'small'` and incorrectly increased it below 60pt. Direct `xplus` buttonprobe captures show a bright curved refracted line that was absent in the browser.
+
+Action: enabled measured detail recovery for small materials, capped the detail gain at its measured 60pt value instead of amplifying it for smaller controls, and made small-material recovery contrast-dependent: weak low-contrast detail keeps the prior low-frequency response while stronger high-frequency residual receives more recovery. Added `demo/button-probe.html` plus reproducible x/y fine-line native captures; captured native small-material sinusoidal probes in both appearances.
+
+Numbers: light small-material amplitude transfer at circle60, native / previous / new, is period4 `0.105/0.055/0.070`, period8 `0.121/0.079/0.097`, period16 `0.130/0.104/0.131`, period32 `0.157/0.155/0.169`, and period64 `0.302/0.308/0.287`. Across circle40/60/84/120 and periods4–64 the mean squared transfer error improves from `0.00090` to `0.00078`. Four standard scene means remain `11.19/10.29/4.99/4.74`; buttons crop RMSE is `29.44` versus `29.20` before enabling small detail, but the missing native xplus refracted line is now visually present. The exact line/edge spatial profile is still limited by small-edge rim geometry, so the tiny RMSE cost is accepted for the correct physical feature.
+
+Dark small sinusoids still retain more high-frequency contrast natively than the current model (for example circle60 period8 native `0.16` versus browser `0.08–0.10`), so dark vibrancy needs a separate sign/frequency calibration rather than simply scaling the light-mode constants.
+
+Conclusion: keep the measured small-material detail model and probe infrastructure. Next fidelity work should build size-aware inside/outside rim tables for small capsules and calibrate dark positive/negative vibrancy separately.
+
+## Outer-rim radial phase test
+
+Hypothesis: the narrow small-button outside edge might be shifted because image pixels are sampled at centres while the probe extraction lattice uses integer device coordinates. On the flat buttonprobe scan, removing the `+0.5` device-pixel radial bias made the right-edge transition closer, and a `-0.5` bias matched the isolated x64 sample almost exactly (`52` versus native `51`).
+
+Numbers: this apparent local improvement did not generalise. With zero radial bias, xplus crop RMSE was `21.71` versus `21.21` with the current bias, while the four standard scene means regressed from `11.19/10.29/4.99/4.74` to `11.32/10.35/5.32/4.90`. A negative bias matched one flat scan pixel but worsened xplus to `23.02` and produced an overly thick dark contour.
+
+Conclusion: keep the existing `+0.5` radial bias. The small-button edge error is not a simple global radial phase shift; it is coupled to shape rasterisation/curvature and must be solved with size- or phase-aware edge reconstruction rather than a constant offset.
+
+## Dark small-material vibrancy
+
+Hypothesis: dark small glass retains both positive and negative fine detail, but negative detail is stronger. Native small-material sinusoids show circle60 dark transfer of about `0.16–0.17` at periods8–32, much higher than the previous light-derived positive-only model.
+
+Action: calibrated small dark detail as positive `0.25×vib` and negative `1.2×vib`, while leaving large/regular dark detail unchanged. A stricter contrast gate was tested and rejected because it suppressed the needed high-frequency recovery.
+
+Numbers: circle60 dark amplitude transfer, native / previous / new, is period8 `0.165/0.084/0.145`, period16 `0.171/0.106/0.182`, period32 `0.173/0.121/0.165`, and period64 `0.291/0.306/0.312`. Buttons dark crop/full RMSE improves from `22.42/13.88` to `21.87/13.53`; standard dark scene means remain `10.29` pattern and `4.74` blobs. The strict-gate experiment instead reduced period8/16/32 to `0.11/0.14/0.12` and was reverted.
+
+Conclusion: keep the small-specific signed dark vibrancy calibration. Remaining error is frequency-selective spatial shape, not a simple constant gain.
