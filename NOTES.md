@@ -413,3 +413,11 @@ Action: while a window scroll is in progress, keep the existing overlay bitmap a
 Numbers: on iPhone 18 Pro Max Simulator at DPR 3, the standard benchmark improved from about `avg 30.5ms / p95 59.0ms / max 71.0ms / js 0.49ms` to `avg 16.9ms / p95 19.0ms / max 51.0ms / js 0.02ms` with periodic re-anchoring. A static-overlay probe was `avg 16.8ms / p95 19.0ms`, showing that unchanged fullscreen compositing is cheap and texture regeneration is the bottleneck.
 
 Conclusion: keep scroll freezing. It reaches the 60fps average/p95 target on the simulator benchmark; remaining max-frame spikes are the intentional periodic exact re-renders. Mid-scroll material content is approximate between re-anchors, while geometry remains aligned with the document.
+
+## Rejected selected-tab RGB LUT
+
+Hypothesis: a full RGB response LUT captured from the native selected `TabView` pill over a 6×6×6 uniform colour grid would reproduce saturated colour responses more accurately than the analytic luminance tone curve.
+
+Action: captured 432 native uniform-grid screenshots plus 20 off-grid validation screenshots and built a uniform 17³ runtime LUT. Uniform grey endpoints matched exactly, and off-grid validation improved to mean RMSE `3.53`; however patterned tab-bar scenes regressed (bar RMSE light `31.7→33.7`, dark `28.0→29.6`). Visually the LUT made the selected pill too uniformly red/opaque because the measurement baked the net tab-bar-plus-pill response into a single shader that still samples the raw backdrop rather than the already filtered bar output.
+
+Conclusion: do not use the net RGB LUT in the renderer. The uniform-response data remains useful as a probe of Apple's nonlinear colour pipeline, but correct patterned rendering first needs either a model of the individual pill material or true nested/backdrop-through-glass composition.
