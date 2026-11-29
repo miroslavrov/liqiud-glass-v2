@@ -268,3 +268,13 @@ Action: added `GlassStepper` and `GlassProgress`, created exact-position compari
 Numbers: after calibration the web/native slider knob vertical run matches within 0.4 pt, segmented selected-pill height matches exactly at 28 pt, and ProgressView height matches exactly at 4 pt. A representative Stepper interior sample is web `[166,88,207]` versus native `[165,80,209]`; full-screen unmasked RMSE is controls 11.27, buttons 14.83, tab bar 4.06, with text/icons and merged-container geometry still contributing.
 
 Conclusion: standard iOS controls do not use the glass lens universally. Matching intrinsic metrics gives immediate pixel gains without rendering cost. Stepper should stay a lightweight translucent control by default; the remaining button/tab-bar differences are optical texture, SF Symbols, and `GlassEffectContainer` shape merging.
+
+## Backdrop-dependent positive rim light
+
+Hypothesis: edge-light amplitude is not constant because it is produced from the local backdrop and compressed in highlights. Gray-level probes at 0/64/128/192/255 confirmed a strong dependence: positive Regular-light rim ratios relative to gray128 are about 1.25/1.17/1.0/0.83/0.07, while Regular dark is much flatter at 1.38/1.17/1.0/0.87/0.80. Negative rim deltas do not vanish on white and must remain unscaled.
+
+Action: kept only positive rim deltas dependent on pre-LUT local luminance, using a conservative compressed curve rather than the exact uniform-gray interpolation. The exact interpolation was also tested.
+
+Numbers: conservative scaling changed four-scene mean RMSE from 11.22/10.32/5.05/4.79 to 11.18/10.27/5.04/4.81. The exact gray interpolation instead gave 11.30/10.39/5.04/4.80 and was rejected under the rollback rule. Uniform-probe residual remains several units because positive rim light interacts nonlinearly with the material tone curve rather than behaving as a simple independent additive delta.
+
+Conclusion: backdrop dependence is real and the conservative model is a small net improvement, but constant-radius additive rim extraction is still only a first-order approximation. A correct model likely needs separate additive light and saturation/tonemapping measurements rather than final-output deltas alone.

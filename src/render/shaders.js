@@ -272,6 +272,7 @@ void main() {
     c += (hi - c) * (dy >= 0.0 ? uDetail.x : uDetail.y);
   }
 
+  vec3 rimInput = c;
   if (uLens.w > 0.5) {
     float Y = dot(c, vec3(0.2126, 0.7152, 0.0722));
     float x = clamp(Y, 0.0, 1.0) * 4.0;
@@ -309,7 +310,15 @@ void main() {
   // Figma "Light": angle + intensity drive the specular rim and glare
   float rimMask = 1.0 - smoothstep(0.0, uRim + px, e);
   if (uRimParams.w > 0.5) {
-    if (e < 3.0 * uRimParams.z) c += vec3(measuredRim(n, e));
+    if (e < 3.0 * uRimParams.z) {
+      float rv = measuredRim(n, e);
+      if (rv > 0.0) {
+        float ry = clamp(dot(rimInput, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+        float rs = uRimParams.x < 0.5 ? 1.0 - pow(ry, 4.0) : uRimParams.x < 1.5 ? 1.28 - 0.56 * ry - 0.72 * pow(ry, 4.0) : 1.38 - 0.76 * ry + 0.17 * ry * ry;
+        rv *= clamp(rs, 0.0, 1.5);
+      }
+      c += vec3(rv);
+    }
   } else {
     float f = dot(n, uLight);
     float rim = rimMask * (0.22 + 0.78 * pow(abs(f), 1.6)) * (f > 0.0 ? 1.0 : 0.65);
