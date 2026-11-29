@@ -15,11 +15,15 @@ const CSS = `
 .lg-dark .lg-ccslider .lg-ccfill{background:rgba(255,255,255,.85)}
 .lg-ccslider .lg-ccicon{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:2;font-size:19px;pointer-events:none;color:#1c1c1e;mix-blend-mode:plus-lighter}
 .lg-cctile{position:relative;isolation:isolate;width:76px;height:76px;border-radius:26px;overflow:visible;touch-action:manipulation;user-select:none;cursor:pointer}
-.lg-cctile .lg-ccstate{position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.92);opacity:0;transition:opacity .18s ease;pointer-events:none;z-index:1}
+.lg-cctile .lg-ccstate{position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.92);opacity:0;transition:opacity .18s ease,background .18s ease;pointer-events:none;z-index:1}
+.lg-cctile:not(.lg-on) .lg-ccstate{opacity:1;background:rgba(120,120,128,.22)}
+.lg-dark .lg-cctile:not(.lg-on) .lg-ccstate{background:rgba(120,120,128,.32)}
 .lg-cctile.lg-on .lg-ccstate{opacity:1}
 .lg-cctile .lg-ccglyph2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;color:#fff;pointer-events:none;transition:color .18s ease}
 .lg-dark .lg-cctile .lg-ccglyph2{color:#fff}
 .lg-cctile.lg-on .lg-ccglyph2{color:#1c1c1e}
+.lg-cctile:not(.lg-on) .lg-ccglyph2{color:rgba(60,60,67,.85)}
+.lg-dark .lg-cctile:not(.lg-on) .lg-ccglyph2{color:#fff}
 
 .lg-ccglyph{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);z-index:0;opacity:.45;font-size:19px;pointer-events:none;color:#1c1c1e}
 .lg-dark .lg-ccglyph{color:#fff}
