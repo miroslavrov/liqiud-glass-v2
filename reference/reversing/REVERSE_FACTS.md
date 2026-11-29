@@ -333,3 +333,13 @@ scaled/biased as `1/0` for floating-point output or `.5/.5` for normalized outpu
 ## RenderBox packing scale for blur distances
 
 After `CAFilterContext::layer_value` copies `displacement_mat` into the shader uniform block, `glass_background_filter` multiplies the packed Gaussian radii by exactly `0.375` (`3/8`). This affects the main blur-radius pair, shadow blur radius and blur-fill radius. It does **not** rescale refraction amounts/heights there; their effective scale comes from the `sdf-distance-scale`/`sdf-gradient-scale` rows in `displacement_mat`.
+
+
+## Effective inner-refraction scale
+
+The browser comparison against native iOS 27 references shows that applying raw
+`inputInnerRefractionAmount=-60` with an effective distance scale of `.75` (that is,
+a 45pt maximum inward edge displacement) reproduces the large mirrored text deformation
+of native clear glass. This is consistent with `displacement_mat` scaling normals rather
+than the scalar SDF distance domain: `inputInnerRefractionHeight=20` remains in layer
+points. Direct extraction of the runtime `sdf-distance-scale` is still outstanding.
