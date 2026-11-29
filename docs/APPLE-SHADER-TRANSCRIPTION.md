@@ -1,0 +1,153 @@
+# glass_background transcription — facts from the IR (work in progress)
+
+Source: blob_064_off447228.air (QuartzCore iOS 27 metallib), disassembled to qcll IR.
+Apple's own field names from the bitcode metadata — 320-byte uniform struct.
+
+## Exact algorithms decoded
+
+### Rim profile polynomial (used for edge bands/highlights, binary-exact)
+```
+t  = saturate(x*0.25 + 0.5);  h = t*4 - 2;        // x pre-scaled by inv radius/width
+h2 = h*h
+p  = fma(0.00295448, h2, -0.0344543)
+p  = fma(p, h2, 0.168213)
+p  = fma(p, h2, -0.560546)
+p  = fma(p, h, 0.5)
+band(x, w) = sat(p(x+w) - p(x))                   // window = difference of two evaluations
+```
+
+### Blur weight ramp (binary-exact, no outer clamp)
+```
+f_i = sat((dEff - dist_i) / (dist_{i+1} - dist_i))   i=0..2
+w   = alpha0 - alpha1*f0 - alpha2*f1 - alpha3*f2
+radius = w * blur_radius
+lod = max(0, log2(radius < 2 ? 1 + radius/2 : radius))
+```
+backdrop sampled at displaced uv with this lod — mip pyramid supplies the blur.
+
+### Circular lens profile
+```
+x = sat(invHeight * (-d));  prof = sat(sqrt(x*(2-x)))
+sampleUV = uv + residual * lensDir;  residual = amount * (1 - prof)
+dEff = d + u1*(1 - prof)   // effective distance for blur ramp
+```
+
+### Face material composite (binary-exact structure)
+```
+u   = backdropSample.rgb / max(backdropSample.a, 1e-6)   // UNPREMULTIPLY first
+rgb = vec3(dot(u,faceCM0.rgb), dot(u,faceCM1.rgb), dot(u,faceCM2.rgb)) * f
+    + vec3(faceCM0.a, faceCM1.a, faceCM2.a)
+a   = mix(faceAlphaBase, 1.0, f)
+out = vec4(rgb, a) * coverage
+```
+
+### aberrate_texture (fully decoded)
+7 taps along lens dir: positive side {1/3,2/3,1} weights R+=w G+=(1-w);
+negative side {0,1/3,2/3,1} G+=(1-w) B+=w. Normalize rgb*<0.5,1/3,0.5>, alpha/7.
+Each tap is a 2x2 box at +/- lod*0.25 texel when lod>0.
+
+### aberration dir construction
+dir rotated/perp-combined with displacement_mat rows:
+u0 = dispMatRow0·dir, u1 = dir.x*row0.y - dir.y*row0.x (perpendicular) — exact
+formulas at IR lines 379-403; ext.inv_aberration_height * (-d - aberration_offset)
+drives a circular profile scaling the aberration amount near the rim.
+
+## Uniform layout (320 bytes) — full list in oracle/ORACLE-STATE.md
+## Open: exact host-side derivation of displacement_mat, sdf texture encoding scale,
+## mip pyramid generation (downsample kernel), dark-scheme color matrices.
+// glass_background — faithful transcription of Apple's fragment shader from
+// QuartzCore iOS 27 (blob_064_off447228.air, glass_background_all_lpf).
+// Uniform contract: 320-byte GlassBackgroundUniforms + 28-byte Ext, decoded
+// from AIR metadata. Field names/offsets are Apple's own.
+
+// ---------- constants decoded from the IR ----------
+
+// Apple's rim profile: a smoothstep-like CDF evaluated as windowed difference.
+// Used for edge highlight bands and inner rim. Input normalization:
+//   t = saturate(x*0.25 + 0.5)  ->  h = t*4-2  in [-2,2]
+//   p(h) polynomial in h2 with final linear term.
+float rimProfile(float x) {
+  float t = clamp(x * 0.25 + 0.5, 0.0, 1.0);
+  float h = t * 4.0 - 2.0;
+  float h2 = h * h;
+  float p = 0.00295448 * h2 - 0.0344543;
+  p = p * h2 + 0.168213;
+  p = p * h2 - 0.560546;
+  p = p * h + 0.5;
+  return p;
+}
+// windowed band: intensity of the band between x and x+w
+float rimBand(float x, float w) {
+  return clamp(rimProfile(x + w) - rimProfile(x), 0.0, 1.0);
+}
+
+// ---------- blur weight ramp (binary-exact) ----------
+// w = a0 - a1*t0 - a2*t1 - a3*t2,  ti = sat((dEff - di)/(di+1 - di)), no outer clamp
+float blurWeight(float dEff, vec4 A, vec4 D) {
+  vec3 lo = D.xyz, hi = D.yzw;
+  vec3 f;
+  for (int i = 0; i < 3; i++) {
+    float r = hi[i] - lo[i];
+    f[i] = abs(r) < 1e-6 ? (dEff < lo[i] ? 0.0 : 1.0) : clamp((dEff - lo[i]) / r, 0.0, 1.0);
+  }
+  return A.x - A.y * f.x - A.z * f.y - A.w * f.z;
+}
+
+// circular lens profile (exact): x = sat(invHeight * (-d)); prof = sqrt(x*(2-x))
+float circleProfile(float invHeight, float d) {
+  float x = clamp(invHeight * (-d), 0.0, 1.0);
+  return clamp(sqrt(x * (2.0 - x)), 0.0, 1.0);
+}
+
+// ---------- mip lod ----------
+// lod = max(0, log2(radius < 2 ? 1 + radius/2 : radius))
+float mipLod(float radius) {
+  return max(0.0, log2(radius < 2.0 ? 1.0 + radius * 0.5 : radius));
+}
+
+// ---------- aberrate_texture: 7-tap chromatic dispersive blur ----------
+// loop1 positive dir: 3 taps at pos + w*dir for w in {1/3, 2/3, 1}: R += w, G += (1-w)
+// loop2 negative dir: 4 taps at pos - w*dir for w in {0, 1/3, 2/3, 1}: G += (1-w), B += w
+// normalize rgb *= <0.5, 1/3, 0.5>, alpha *= 1/7
+// each tap optionally a 2x2 box at +/- (lod * 0.25 texel)
+vec4 aberrate(sampler2D tex, vec2 pos, vec2 dir, float lod, vec2 texel) {
+  vec3 acc = vec3(0.0);
+  float accA = 0.0;
+  vec2 o = texel * lod * 0.25;
+  const float W1[3] = float[3](1.0/3.0, 2.0/3.0, 1.0);
+  for (int i = 0; i < 3; i++) {
+    float w = W1[i];
+    vec2 p = pos + dir * w;
+    vec4 c = textureLod(tex, p, 0.0);  // box approximated at lod bias externally
+    acc.r += c.r * w;
+    acc.g += c.g * (1.0 - w);
+    accA += c.a;
+  }
+  const float W2[4] = float[4](0.0, 1.0/3.0, 2.0/3.0, 1.0);
+  for (int i = 0; i < 4; i++) {
+    float w = W2[i];
+    vec2 p = pos - dir * w;
+    vec4 c = textureLod(tex, p, 0.0);
+    acc.g += c.g * (1.0 - w);
+    acc.b += c.b * w;
+    accA += c.a;
+  }
+  return vec4(acc * vec3(0.5, 1.0/3.0, 0.5), accA * (1.0/7.0));
+}
+
+// ---------- main flow (per IR structure) ----------
+// inputs: uv backdrop coords, sdf sample fields:
+//   dist = sdf.x (pt, positive outside), fw = fwidth(dist), nrm = sdf.yz, cov, mask
+// uniforms (decoded names):
+//   displacement_mat (mat2 as vec4), inner/outer refraction amount+invHeight,
+//   blur alphas/dists, aberration amount+dir, ext.inv_aberration_height etc.
+//
+// 1. displacement vector: disp = nrm * displacement_mat (2x2 matrix, row dots)
+// 2. inner refraction: t = sat((-(d+innerOff))*inner_inv_height) — circle profile
+//    sample uv += residual * lensDir, residual = amount*(1-prof)
+// 3. blur: w = blurWeight(dEff) with dEff = d + u1*(1-circleProf); radius = w*blur_radius
+//    sample backdrop at lod = mipLod(radius) at displaced uv
+// 4. aberrate with lod when aberration_amount > 0
+// 5. color matrix face: rgb' = face_cm rows; composite fill at face_opacity
+// 6. rim bands: key/fill highlight windows via rimBand on angular projection
+// 7. edge bleed: bleed color matrix + band outside; ring shadow; drop shadow
