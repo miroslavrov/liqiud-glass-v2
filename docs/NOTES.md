@@ -16,3 +16,5 @@
   face/bleed/shadow, each mip-samples backdrop at own lens-displaced position).
   Key remaining gap for full layered implementation: actual matrix VALUES — need
   backboardd capture or host-side default extraction.
+- blur_dist0 sweep with new blur values: -40 worse (17.0), -120 best (light 16.30, dark 16.49),
+  -160 same, -200 slightly worse. Committed -120.
