@@ -54,6 +54,7 @@ Open `demo/index.html` (any static server, e.g. `python3 -m http.server`) for th
 | `saturation`, `brightness`, `contrast`, `ior`, `fillStrength` | preset | fine tuning |
 | `colorLut` | `true` | measured iOS RGB material response; `false` uses the legacy luma tone curve |
 | `motionColorLut` | `false` | keep the exact RGB LUT active during motion; by default motion uses the cheaper close approximation and stationary frames are exact |
+| `motionDpr` | `0.75` | transient render resolution while scrolling/dragging; stationary frames restore full `maxDpr` quality |
 | `fills`, `inner`, `shadow`, `rim`, `stroke` | preset | Figma layer stack overrides |
 | `opacity`, `backdrop`, `overflow`, `maxDpr` | – | rendering |
 
