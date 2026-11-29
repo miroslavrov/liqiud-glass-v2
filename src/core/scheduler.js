@@ -10,7 +10,8 @@ function frame(now) {
   for (const t of [...tasks]) {
     if (t(dt, now) === false) tasks.delete(t);
   }
-  if (tasks.size) raf = requestAnimationFrame(frame);
+  // A task may already have re-armed the loop via schedule(); never request twice.
+  if (tasks.size) { if (!raf) raf = requestAnimationFrame(frame); }
   else last = 0;
 }
 
