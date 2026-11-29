@@ -44,8 +44,21 @@ export class GlassMenu {
     this.o = { items: [], placement: 'bottom', onSelect: null, ...o };
     this.anchor = anchor;
     this.open = false;
-    this._click = () => this.toggle();
+    this.trigger = o.trigger || 'click';
+    this._click = () => { if (this.trigger === 'click') this.toggle(); };
     anchor.addEventListener('click', this._click);
+    if (this.trigger === 'longpress') {
+      let lp = null;
+      anchor.addEventListener('pointerdown', (e) => {
+        if (e.button === 2) return;
+        lp = setTimeout(() => { lp = null; this.show(); }, 350);
+      });
+      const cancel = () => { if (lp) { clearTimeout(lp); lp = null; } };
+      anchor.addEventListener('pointerup', cancel);
+      anchor.addEventListener('pointermove', cancel);
+      anchor.addEventListener('pointercancel', cancel);
+      anchor.addEventListener('contextmenu', (e) => { e.preventDefault(); cancel(); this.show(); });
+    }
     this._outside = (e) => {
       if (this.open && this.menu && !this.menu.contains(e.target) && e.target !== anchor) this.hide();
     };
