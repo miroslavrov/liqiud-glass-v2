@@ -296,3 +296,11 @@ Action: replaced the four central-difference SDF evaluations with an analytic su
 Numbers: stationary pattern-light RMSE stays 11.19. iOS Safari scrolling improves from 26.9ms avg / 45.0ms p95 to 22.9ms avg / 34.0ms p95 / 56ms max, with JS falling to about 0.36ms/frame. The interior branch regressed to 26.2/41.0ms because of shader divergence and was reverted.
 
 Conclusion: keep the analytic gradient. Remaining mobile cost is real GPU fragment/compositing work; the next large win needs precomputed shape height/distance textures like Figma rather than further ad-hoc branching.
+
+## Component overflow reduction test
+
+Hypothesis: large static overflow padding around controls wastes fragment work because outer rim needs only a few px.
+
+Numbers: reducing component overflow from 20–30px to 4–8px left controls RMSE unchanged at 11.27, but two iOS Safari scroll runs regressed from the best 22.9ms avg / 34.0ms p95 configuration to about 24.9–25.3ms avg / 39–40ms p95. The smaller dirty rectangles likely fragment incremental erase/redraw work and do not pay off in the shared-overlay architecture.
+
+Conclusion: reverted. Do not tune component overflow downward without measuring the overlay-level scissor/coalescing behavior.
