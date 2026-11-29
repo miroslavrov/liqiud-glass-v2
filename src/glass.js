@@ -336,7 +336,7 @@ export class Glass {
       // into the material. Large Regular surfaces are much calmer than small
       // controls, so the bright-detail recovery fades out with size.
       const vib = 0.45 * Math.max(0, Math.min(1, 1 - (size - 60) / 90));
-      const detail = ms.detail || ((p.variant === 'regular' || p.variant === 'small') ? (p.scheme === 'dark' ? [0, vib * 0.9] : [vib, 0]) : [0, 0]);
+      const detail = ms.detail || ((p.variant === 'regular' || p.variant === 'small') ? (p.scheme === 'dark' ? (p.variant === 'small' ? [vib * 0.25, vib * 1.2] : [0, vib * 0.9]) : [vib, 0]) : [0, 0]);
       U.uDetail = [detail[0], detail[1], detail[0] || detail[1] ? 1 : 0, p.variant === 'small' && !ms.detail ? 1 : 0];
       const rimTable = p.variant === 'clear' ? 0 : p.scheme === 'dark' ? 2 : 1;
       const rimScale = this.options.light?.intensity != null ? p.light.intensity / Math.max(p.lightBase, 1e-3) : 1;

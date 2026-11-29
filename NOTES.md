@@ -342,3 +342,13 @@ Hypothesis: the narrow small-button outside edge might be shifted because image 
 Numbers: this apparent local improvement did not generalise. With zero radial bias, xplus crop RMSE was `21.71` versus `21.21` with the current bias, while the four standard scene means regressed from `11.19/10.29/4.99/4.74` to `11.32/10.35/5.32/4.90`. A negative bias matched one flat scan pixel but worsened xplus to `23.02` and produced an overly thick dark contour.
 
 Conclusion: keep the existing `+0.5` radial bias. The small-button edge error is not a simple global radial phase shift; it is coupled to shape rasterisation/curvature and must be solved with size- or phase-aware edge reconstruction rather than a constant offset.
+
+## Dark small-material vibrancy
+
+Hypothesis: dark small glass retains both positive and negative fine detail, but negative detail is stronger. Native small-material sinusoids show circle60 dark transfer of about `0.16–0.17` at periods8–32, much higher than the previous light-derived positive-only model.
+
+Action: calibrated small dark detail as positive `0.25×vib` and negative `1.2×vib`, while leaving large/regular dark detail unchanged. A stricter contrast gate was tested and rejected because it suppressed the needed high-frequency recovery.
+
+Numbers: circle60 dark amplitude transfer, native / previous / new, is period8 `0.165/0.084/0.145`, period16 `0.171/0.106/0.182`, period32 `0.173/0.121/0.165`, and period64 `0.291/0.306/0.312`. Buttons dark crop/full RMSE improves from `22.42/13.88` to `21.87/13.53`; standard dark scene means remain `10.29` pattern and `4.74` blobs. The strict-gate experiment instead reduced period8/16/32 to `0.11/0.14/0.12` and was reverted.
+
+Conclusion: keep the small-specific signed dark vibrancy calibration. Remaining error is frequency-selective spatial shape, not a simple constant gain.
