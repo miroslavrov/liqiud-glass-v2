@@ -410,9 +410,9 @@ Hypothesis: iOS Safari scroll cost is dominated by re-rendering/uploading the fu
 
 Action: while a window scroll is in progress, keep the existing overlay bitmap and move it with the document using a compositor transform. The renderer re-anchors and redraws after roughly 400px of travel and once scrolling settles. Fixed/sticky/independently scrolling glass falls back to the previous immediate invalidation path.
 
-Numbers: on iPhone 18 Pro Max Simulator at DPR 3, the standard benchmark improved from about `avg 30.5ms / p95 59.0ms / max 71.0ms / js 0.49ms` to `avg 16.9ms / p95 19.0ms / max 51.0ms / js 0.02ms` with periodic re-anchoring. A static-overlay probe was `avg 16.8ms / p95 19.0ms`, showing that unchanged fullscreen compositing is cheap and texture regeneration is the bottleneck.
+Numbers: on iPhone 18 Pro Max Simulator at DPR 3, the standard benchmark improved from about `avg 30.5ms / p95 59.0ms / max 71.0ms / js 0.49ms` to about `avg 17.5ms / p95 20.0ms / js 0.02ms` with periodic re-anchoring. A static-overlay probe was `avg 16.8ms / p95 19.0ms`, showing that unchanged fullscreen compositing is cheap and texture regeneration is the bottleneck.
 
-Conclusion: keep scroll freezing. It reaches the 60fps average/p95 target on the simulator benchmark; remaining max-frame spikes are the intentional periodic exact re-renders. Mid-scroll material content is approximate between re-anchors, while geometry remains aligned with the document.
+Conclusion: keep scroll freezing. It reaches the 60fps average and approximately the p95 target on the simulator benchmark; remaining max-frame spikes are the intentional periodic exact re-renders. Mid-scroll material content is approximate between re-anchors, while geometry remains aligned with the document.
 
 ## Rejected selected-tab RGB LUT
 
