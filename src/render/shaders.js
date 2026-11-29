@@ -439,7 +439,7 @@ void main() {
     if (bw >= 0.999) col = bc;
     else {
       vec2 suv2 = (screen + disp - uRegionSharp.xy) / uRegionSharp.zw;
-      vec4 sh2 = texture(uSharp, vec2(suv2.x, 1.0 - suv2.y));
+      vec4 sh2 = textureLod(uSharp, vec2(suv2.x, 1.0 - suv2.y), 0.7);
       col = mix(sh2, bc, bw);
     }
   }
