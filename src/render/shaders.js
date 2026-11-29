@@ -116,28 +116,36 @@ float lenN(vec2 v, float n) {
 // Exact reconstruction of QuartzCore's supercircle_sdf helper. The scalar
 // corner radius is expanded by Apple's measured continuous-corner constant
 // 1.5286649465560913 rather than treated as a circular arc radius.
-vec3 appleSupercircleSdf(vec2 p, vec2 halfSize, float radius) {
+vec3 appleSupercircleSdf(vec2 p, vec2 halfSize, float radius, vec2 style) {
   float ar = abs(radius);
-  float corner = ar * 1.5286649465560913;
-  if (corner <= 1e-6) {
+  float base = ar * 1.5286649465560913;
+  if (base <= 1e-6) {
     vec2 qb = abs(p) - halfSize;
     float db = length(max(qb, 0.0)) + min(max(qb.x, qb.y), 0.0);
     vec2 gb = abs(p).x - halfSize.x > abs(p).y - halfSize.y ? vec2(sign(p.x), 0.0) : vec2(0.0, sign(p.y));
     return vec3(db, gb);
   }
   vec2 pa = abs(p);
-  vec2 qc = pa - halfSize + vec2(corner);
-  vec2 q = max(vec2(0.0), qc / vec2(corner));
-  float lenq = length(q);
+  float corner = base;
+  vec2 inset = pa - halfSize + vec2(corner);
+  vec2 qb = pa - halfSize + vec2(base);
+  vec2 q = max(vec2(0.0), qb / vec2(base));
+  float lenq = length(abs(q));
   float mx = max(q.x, q.y);
   float mn = min(q.x, q.y);
   float ratio = mx == 0.0 ? 0.0 : clamp(mn / mx, 0.0, 1.0);
   float poly = ((((3.15601 - ratio * 0.926054) * ratio - 3.64122) * ratio + 1.26803) * ratio + 0.268531);
   float z = lenq + 1.0 - 1.0 / max(1.0 - ratio * ratio * clamp(lenq, 0.0, 1.0) * poly, 1e-5);
-  float curved = z - 1.0;
-  vec2 outv = max(qc, vec2(0.0));
-  vec2 grad = dot(outv, outv) > 1e-12 ? normalize(outv) : (qc.x > qc.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
-  float d = min(max(qc.x, qc.y), 0.0) + corner * curved;
+  vec2 qa = max(vec2(0.0), q * 1.5286649465560913 - vec2(0.528665));
+  float alt = length(qa) * 0.6541655659675598 + 0.3458344340324402;
+  float orient = q.y > q.x ? 1.0 : -1.0;
+  float side = clamp(0.5 - orient + orient * ratio, 0.0, 1.0);
+  float zx = mix(z, alt, style.x);
+  float zy = mix(z, alt, style.y);
+  float curved = mix(zx, zy, side) - 1.0;
+  vec2 outv = max(inset, vec2(0.0));
+  vec2 grad = outv.x + outv.y > 0.0 ? normalize(outv) : (inset.x > inset.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+  float d = min(max(inset.x, inset.y), 0.0) + base * curved;
   return vec3(d, grad * sign(p));
 }
 float circleSdf(vec2 p, vec2 halfSize, float extent) {
@@ -145,16 +153,16 @@ float circleSdf(vec2 p, vec2 halfSize, float extent) {
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - extent;
 }
 float shapeSdf(vec2 p, vec2 halfSize, float extent, float n) {
-  if (n > 1.5) return circleSdf(p, halfSize, extent);
-  return appleSupercircleSdf(p, halfSize, extent).x;
+  if (n < -0.5) return circleSdf(p, halfSize, extent);
+  return appleSupercircleSdf(p, halfSize, extent, vec2(max(n, 0.0))).x;
 }
 vec2 shapeGrad(vec2 p, vec2 halfSize, float extent, float n) {
-  if (n > 1.5) {
+  if (n < -0.5) {
     float e = 0.2;
     vec2 g = vec2(circleSdf(p + vec2(e, 0.0), halfSize, extent) - circleSdf(p - vec2(e, 0.0), halfSize, extent), circleSdf(p + vec2(0.0, e), halfSize, extent) - circleSdf(p - vec2(0.0, e), halfSize, extent));
     return length(g) > 1e-5 ? normalize(g) : vec2(0.0, 1.0);
   }
-  return appleSupercircleSdf(p, halfSize, extent).yz;
+  return appleSupercircleSdf(p, halfSize, extent, vec2(max(n, 0.0))).yz;
 }
 float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / max(k, 1e-3), 0.0, 1.0);
@@ -331,7 +339,14 @@ void main() {
   vec3 N = normalize(vec3(n * slope, 1.0));
   vec3 R = refract(vec3(0.0, 0.0, -1.0), N, 1.0 / uIor);
   vec2 disp = R.xy / max(-R.z, 0.08) * uThickness * uRefract;
-  if (uLens.w > 0.5) { float q = max(1.0 - e / max(uLens.y, 1e-3), 0.0); float fall = q * q * q; if (abs(uLens.z - 3.0) > 0.001) fall = pow(q, uLens.z); disp = -n * uLens.x * fall; }
+  if (uLens.w > 0.5) {
+    // QuartzCore glassBackground: x=saturate((-d)*invHeight),
+    // amplitude=-amount*(1-sqrt(x*(2-x))). Positive uLens.x stores
+    // -inner_refraction_amount in screen px and uLens.y the height.
+    float xr = clamp(e / max(uLens.y, 1e-3), 0.0, 1.0);
+    float prof = sqrt(max(xr * (2.0 - xr), 0.0));
+    disp = -n * uLens.x * (1.0 - prof);
+  }
   if (uMagnify > 1.001) disp -= p * ((uMagnify - 1.0) / uMagnify);
 
   vec4 col;

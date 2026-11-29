@@ -55,12 +55,10 @@ export function squirclePath(w, h, radius, smoothing = 0.6, x = 0, y = 0) {
 export function sdfCorner(radius, smoothing, w, h) {
   const budget = Math.min(w, h) / 2;
   const r = Math.max(0, Math.min(radius, budget));
-  const effectiveSmoothing = r > 0 ? Math.max(0, Math.min(smoothing, budget / r - 1)) : 0;
   const isCapsule = r >= budget - 0.01;
   // QuartzCore's continuous-corner SDF receives the public corner radius
   // directly and internally expands it by its own supercircle constant.
-  const tuned = r * Math.max(0.2, 1 + 0.8 * (effectiveSmoothing - 0.6));
-  return isCapsule ? { extent: budget, n: 2 } : { extent: Math.min(budget, tuned), n: 0 };
+  return isCapsule ? { extent: budget, n: -1 } : { extent: r, n: (smoothing - 0.6) / 0.6 };
 }
 
 export function resolveRadius(radius, w, h) {
