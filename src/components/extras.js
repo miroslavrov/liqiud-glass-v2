@@ -276,7 +276,7 @@ export class GlassSheet {
     node.classList.add('lg-sheet');
     this.grab = el('div', 'lg-grab', node);
     node.prepend(this.grab);
-    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, composite: 'element', fills: [['normal', '#f4f5f4', 0.62]], fillStrength: 1, ...o.glass });
+    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, composite: 'element', fills: [['normal', '#f4f5f4', 0.85]], fillStrength: 1, ...o.glass });
     this.detentIndex = this.o.detent;
     let startY = 0, startH = 0, vy = 0, lastT = 0, lastY = 0, id = null;
     node.addEventListener('pointerdown', (e) => {
