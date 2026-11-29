@@ -13,6 +13,37 @@ Calibrated against two sources:
 - **Figma**: the numbers of the iOS 27 UI kit's Glass effect and the layers around it
   (`reference/figma-recipe.txt`, numeric values only — no Apple assets are included).
 
+## Install
+
+```bash
+npm i @miroslavrov/liquid-glass
+```
+
+React / Next.js (the bindings are client components, no build step needed):
+
+```tsx
+'use client'; // only needed in a Next.js server-component tree
+import { GlassBackdrop, GlassButton, GlassSlider, GlassSurface } from '@miroslavrov/liquid-glass/react';
+
+export default function Page() {
+  return (
+    <>
+      <GlassBackdrop content="#content" style={{ background: 'url(photo.jpg) center/cover' }} />
+      <main id="content">
+        <GlassSurface options={{ variant: 'regular', radius: 34 }} style={{ width: 260, height: 160 }} />
+        <GlassButton tint="#0088ff">Save</GlassButton>
+        <GlassSlider value={0.4} onChange={console.log} />
+      </main>
+    </>
+  );
+}
+```
+
+Vanilla JS works with plain script tags — see below. The research record —
+how the implementation was decoded from Apple's iOS 27 binaries byte by byte —
+is in [docs/RESEARCH.md](docs/RESEARCH.md); side-by-side device comparisons are in
+`reference/shots/` and reproduced live by `demo/compare.html`.
+
 ## Quick start
 
 ```html
