@@ -139,3 +139,178 @@ Static pattern-light comparison stayed at mean RMSE 11.77 (baseline 11.71),
 within shot noise. High-DPR emulated scrolling remains limited by the VM's
 compositor even when the WebGL backing store is reduced; zero-glass scrolling
 already measures about 16.3 ms average there.
+
+
+## Browser-specific overlay preservation — 2026-11-28
+
+Hypothesis: `preserveDrawingBuffer` is cheap in Chrome/Safari but forces an
+expensive buffer copy in Firefox.
+
+Measurements after the incremental-overlay change:
+
+| browser | scroll result | visual |
+|---|---|---|
+| Chrome CDP DPR1 | 16.93 ms avg / 19.4 ms p95 | correct |
+| Safari WebDriver | 16.91 ms avg / 19.0 ms p95 | correct |
+| Firefox WebDriver, preserved buffer | 46.71 ms avg / 133.3 ms p95 | correct but slow |
+| Firefox WebDriver, full redraw path | 17.11–17.8 ms avg / 25.6–33.6 ms p95 | correct |
+
+Change: use incremental preserved-buffer compositing outside Firefox; Firefox
+keeps the prior full redraw path. This is a browser implementation workaround,
+not a material change.
+
+## 2026-11-29 — measured RGB material response
+
+Hypothesis: the remaining Regular-material hue error is input-color- and size-dependent, so no analytic luma+saturation curve can reproduce it. Direct numerical inversion is more reliable.
+
+What changed: captured a 5×5×5 solid-color grid in light and dark appearance on two iOS 27 simulators; sampled sizes 60/120/180pt; embedded the result as a trilinearly interpolated WebGL3D LUT, with per-element CPU interpolation between size planes. Added `colorLut: false` as an escape hatch to the legacy tone curve.
+
+Numbers: pure green input `[0,255,0]` now matches the simulator exactly at all three calibration sizes: light size60/120/180 browser `[51,255,51]`, `[47,255,47]`, `[45,255,45]` vs reference identical. Rect-Regular interior RMSE is now pattern light 9.48, pattern dark 2.31, blobs light 2.57, blobs dark 1.32 (center crop); whole-element RMSE is higher mainly because edge/rim and high-frequency spatial response still differ.
+
+Performance note: drag remains at 16.7ms average / 19.5ms p95 in clean Chrome because motion frames use the analytic approximation (`motionColorLut` defaults false) and the exact LUT is restored when movement stops. Software-rasterised scroll remains variable in this VM and needs separate blur-layer work.
+
+Implementation note: WebGL rejects CPU `texImage3D` uploads if `UNPACK_PREMULTIPLY_ALPHA_WEBGL` is enabled; the renderer disables that flag only for LUT creation. Without this fix the LUT texture was incomplete/black.
+
+Conclusion: adopt the measured LUT. Next errors are spatial (blur/vibrancy interaction) and edge light/geometry, not flat material color.
+
+## 2026-11-29 — Regular-material shadow calibration
+
+Hypothesis: the inherited Figma-like Regular shadows are too strong for iOS 27 and dominate error outside circular probes.
+
+Measurement: on flat `k128`, large-rect below-edge light reference/profile was `[118,120,123,125]` at 2/8/16/24pt while the browser was `[109,112,116,120]`; scaling light shadow alpha 0.25→0.10 gave `[120,121,123,125]`. Dark alpha 0.45→0.13 changed `[94,100,107,114]` to `[118,120,122,124]` vs reference `[113,117,121,124]` (near-field remainder is outer edge light, not cast shadow).
+
+Result after adoption: mean RMSE pattern light 11.88, pattern dark 10.97, blobs light 6.14, blobs dark 5.57 (previously 12.12/12.20/6.39/6.60). Adopted.
+
+## 2026-11-29 — denser RGB LUT and sinusoidal blur probes
+
+Hypothesis: interpolation error in the first 5-point RGB grid caused residual hue error, especially near saturated blue; separable blur error could be isolated with small-signal sinusoidal probes.
+
+What changed: measured a second non-uniform grid with added level 32 (0/32/64/128/192/255), then resampled the piecewise-trilinear response onto a uniform 17-point runtime texture. The uniform texture is required because hardware sampler3D interpolation assumes evenly spaced grid coordinates. Added sinusoidal probe capture/analysis tooling.
+
+Numbers: non-grid flat validation is light mean 2.19/max 7.86 and dark mean 1.49/max 8.10 RMSE; remaining max error is concentrated in saturated blue/violet. Reference vs browser sine amplitude transfer is already close (for example dark period32 size60 ref 0.17/browser 0.16, size180 ref 0.05/browser 0.01), so large-pattern interior error is dominated by nonlinear spatial color mixing and edge treatment rather than the nominal blur radius.
+
+Conclusion: keep the denser LUT. Do not increase grid density again until edge/outer-rim error is fixed; saturated-blue interpolation is no longer the dominant whole-element error.
+
+## 2026-11-29 — signed outside-edge light
+
+Hypothesis: the residual circle/capsule error is concentrated in the narrow optical rim outside the nominal contour; the CSS drop shadow cannot represent its angular signed light/dark lobes.
+
+What changed: extracted angle/radius tables from flat-grey circle60 probes for the first 4 device px outside Regular materials and added a second GPU LUT. Outside fragments now reconstruct the target edge colour over the unblurred backdrop instead of using only black shadow alpha. The radial origin is shifted half a device pixel to align the measured rasterised contour with the shader SDF.
+
+Numbers: flat k128 circle60 crops improved from 6.56/7.88 RMSE (light/dark) to 4.10/3.41; large rect is 6.44/2.47. Four-scene means are pattern light 11.68, pattern dark 10.72, blobs light 6.03, blobs dark 5.34, improving every baseline combination. Slider drag remains 16.7ms avg / 20.0ms p95; scroll is 20.63ms avg / 38.1ms p95 in the noisy CDP pass.
+
+Conclusion: keep the signed outer-rim model. Remaining edge error is partly radius-alignment and size/shape dependence; the next useful probe is a second size so outer tables can be interpolated rather than reused unchanged.
+
+## 2026-11-29 — clear-material outside rim
+
+Hypothesis: Clear shares the same signed outside-edge construction but has a simpler appearance-neutral angular profile.
+
+What changed: extracted a Clear outer rim table from flat-grey probes and made the outer LUT three-way (clear, regular light, regular dark). Clear is identical in light/dark captures at the sampled edge positions.
+
+Numbers: flat k128 circle60 Clear RMSE improved from 6.04 to 4.27; circle150 improved from 4.07 to 2.79. Four-scene means are now pattern light 11.61, pattern dark 10.66, blobs light 5.86, blobs dark 5.18.
+
+Conclusion: keep it. Clear scene error is now dominated by interior refraction/spatial response rather than the narrow outside contour, especially on large rects.
+
+## 2026-11-29 — edge tables and sinusoidal response audit
+
+Hypothesis: angular undersampling or an incorrect blur model might explain the remaining edge/interior error.
+
+What changed: made inside-rim extraction reproducible (`build_rimlut.py`) and parameterised sinusoidal probes by material. Tested 5-degree high-resolution edge tables and circular smoothing. The 30-degree tables remain the better operational representation: high resolution slightly improves large rects but worsens circles because raster-phase noise becomes baked into the LUT.
+
+Numbers: clear sinusoidal amplitude transfer is essentially exact in the browser (period16 about 0.82/0.83 reference/browser at 60pt; period32 about 0.91/0.91 at 120/180pt), with matching phase and mean. Regular low-frequency transfer also matches closely. Flat interiors are already exact (0.0 RMSE in large patches); residual crop RMSE is edge-localised. The final inner-rim radial shift experiment was rejected because it worsened blobs dark mean from 5.18 to 5.38 despite tiny flat-circle gains.
+
+Conclusion: do not chase blur radius or angular resolution next. The remaining fidelity problem is edge rasterisation/size/geometry dependence; performance work should focus on compositing rather than JS, which is only about 0.14ms/frame in scroll instrumentation.
+
+## 2026-11-29 — desktop Safari/Firefox verification
+
+Hypothesis: the direct overlay architecture is browser-portable, with Firefox using full redraw because preserved buffers are expensive there.
+
+Measurements at 1200×957, 180 scrolling frames, 19 glass elements: Safari 16.82ms avg / 20.0ms p95 / 27ms max; Firefox 16.81ms avg / 18.9ms p95 / 34.2ms max. Chrome remains noisier in this VM, but hiding only the composited overlay reduces the same scroll benchmark to 16.58ms avg / 19.8ms p95, showing the residual is compositor cost rather than JS (`jsPerFrame` about 0.14ms). Visual compare screenshots in desktop Safari and Firefox both render the measured materials correctly with no black LUT/edge fallback.
+
+Conclusion: cross-browser 60fps interaction is effectively at target on real desktop browsers. Further scroll gains must come from compositing architecture, not shader JS.
+
+## 2026-11-29 — calibrated continuous-corner approximation
+
+Hypothesis: rounded-rect corner error is geometric, not only optical: the shader superellipse begins curving too late and has the wrong exponent, so its normals rotate incorrectly even when the silhouette looks close.
+
+What changed: compared the shader contour with the SVG continuous-corner construction and swept extent/exponent coefficients against the flat iOS rect probe. Adopted extent `r * (1 + 0.8 * smoothing)` and exponent `2 + 2.0 * smoothing` instead of `0.42`/`1.6` coefficients. Capsules remain exact Euclidean stadiums.
+
+Numbers: flat k128 large rect RMSE improves from 6.38/2.46 (regular light/dark) to 2.53/1.95; clear rect is 2.82. Corner-region regular-light RMSE falls from 14.15 to about 5.33. Four-scene means improve to pattern light 11.22, pattern dark 10.32, blobs light 5.05, blobs dark 4.79.
+
+Conclusion: keep. This was the largest remaining geometric error. Next residual work is circular/capsule edge rasterisation and nonlinear edge color mixing on high-contrast backgrounds.
+
+## 2026-11-29 — high-frequency detail and colour-order audit
+
+Hypothesis: residual Regular-material interior error might be caused by an incorrect signed vibrancy balance or by applying the measured nonlinear colour response after blur rather than before it.
+
+Measurements: corrected the stripe-probe analysis units (24/48 are device-pixel periods, not CSS-pixel periods). Clear transfer is then essentially exact even at the highest measured frequency: period16 device px amplitude ratios are about 0.50/0.48, 0.63/0.60 and 0.60/0.60 reference/browser at 60/120/180pt; period48 is 0.84–0.85 on both sides. Signed line probes show current light-mode positive detail is close; adding cross-sign detail improved isolated line probes slightly but did not improve the four scene means (pattern light 11.28 vs 11.22, pattern dark 10.36 vs 10.32, blobs unchanged), so it was rolled back.
+
+A numerical colour-order experiment on the central large-rect patch compared gamma-space blur→LUT, linear blur→LUT, gamma LUT→blur and linear LUT→blur. Linear pre-toned blur helped only the light large rect (about 7.3 vs 10.6 RMSE at strong blur) but worsened caps and severely worsened dark appearance (circle about 30 vs 15), so the simple order inversion hypothesis is not globally correct and was not adopted.
+
+Conclusion: do not change vibrancy signs or colour operation order yet. The remaining patterned-error discrepancy is a nonlinear spatial colour/edge interaction that needs probes with colour mixtures and edges, not another global blur-radius or vibrancy adjustment.
+
+## 2026-11-29 — colour-edge probes and iOS Safari frame pacing
+
+Hypothesis: colour edges can separate blur-before-tone from tone-before-blur behaviour, and mobile Safari needs a lower transient motion resolution because the shared overlay is expensive at dpr3.
+
+What changed: added half-screen black/white and saturated colour-edge probes plus 25/75% black-white coverage probes. Edge centres match the current blur-first, display-space RGB-LUT model much more closely than pre-toned or linear-space alternatives. The split probes expose a separate dark-mode vibrancy behaviour: when a broad black/white edge is present, the white plateau rises from the uniform-white response 121 to about 159 while the black plateau remains 32, largely independent of coverage fraction. This is contextual contrast expansion, not a pointwise LUT effect; it is now the best explanation of remaining dark-pattern interior error. Narrow-line probes do not show the same broad-plateau lift, so a correct model needs multi-scale/local-context vibrancy rather than a stronger global detail gain.
+
+Performance measurements on the iOS 27 simulator in Safari at dpr3: the previous 1.25 motion DPR was about 46.3ms avg / 117ms p95; 0.75 motion DPR is about 33.7ms avg / 62ms p95 / 89ms max while stationary rendering remains exact. A per-element canvas path was repaired enough to test but rejected because GPU-to-2D copies were worse (about 74.8ms avg / 124ms p95). Disabling rim/detail during motion did not provide a reliable further win and visibly degraded transient quality, so it was rejected. Desktop Chrome slider drag after the change is 16.7ms avg / 19.4ms p95 / 22.8ms max; stationary pattern-light RMSE is unchanged at 11.22.
+
+Conclusion: adopt 0.75 as the default transient motion DPR. Mobile scrolling is much closer to 60fps, but the remaining cost is GPU compositing/rasterisation in the simulator rather than JS (about 0.4ms/frame). Next fidelity work should model broad contextual dark-mode vibrancy; next performance work needs tiled or otherwise damage-localised compositing rather than per-element canvas copies.
+
+## Native control geometry and stepper material
+
+Hypothesis: the remaining control mismatch was caused primarily by intrinsic control metrics and by treating Stepper as a glass shape. Direct pixel measurements of `controls-pattern-d0` showed the native slider is 32 pt tall, the segmented control's outer height is 32 pt with a 28 pt selected pill, Stepper is about 94×29 pt, and ProgressView is 4 pt tall.
+
+Action: added `GlassStepper` and `GlassProgress`, created exact-position comparison pages `demo/ios-controls.html`, `demo/ios-buttons.html`, and `demo/ios-tabbar.html`, corrected segmented metrics for content-box sizing, and changed Stepper's default to the measured flat translucent material rather than a glass lens.
+
+Numbers: after calibration the web/native slider knob vertical run matches within 0.4 pt, segmented selected-pill height matches exactly at 28 pt, and ProgressView height matches exactly at 4 pt. A representative Stepper interior sample is web `[166,88,207]` versus native `[165,80,209]`; full-screen unmasked RMSE is controls 11.27, buttons 14.83, tab bar 4.06, with text/icons and merged-container geometry still contributing.
+
+Conclusion: standard iOS controls do not use the glass lens universally. Matching intrinsic metrics gives immediate pixel gains without rendering cost. Stepper should stay a lightweight translucent control by default; the remaining button/tab-bar differences are optical texture, SF Symbols, and `GlassEffectContainer` shape merging.
+
+## Backdrop-dependent positive rim light
+
+Hypothesis: edge-light amplitude is not constant because it is produced from the local backdrop and compressed in highlights. Gray-level probes at 0/64/128/192/255 confirmed a strong dependence: positive Regular-light rim ratios relative to gray128 are about 1.25/1.17/1.0/0.83/0.07, while Regular dark is much flatter at 1.38/1.17/1.0/0.87/0.80. Negative rim deltas do not vanish on white and must remain unscaled.
+
+Action: kept only positive rim deltas dependent on pre-LUT local luminance, using a conservative compressed curve rather than the exact uniform-gray interpolation. The exact interpolation was also tested.
+
+Numbers: conservative scaling changed four-scene mean RMSE from 11.22/10.32/5.05/4.79 to 11.18/10.27/5.04/4.81. The exact gray interpolation instead gave 11.30/10.39/5.04/4.80 and was rejected under the rollback rule. Uniform-probe residual remains several units because positive rim light interacts nonlinearly with the material tone curve rather than behaving as a simple independent additive delta.
+
+Conclusion: backdrop dependence is real and the conservative model is a small net improvement, but constant-radius additive rim extraction is still only a first-order approximation. A correct model likely needs separate additive light and saturation/tonemapping measurements rather than final-output deltas alone.
+
+## iOS Safari transient resolution sweep
+
+Hypothesis: below 0.75, motion DPR may stop helping because viewport compositing rather than fragment shading dominates.
+
+Numbers on the iOS 27 Simulator: pattern-only scrolling baseline is 16.8ms avg / 19.0ms p95, proving Safari itself can hold the target. With glass, motionDpr 0.75 measured 30.2/54.0ms, 0.5 measured 26.9/45.0ms, and 0.25 measured 28.3/47.0ms. JS remains only about 0.45ms/frame.
+
+Conclusion: adopt 0.5 as the best measured transient default. Further gains require caching each glass raster as a texture and reblitting it while the element and backdrop scroll together, rather than rerunning the full glass shader every frame; lowering resolution further does not help.
+
+## Shader gradient optimization
+
+Hypothesis: Figma avoids repeated exact shape evaluation because edge normals dominate GPU cost. The WebGL shader was evaluating the superellipse SDF five times per pixel only to estimate a normal.
+
+Action: replaced the four central-difference SDF evaluations with an analytic superellipse gradient and specialized circular capsules (`n=2`) to use `length()` rather than generic `pow()`. A deeper-interior branch around refraction was also tested.
+
+Numbers: stationary pattern-light RMSE stays 11.19. iOS Safari scrolling improves from 26.9ms avg / 45.0ms p95 to 22.9ms avg / 34.0ms p95 / 56ms max, with JS falling to about 0.36ms/frame. The interior branch regressed to 26.2/41.0ms because of shader divergence and was reverted.
+
+Conclusion: keep the analytic gradient. Remaining mobile cost is real GPU fragment/compositing work; the next large win needs precomputed shape height/distance textures like Figma rather than further ad-hoc branching.
+
+## Component overflow reduction test
+
+Hypothesis: large static overflow padding around controls wastes fragment work because outer rim needs only a few px.
+
+Numbers: reducing component overflow from 20–30px to 4–8px left controls RMSE unchanged at 11.27, but two iOS Safari scroll runs regressed from the best 22.9ms avg / 34.0ms p95 configuration to about 24.9–25.3ms avg / 39–40ms p95. The smaller dirty rectangles likely fragment incremental erase/redraw work and do not pay off in the shared-overlay architecture.
+
+Conclusion: reverted. Do not tune component overflow downward without measuring the overlay-level scissor/coalescing behavior.
+
+## Dark control materials
+
+Hypothesis: several remaining control errors were standard iOS dark-mode system colours rather than glass optics. Pixel samples showed native dark blue `[0,145,255]` versus light blue `[0,136,255]`, native dark green `[48,209,88]` versus light green `[52,199,89]`, and a light translucent dark-mode segmented selection rather than opaque grey.
+
+Action: matched dark system blue/green, made the dark segmented selection translucent white with white labels, matched the tab-bar geometry more closely, and used light translucent material for dark Stepper/Toggle tracks.
+
+Numbers: controls dark full-scene RMSE improved from 12.20 to 9.83. Representative exact matches are toggle green `[48,209,88]` and progress/slider blue `[0,145,255]`; segmented pill sample is now within about 1–10 RGB units depending on backdrop. Tab-bar light RMSE improved slightly from 4.06 to 4.00 after correcting geometry to x21 width360.
+
+Conclusion: keep the control material corrections. Remaining control error is mostly optical glass texture, icons, progress-track vibrancy and merged-container geometry rather than basic metrics or colours.

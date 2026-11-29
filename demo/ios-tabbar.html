@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glass — tab bar reference</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; }
+  #stage { position: relative; width: 402px; height: 874px; overflow: hidden; }
+  #bg { position: absolute; left: 0; top: 0; width: 402px; height: 874px; }
+  #tabs { position: absolute; left: 21px; top: 790px; width: 360px; height: 62px; }
+  #tabs button span:first-child { font-size: 22px; line-height: 24px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="bg" alt="">
+  <div id="tabs"></div>
+</div>
+<script type="module">
+  import { GlassTabBar, setBackdrop } from '../src/index.js';
+  const q = new URLSearchParams(location.search);
+  const bg = document.getElementById('bg');
+  const name = q.get('bg') || 'pattern';
+  bg.src = `assets/${name}.${name === 'blobs' ? 'jpg' : 'png'}`;
+  setBackdrop(bg);
+  const dark = q.get('dark') === '1';
+  document.body.classList.toggle('lg-dark', dark);
+  new GlassTabBar(tabs, {
+    items: ['<span>⌂</span><span>Home</span>', '<span>▦</span><span>Browse</span>', '<span>◉</span><span>Radio</span>', '<span>⌕</span><span>Search</span>'],
+    index: 0,
+    glass: { scheme: dark ? 'dark' : 'light' },
+    barGlass: { scheme: dark ? 'dark' : 'light' },
+  });
+  bg.decode().then(() => requestAnimationFrame(() => requestAnimationFrame(() => document.body.dataset.ready = '1')));
+</script>
+</body>
+</html>

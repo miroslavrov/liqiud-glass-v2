@@ -29,7 +29,7 @@ Calibrated against two sources:
 Or declaratively: `<div data-glass="clear" data-glass-radius="capsule"></div>` + `autoInit()`.
 
 Open `demo/index.html` (any static server, e.g. `python3 -m http.server`) for the playground and
-`demo/compare.html` for the side-by-side iOS comparison.
+`demo/compare.html` for the side-by-side iOS comparison. `demo/ios-controls.html`, `demo/ios-buttons.html`, and `demo/ios-tabbar.html` reproduce the measured native control layouts.
 
 ## Materials
 
@@ -52,6 +52,9 @@ Open `demo/index.html` (any static server, e.g. `python3 -m http.server`) for th
 | `light` | preset | `{ angle, intensity }` (degrees, 0–100) |
 | `tint` | – | colour for prominent glass (`'#0088ff'`, `'blue'`, `[r,g,b]`) |
 | `saturation`, `brightness`, `contrast`, `ior`, `fillStrength` | preset | fine tuning |
+| `colorLut` | `true` | measured iOS RGB material response; `false` uses the legacy luma tone curve |
+| `motionColorLut` | `false` | keep the exact RGB LUT active during motion; by default motion uses the cheaper close approximation and stationary frames are exact |
+| `motionDpr` | `0.5` | transient render resolution while scrolling/dragging; stationary frames restore full `maxDpr` quality |
 | `fills`, `inner`, `shadow`, `rim`, `stroke` | preset | Figma layer stack overrides |
 | `opacity`, `backdrop`, `overflow`, `maxDpr` | – | rendering |
 
@@ -60,8 +63,8 @@ Globals: `setBackdrop(target)`, `refreshBackdrop()`, `invalidateAll()`, `resolve
 
 ## Components
 
-`GlassButton`, `GlassSlider`, `GlassToggle`, `GlassSegmented`, `GlassTabBar` and the `Jelly`
-helper. `Jelly` tracks pointer velocity: slow drags barely deform the shape, fast flicks stretch it
+`GlassButton`, `GlassSlider`, `GlassToggle`, `GlassSegmented`, `GlassTabBar`, `GlassStepper`,
+`GlassProgress` and the `Jelly` helper. `Jelly` tracks pointer velocity: slow drags barely deform the shape, fast flicks stretch it
 along the motion and the under-damped springs wobble back on release (`response`, `damping`,
 `stretch`, `maxStretch`, `lag`).
 
@@ -78,4 +81,4 @@ tab bars let you slide the selection and the bar itself follows a finger that le
 - `tools/calibrate.py <dark 0|1>` — fits material parameters to the simulator shots by coordinate descent.
 - `demo/index.html?bench` — scrolls the playground and reports the render cost per frame.
 
-Live demo: https://miroslavrov.github.io/liquid-glass/
+Live demo: https://miroslavrov.github.io/liqiud-glass-v2/

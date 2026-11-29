@@ -1,4 +1,7 @@
 import { VERT, COPY, BLUR, GLASS } from './shaders.js';
+import { COLOR_LUT_N, REGULAR_COLOR_LUT } from '../core/colorlut.js';
+import { OUTER_RIM } from '../core/outerrim.js';
+import { RIM_ROWS } from '../core/rimlut.js';
 
 function compile(gl, type, src) {
   const s = gl.createShader(type);
@@ -51,36 +54,7 @@ class Target {
   }
 }
 
-// Measured iOS 27 edge-light response on flat mid-grey probes. Rows are
-// 1..6 device px inside the edge at @3x; columns are outward-normal angles
-// 0..330 degrees (0 = right, 90 = down). Values are final-output luma deltas.
-const RIM_ROWS = [
-  [
-    [-1, 3, 44, 101, 66, 24, 0, 21, 55, 101, 61, 22],
-    [0, 24, 61, 101, 53, 17, 0, 9, 28, 72, 43, 20],
-    [0, 14, 39, 72, 25, 4, 0, 1, 11, 30, 16, 7],
-    [0, 3, 15, 30, 8, 0, 0, 0, 7, 24, 7, 0],
-    [0, 0, 8, 24, 8, 0, 0, 0, 7, 20, 7, 0],
-    [0, 0, 7, 20, 7, 0, 0, 0, 6, 16, 6, 0],
-  ],
-  [
-    [-3, -29, -15, 33, 8, 1, -2, 4, 12, 25, 12, -1],
-    [-2, 3, 12, 24, 11, 1, -2, 1, 6, 16, 10, 3],
-    [-2, 1, 8, 16, 5, -1, -2, -1, 3, 7, 4, 0],
-    [-2, -2, 2, 7, 1, -2, -2, -1, 2, 5, 2, -1],
-    [-2, -2, 1, 5, 1, -2, -2, -1, 2, 4, 2, -1],
-    [-2, -2, 1, 4, 1, -2, -2, -1, 1, 4, 1, -1],
-  ],
-  [
-    [-2, -10, 8, 41, 17, 4, -2, 5, 15, 30, 17, 3],
-    [-2, 4, 16, 29, 14, 2, -2, 2, 8, 20, 12, 4],
-    [-2, 2, 10, 19, 6, -1, -2, -1, 2, 8, 4, 1],
-    [-2, -1, 3, 7, 1, -2, -2, -1, 1, 7, 1, -1],
-    [-2, -2, 1, 6, 1, -2, -2, -1, 1, 5, 1, -1],
-    [-2, -2, 1, 5, 1, -2, -2, -1, 1, 4, 1, -1],
-  ],
-];
-const RIM_ANGLES = 64;
+const RIM_ANGLES = 128;
 const RIM_RADIAL = 16;
 const RIM_WIDTH_PT = 3;
 
@@ -98,10 +72,51 @@ function rimSource(table, e, degrees) {
     const f = x - i;
     base = rows[i].map((v, j) => v + (rows[i + 1][j] - v) * f);
   }
-  const a = ((degrees % 360) + 360) % 360 / 30;
-  const i = Math.floor(a) % 12;
+  const cols = rows[0].length;
+  const a = ((degrees % 360) + 360) % 360 / (360 / cols);
+  const i = Math.floor(a) % cols;
   const f = a - Math.floor(a);
-  return base[i] * (1 - f) + base[(i + 1) % 12] * f;
+  return base[i] * (1 - f) + base[(i + 1) % cols] * f;
+}
+
+
+const OUTER_ANGLES = 128;
+const OUTER_RADIAL = 16;
+const OUTER_WIDTH_PX = 4;
+
+function outerSource(table, dp, degrees) {
+  const rows = OUTER_RIM[table];
+  const radii = [0, 0.5, 1, 1.5, 2, 3, 4];
+  let base;
+  if (dp <= radii[0]) base = rows[0];
+  else if (dp >= radii[radii.length - 1]) base = rows[rows.length - 1];
+  else {
+    let i = 0;
+    while (i < radii.length - 2 && radii[i + 1] < dp) i++;
+    const f = (dp - radii[i]) / (radii[i + 1] - radii[i]);
+    base = rows[i].map((v, j) => v + (rows[i + 1][j] - v) * f);
+  }
+  const cols = rows[0].length;
+  const a = ((degrees % 360) + 360) % 360 / (360 / cols);
+  const i = Math.floor(a) % cols;
+  const f = a - Math.floor(a);
+  return base[i] * (1 - f) + base[(i + 1) % cols] * f;
+}
+
+function makeOuterLut() {
+  const data = new Uint8Array(OUTER_ANGLES * OUTER_RADIAL * 3 * 4);
+  let o = 0;
+  for (let table = 0; table < 3; table++) {
+    for (let r = 0; r < OUTER_RADIAL; r++) {
+      const dp = (r / (OUTER_RADIAL - 1)) * OUTER_WIDTH_PX;
+      for (let a = 0; a < OUTER_ANGLES; a++) {
+        const v = outerSource(table, dp, (a / OUTER_ANGLES) * 360);
+        const q = Math.max(0, Math.min(255, Math.round(((v + 160) / 320) * 255)));
+        data[o++] = q; data[o++] = q; data[o++] = q; data[o++] = 255;
+      }
+    }
+  }
+  return data;
 }
 
 function makeRimLut() {
@@ -137,7 +152,8 @@ export class GLRenderer {
       Object.assign(this.canvas.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', pointerEvents: 'none' });
       this.canvas.setAttribute('aria-hidden', 'true');
     }
-    const gl = this.canvas.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true });
+    this.incremental = typeof navigator === 'undefined' || !/Firefox/.test(navigator.userAgent);
+    const gl = this.canvas.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: this.incremental });
     if (!gl) throw new Error('[liquid-glass] WebGL2 unavailable');
     this.gl = gl;
     this.copy = program(gl, COPY);
@@ -161,6 +177,15 @@ export class GLRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.outerLut = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.outerLut);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, OUTER_ANGLES, OUTER_RADIAL * 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, makeOuterLut());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    this.colorLutCache = new Map();
   }
 
   attachOverlay(anchor) {
@@ -191,6 +216,66 @@ export class GLRenderer {
       entry.version = backdrop.version;
     }
     return entry.tex;
+  }
+
+  makeColorTex(values) {
+    const gl = this.gl;
+    const data = new Uint8Array(COLOR_LUT_N ** 3 * 4);
+    for (let i = 0, j = 0; i < values.length; i += 3, j += 4) {
+      data[j] = values[i]; data[j + 1] = values[i + 1]; data[j + 2] = values[i + 2]; data[j + 3] = 255;
+    }
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, tex);
+    // WebGL rejects CPU uploads to 3D textures while alpha premultiplication is enabled.
+    const premultiply = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, COLOR_LUT_N, COLOR_LUT_N, COLOR_LUT_N, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiply);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  colorLut(scheme, size) {
+    const qsize = Math.round(size * 2) / 2;
+    const key = `${scheme}|${qsize}`;
+    let tex = this.colorLutCache.get(key);
+    if (tex) return tex;
+    const planes = REGULAR_COLOR_LUT[scheme];
+    let i0; let i1; let f;
+    if (qsize < 120) {
+      i0 = 0; i1 = 1; f = (qsize - 60) / 60;
+    } else {
+      i0 = 1; i1 = 2; f = (qsize - 120) / 60;
+    }
+    f = Math.max(0, Math.min(1, f));
+    const a = planes[i0]; const b = planes[i1];
+    const values = new Array(a.length);
+    for (let i = 0; i < a.length; i++) values[i] = Math.round(a[i] + (b[i] - a[i]) * f);
+    tex = this.makeColorTex(values);
+    if (this.colorLutCache.size > 32) {
+      const [oldKey, oldTex] = this.colorLutCache.entries().next().value;
+      this.gl.deleteTexture(oldTex);
+      this.colorLutCache.delete(oldKey);
+    }
+    this.colorLutCache.set(key, tex);
+    return tex;
+  }
+
+  bindColorLut(job) {
+    const gl = this.gl;
+    const u = job.uniforms.uColorLut;
+    const tex = u?.[0] > 0 ? this.colorLut(u[2] > 0.5 ? 'dark' : 'light', u[1]) : this.colorLut('light', 60);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_3D, tex);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  colorLutUniforms(u) {
+    this.gl.uniform1i(u.uColorLutTex, 3);
   }
 
   draw(prog, target, w, h, setup, x = 0, y = 0) {
@@ -313,7 +398,7 @@ export class GLRenderer {
       const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
       let redraw = jobs;
       let erase = null;
-      if (!resized && this.overlayPrimed) {
+      if (!resized && this.overlayPrimed && this.incremental) {
         redraw = [];
         erase = [];
         for (const j of jobs) {
@@ -360,8 +445,9 @@ export class GLRenderer {
       }
 
       const drawJob = (j) => {
+        if (j.out.x + j.out.w <= 0 || j.out.y + j.out.h <= 0 || j.out.x >= innerWidth || j.out.y >= innerHeight) return;
         const e = this.layer(j.backdrop, j.blur);
-        const sharp = j.uniforms.uDetail?.[2] > 0 ? this.layer(j.backdrop, 0) : null;
+        const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0) ? this.layer(j.backdrop, 0) : null;
         const { region, fx, fy } = e;
         // layer() disables blending while rendering cached blur targets.
         gl.enable(gl.BLEND);
@@ -374,7 +460,9 @@ export class GLRenderer {
         }
         gl.activeTexture(gl.TEXTURE2);
         gl.bindTexture(gl.TEXTURE_2D, this.rimLut);
-        gl.activeTexture(gl.TEXTURE0);
+        gl.activeTexture(gl.TEXTURE4);
+        gl.bindTexture(gl.TEXTURE_2D, this.outerLut);
+        this.bindColorLut(j);
         const x = Math.round(j.out.x * dpr);
         const y = Math.round(j.out.y * dpr);
         const w = Math.max(1, Math.ceil(j.out.w * dpr));
@@ -383,6 +471,8 @@ export class GLRenderer {
           gl.uniform1i(u.uTex, 0);
           gl.uniform1i(u.uSharp, 1);
           gl.uniform1i(u.uRimLut, 2);
+          gl.uniform1i(u.uOuterLut, 4);
+          this.colorLutUniforms(u);
           if (sharp) gl.uniform4f(u.uRegionSharp, sharp.region.x, sharp.region.y, sharp.region.w / sharp.fx, sharp.region.h / sharp.fy);
           gl.uniform4f(u.uRegion, region.x, region.y, region.w / fx, region.h / fy);
           const U = j.uniforms;
@@ -429,7 +519,7 @@ export class GLRenderer {
       const e = this.layer(j.backdrop, j.blur);
       const { region, fx, fy } = e;
       gl.disable(gl.BLEND);
-      const sharp = j.uniforms.uDetail?.[2] > 0 ? this.layer(j.backdrop, 0) : null;
+      const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0) ? this.layer(j.backdrop, 0) : null;
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
       if (sharp) {
@@ -438,11 +528,12 @@ export class GLRenderer {
       }
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D, this.rimLut);
-      gl.activeTexture(gl.TEXTURE0);
+      this.bindColorLut(j);
       this.draw(this.glass, null, j.out.w, j.out.h, (u) => {
         gl.uniform1i(u.uTex, 0);
         gl.uniform1i(u.uSharp, 1);
         gl.uniform1i(u.uRimLut, 2);
+        this.colorLutUniforms(u);
         if (sharp) gl.uniform4f(u.uRegionSharp, sharp.region.x, sharp.region.y, sharp.region.w / sharp.fx, sharp.region.h / sharp.fy);
         // region rect maps to [0,fx]x[1-fy,1] of the blur target
         gl.uniform4f(u.uRegion, region.x, region.y, region.w / fx, region.h / fy);

@@ -50,6 +50,7 @@ void main() {
 
 export const GLASS = `#version 300 es
 precision highp float;
+precision highp sampler3D;
 in vec2 vPos;
 out vec4 o;
 uniform sampler2D uTex;
@@ -88,6 +89,7 @@ uniform vec4 uShadow;
 uniform float uOpacity;
 uniform vec4 uLens;        // measured lens: A, b (screen px), exponent, enabled
 uniform sampler2D uRimLut;
+uniform sampler2D uOuterLut;
 uniform vec4 uRimParams;   // measured edge light: table, scale, width scale, enabled
 uniform float uRimAngle;
 uniform vec3 uDetail;      // vibrancy: positive/negative high-frequency gain, enabled
@@ -95,10 +97,13 @@ uniform float uLut[5];     // measured tone curve on luma
 uniform vec3 uTintLut[5];
 uniform vec4 uTint;       // rgb, 0 off / 1 exact measured blue / 2 scaled custom tint
 uniform float uLutSat;
+uniform sampler3D uColorLutTex;
+uniform vec4 uColorLut;    // measured rgb response: enabled, short side pt, dark
 uniform vec4 uTouch;       // interactive glow: local xy, radius, strength
 
 float lenN(vec2 v, float n) {
   v = max(v, 0.0);
+  if (abs(n - 2.0) < 0.001) return length(v);
   if (v.x <= 0.0 && v.y <= 0.0) return 0.0;
   float m = max(v.x, v.y);
   v /= m;
@@ -107,6 +112,18 @@ float lenN(vec2 v, float n) {
 float sdf(vec2 p) {
   vec2 q = abs(p) - (uHalf - vec2(uExtent));
   return lenN(q, uN) + min(max(q.x, q.y), 0.0) - uExtent;
+}
+vec2 sdfGrad(vec2 p) {
+  vec2 sg = sign(p);
+  vec2 q = abs(p) - (uHalf - vec2(uExtent));
+  vec2 qp = max(q, 0.0);
+  float l = lenN(qp, uN);
+  if (l <= 1e-6) {
+    if (q.x >= q.y) return vec2(sg.x, 0.0);
+    return vec2(0.0, sg.y);
+  }
+  vec2 g = abs(uN - 2.0) < 0.001 ? qp / l : pow(qp, vec2(uN - 1.0)) * pow(l, 1.0 - uN);
+  return sg * g;
 }
 vec4 sampleAt(vec2 s) {
   vec2 uv = (s - uRegion.xy) / uRegion.zw;
@@ -161,11 +178,30 @@ vec3 innerShadow(vec3 c, vec2 p, vec4 s, vec4 sc) {
 }
 float cover(float d) { return clamp(0.5 - d * uDpr, 0.0, 1.0); }
 
+vec3 measuredColor(vec3 c) {
+  float n = max(uColorLut.w, 2.0);
+  vec3 uv = (clamp(c, 0.0, 1.0) * (n - 1.0) + 0.5) / n;
+  return texture(uColorLutTex, uv).rgb;
+}
+
+
+float measuredOuter(vec2 n, float dp) {
+  if (uRimParams.w < 0.5) return 0.0;
+  float theta = atan(n.y, n.x) - uRimAngle;
+  if (theta < 0.0) theta += 6.28318530718;
+  float x = theta / 6.28318530718 + 0.5 / 128.0;
+  float row = clamp(dp / 4.0, 0.0, 1.0) * 15.0;
+  float scheme = clamp(uRimParams.x, 0.0, 2.0);
+  float y = (scheme * 16.0 + row + 0.5) / 48.0;
+  float q = texture(uOuterLut, vec2(x, y)).r;
+  return ((q * 320.0 - 160.0) / 255.0) * uRimParams.y;
+}
+
 float measuredRim(vec2 n, float e) {
   if (uRimParams.w < 0.5) return 0.0;
   float theta = atan(n.y, n.x) - uRimAngle;
   if (theta < 0.0) theta += 6.28318530718;
-  float x = theta / 6.28318530718 + 0.5 / 64.0;
+  float x = theta / 6.28318530718 + 0.5 / 128.0;
   float er = clamp(e / max(uRimParams.z, 0.001), 0.0, 3.0);
   float row = (er / 3.0) * 15.0;
   float y = (uRimParams.x * 16.0 + row + 0.5) / 48.0;
@@ -181,9 +217,16 @@ void main() {
   float px = 1.0 / uDpr;
   float a = cover(d) * uOpacity;
 
+  float e0 = max(-d, 0.0);
+  float bez0 = max(uBezel, 0.001);
+  float nBand0 = max(bez0, max(max(uLens.y, uRimParams.w > 0.5 ? 3.0 * uRimParams.z : 0.0), uRim + uTouch.z * 0.15)) + 2.0 * px;
+  vec2 n0 = vec2(0.0, 1.0);
+  if (d > -nBand0 && d < 5.0 / uDpr) {
+    vec2 g = sdfGrad(p);
+    n0 = length(g) > 1e-5 ? normalize(g) : vec2(0.0, 1.0);
+  }
+
   // Outside terms contribute only inside the anti-aliased contour or beyond it.
-  // In particular the linear-burn rim samples the backdrop, so keep that texture
-  // fetch and its two side SDFs out of the flat interior.
   vec4 outside = vec4(0.0);
   if (a < 0.999) {
     if (uShadow.x > 0.0) {
@@ -201,21 +244,24 @@ void main() {
       outside.a = 1.0 - (1.0 - outside.a) * (1.0 - ka);
     }
   }
-  outside.a *= uOpacity;
-  if (a <= 0.0) { o = vec4(0.0, 0.0, 0.0, outside.a); return; }
-
-  float e = max(-d, 0.0);
-  float bez = max(uBezel, 0.001);
-  // Surface orientation is only observable inside the optical edge bands
-  // (lens/bezel, directional rim and touch rim). In the flat interior the
-  // slope is exactly zero, so avoid four extra SDF evaluations per pixel.
-  float nBand = max(bez, max(max(uLens.y, uRimParams.w > 0.5 ? 3.0 * uRimParams.z : 0.0), uRim + uTouch.z * 0.15)) + 2.0 * px;
-  vec2 n = vec2(0.0);
-  if (e < nBand) {
-    float eps = 0.5;
-    vec2 g = vec2(sdf(p + vec2(eps, 0.0)) - sdf(p - vec2(eps, 0.0)), sdf(p + vec2(0.0, eps)) - sdf(p - vec2(0.0, eps)));
-    n = length(g) > 1e-5 ? normalize(g) : vec2(0.0);
+  if (uRimParams.w > 0.5 && d > 0.0) {
+    float dp = max(d, 0.0) * uDpr + 0.5;
+    if (dp < 4.0) {
+      vec2 suv = (screen - uRegionSharp.xy) / uRegionSharp.zw;
+      vec4 bgp = texture(uSharp, vec2(suv.x, 1.0 - suv.y));
+      vec3 bg = bgp.a > 0.0 ? bgp.rgb / bgp.a : vec3(0.0);
+      vec3 delta = vec3(measuredOuter(n0, dp));
+      float edgeAlpha = clamp(max(max(abs(delta.r), abs(delta.g)), abs(delta.b)) * 2.0, 0.0, 1.0);
+      vec3 edgeColor = clamp(bg * edgeAlpha + delta, 0.0, 1.0);
+      outside = vec4(edgeColor, edgeAlpha);
+    }
   }
+  outside *= uOpacity;
+  if (a <= 0.0) { o = outside; return; }
+
+  float e = e0;
+  float bez = bez0;
+  vec2 n = n0;
 
   float t = clamp(e / bez, 0.0, 1.0);
   float u = 1.0 - t;
@@ -238,6 +284,7 @@ void main() {
     c += (hi - c) * (dy >= 0.0 ? uDetail.x : uDetail.y);
   }
 
+  vec3 rimInput = c;
   if (uLens.w > 0.5) {
     float Y = dot(c, vec3(0.2126, 0.7152, 0.0722));
     float x = clamp(Y, 0.0, 1.0) * 4.0;
@@ -251,6 +298,8 @@ void main() {
         float lt = max(dot(uTint.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
         c = clamp(uTint.rgb * (ly / lt), 0.0, 1.0);
       }
+    } else if (uColorLut.x > 0.5) {
+      c = clamp(measuredColor(c), 0.0, 1.0);
     } else {
       float Yo = mix(uLut[i], uLut[i + 1], f);
       c = clamp(Yo + (c - Y) * uLutSat, 0.0, 1.0);
@@ -273,7 +322,15 @@ void main() {
   // Figma "Light": angle + intensity drive the specular rim and glare
   float rimMask = 1.0 - smoothstep(0.0, uRim + px, e);
   if (uRimParams.w > 0.5) {
-    if (e < 3.0 * uRimParams.z) c += vec3(measuredRim(n, e));
+    if (e < 3.0 * uRimParams.z) {
+      float rv = measuredRim(n, e);
+      if (rv > 0.0) {
+        float ry = clamp(dot(rimInput, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+        float rs = uRimParams.x < 0.5 ? 1.0 - pow(ry, 4.0) : uRimParams.x < 1.5 ? 1.28 - 0.56 * ry - 0.72 * pow(ry, 4.0) : 1.38 - 0.76 * ry + 0.17 * ry * ry;
+        rv *= clamp(rs, 0.0, 1.5);
+      }
+      c += vec3(rv);
+    }
   } else {
     float f = dot(n, uLight);
     float rim = rimMask * (0.22 + 0.78 * pow(abs(f), 1.6)) * (f > 0.0 ? 1.0 : 0.65);

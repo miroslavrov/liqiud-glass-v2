@@ -72,4 +72,36 @@ for axis in 'xy':
                 row += bytes((q, q, q))
             rows.append(bytes(row))
         png(f'{out}/probe-{axis}{sign}.png', rows)
+
+# Half-screen colour-edge probes. A straight vertical edge through the centre of
+# the large probes separates blur-before-tone from tone-before-blur behaviour:
+# at a symmetric edge the former is LUT(mix(inputs)), the latter mix(LUT(inputs)).
+EDGE_COLORS = {
+    'edge-kw': ((0, 0, 0), (255, 255, 255)),
+    'edge-rg': ((200, 0, 0), (0, 200, 0)),
+    'edge-by': ((0, 0, 200), (255, 220, 0)),
+    'edge-cm': ((0, 200, 200), (200, 0, 200)),
+}
+for name, (left, right) in EDGE_COLORS.items():
+    rows = []
+    for y in range(H):
+        row = bytearray()
+        for x in range(W):
+            row += bytes((left if x < W // 2 else right))
+        rows.append(bytes(row))
+    png(f'{out}/probe-{name}.png', rows)
+
+
+# Black/white coverage probes for adaptive Regular tone. The number is the black
+# fraction of the width; plateaus show whether tone depends on mean or extremal context.
+for frac in (25, 50, 75):
+    rows = []
+    cut = W * frac // 100
+    for y in range(H):
+        row = bytearray()
+        for x in range(W):
+            row += bytes(((0, 0, 0) if x < cut else (255, 255, 255)))
+        rows.append(bytes(row))
+    png(f'{out}/probe-split{frac}.png', rows)
+
 print('ok')
