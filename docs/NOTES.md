@@ -27,3 +27,6 @@
   VALUES. Extraction routes: (a) backboardd capture after-frame-completion (their method),
   (b) host-side defaults in qc_full_disasm.txt glass filter init — search for half-float
   constant writes near CAFilterContext::glass_background_filter.
+- lod +1 bias experiment (Apple 4x-prescale hypothesis): no RMSE change (16.30) — reverted.
+  Apple's true mip generation (4x4 box prefilter to 8px grid + 13-tap per level) still
+  open; needs exact kernel coefficients — extract from RenderBox fc_generic assembly.
