@@ -79,10 +79,17 @@
     <h2>Menu &amp; Control Center</h2>
     <div class="row" style="align-items:flex-start">
       <button id="menuBtn">Actions</button>
+      <div id="ccgrid" style="display:grid;grid-template-columns:repeat(2,76px);gap:12px">
+        <div class="cct" id="ccwifi"></div>
+        <div class="cct" id="ccbt"></div>
+        <div class="cct" id="ccair"></div>
+        <div class="cct" id="cccell"></div>
+      </div>
       <div id="vol" style="margin-left:24px"></div>
       <div id="bright"></div>
       <div id="search" style="width:210px;margin-left:auto"></div>
       <button id="sheetBtn">Sheet</button>
+      <button id="bannerBtn">Banner</button>
     </div>
   </section>
   <section>
@@ -111,7 +118,7 @@
   <img src="../reference/shots/controls-pattern-d0.png" alt="iOS 27 controls">
 </aside>
 <script type="module">
-import { Glass, setBackdrop, refreshBackdrop, GlassButton, GlassSlider, GlassToggle, GlassSegmented, GlassTabBar, Jelly, GlassMenu, GlassCCSlider, GlassSheet, GlassInput, GlassAlert } from '../src/index.js';
+import { Glass, setBackdrop, refreshBackdrop, GlassButton, GlassSlider, GlassToggle, GlassSegmented, GlassTabBar, Jelly, GlassMenu, GlassCCSlider, GlassCCTile, GlassSheet, GlassInput, GlassAlert, GlassBanner } from '../src/index.js';
 
 const bg = document.getElementById('bg');
 const stage = document.getElementById('stage');
@@ -162,6 +169,21 @@ document.getElementById('sheetBtn').addEventListener('click', () => {
   sh.innerHTML = '<h3 style="margin:0 0 8px">Glass Sheet</h3><p style="margin:0;opacity:.75">Drag the grabber — flick up or down between detents, drag low to dismiss.</p>';
   document.body.append(sh);
   window.__sheet = new GlassSheet(sh, { detents: [0.32, 0.85], onDismiss: () => { window.__sheet = null; sh.remove(); } });
+});
+const wifi = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zM12 12c-2.5 0-4.9 1-6.6 2.8l1.8 1.8A6.9 6.9 0 0 1 12 15c1.9 0 3.6.7 4.8 1.9l1.8-1.8A9.3 9.3 0 0 0 12 12zm0-5.5c-4 0-7.8 1.6-10.6 4.4l1.8 1.8A12.4 12.4 0 0 1 12 9c3.4 0 6.6 1.4 8.8 3.7l1.8-1.8A14.9 14.9 0 0 0 12 6.5z"/></svg>';
+const bt = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M17 7l-5-4v6.6L8.4 6 7 7.4l4.6 4.6L7 16.6 8.4 18l3.6-3.6V21l5-4-3.5-3L17 7zm-3 2.8V5.9l1.8 1.5-1.8 2.4zm1.8 7.4l-1.8 2.4v-3.9l1.8 1.5z"/></svg>';
+const air = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 15.5l-8.5-10c-.3-.35-.9-.35-1.2 0l-2 2.4 1.5 1.3 1-1.2 6.7 7.9 1.5.6zM4.9 6.4L3.5 7.8l6.4 6.4-6.9 1.3.9 2 7.6-1.4 5.1 5.1 1.4-1.4L4.9 6.4z" transform="translate(0,1)"/></svg>';
+const cell = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M2 20h4V10H2v10zm6 0h4V4H8v16zm6 0h4v-8h-4v8zm6 0h4V2h-4v18z"/></svg>';
+for (const [id, ic, tint, on, label] of [['ccwifi', wifi, '#007aff', true, 'Wi-Fi'], ['ccbt', bt, '#007aff', true, 'Bluetooth'], ['ccair', air, '#ff9f0a', false, 'Airplane Mode'], ['cccell', cell, '#34c759', true, 'Cellular']]) {
+  new GlassCCTile(document.getElementById(id), { icon: ic, active: on, tint, label });
+}
+new GlassButton(document.getElementById('bannerBtn'));
+document.getElementById('bannerBtn').addEventListener('click', () => {
+  new GlassBanner({
+    title: 'Liquid Glass',
+    subtitle: 'Swipe up to dismiss',
+    icon: '<svg width="30" height="30" viewBox="0 0 24 24" fill="#007aff"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>',
+  }).present();
 });
 const vol = new GlassCCSlider(document.getElementById('vol'), { value: 0.62 });
 const bright = new GlassCCSlider(document.getElementById('bright'), {

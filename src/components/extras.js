@@ -14,6 +14,17 @@ const CSS = `
 .lg-ccslider .lg-ccfill{position:absolute;left:0;right:0;bottom:0;background:#fff;opacity:.95;pointer-events:none}
 .lg-dark .lg-ccslider .lg-ccfill{background:rgba(255,255,255,.85)}
 .lg-ccslider .lg-ccicon{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:2;font-size:19px;pointer-events:none;color:#1c1c1e;mix-blend-mode:plus-lighter}
+.lg-cctile{position:relative;isolation:isolate;width:76px;height:76px;border-radius:26px;overflow:visible;touch-action:manipulation;user-select:none;cursor:pointer}
+.lg-cctile .lg-ccstate{position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.92);opacity:0;transition:opacity .18s ease,background .18s ease;pointer-events:none;z-index:1}
+.lg-cctile:not(.lg-on) .lg-ccstate{opacity:1;background:rgba(120,120,128,.22)}
+.lg-dark .lg-cctile:not(.lg-on) .lg-ccstate{background:rgba(120,120,128,.32)}
+.lg-cctile.lg-on .lg-ccstate{opacity:1}
+.lg-cctile .lg-ccglyph2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;color:#fff;pointer-events:none;transition:color .18s ease}
+.lg-dark .lg-cctile .lg-ccglyph2{color:#fff}
+.lg-cctile.lg-on .lg-ccglyph2{color:#1c1c1e}
+.lg-cctile:not(.lg-on) .lg-ccglyph2{color:rgba(60,60,67,.85)}
+.lg-dark .lg-cctile:not(.lg-on) .lg-ccglyph2{color:#fff}
+
 .lg-ccglyph{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);z-index:0;opacity:.45;font-size:19px;pointer-events:none;color:#1c1c1e}
 .lg-dark .lg-ccglyph{color:#fff}
 `;
@@ -138,6 +149,42 @@ export class GlassMenu {
  * block whose white fill rises from the bottom as you drag, with the glyph
  * composited through the fill.
  */
+// Control Center connectivity tile: squircle glass tile with a glyph that
+// toggles between frosted-inactive and filled-active states, like the
+// Wi-Fi/Bluetooth tiles in the iOS Control Center grid.
+export class GlassCCTile {
+  constructor(node, o = {}) {
+    style();
+    this.o = { active: false, tint: null, label: '', onChange: null, ...o };
+    this.el = node;
+    node.classList.add('lg-cctile');
+    node.setAttribute('role', 'switch');
+    node.tabIndex = 0;
+    node.setAttribute('aria-label', this.o.label || 'Connectivity toggle');
+    this.glass = new Glass(node, { variant: 'small', radius: 26, overflow: 20, composite: 'element', ...o.glass });
+    this.fill = el('div', 'lg-ccstate', node);
+    this.icon = el('div', 'lg-ccglyph2', node);
+    this.icon.innerHTML = this.o.icon || '';
+    this.jelly = new Jelly(this.glass, { pressScale: 1, maxLag: 2, pullMax: 2.5 });
+    const tap = () => this.set(!this.o.active, true);
+    node.addEventListener('click', tap);
+    node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } });
+    node.addEventListener('pointerdown', () => { this.jelly.press(1.06); });
+    node.addEventListener('pointerup', () => { this.jelly.press(1); this.jelly.release(); });
+    node.addEventListener('pointercancel', () => { this.jelly.press(1); this.jelly.release(); });
+    this.set(this.o.active, false);
+  }
+  set(v, emit = true) {
+    this.o.active = !!v;
+    this.el.classList.toggle('lg-on', this.o.active);
+    this.el.setAttribute('aria-checked', String(this.o.active));
+    if (this.o.tint) this.fill.style.background = this.o.active ? this.o.tint : '';
+    this.glass.invalidate();
+    if (emit) this.o.onChange?.(this.o.active);
+  }
+  destroy() { this.glass.destroy(); }
+}
+
 export class GlassCCSlider {
   constructor(node, o = {}) {
     style();
@@ -207,6 +254,12 @@ const SHEETCSS = `
 .lg-dark .lg-input input::placeholder{color:rgba(235,235,245,.6)}
 .lg-input .lg-clear{flex:none;position:relative;z-index:1;width:16px;height:16px;border:0;border-radius:8px;background:rgba(120,120,128,.28);color:#fff;font-size:11px;line-height:16px;padding:0;cursor:pointer;display:none;text-align:center}
 .lg-input .lg-clear.lg-vis{display:block}
+.lg-banner{position:fixed;top:10px;left:8px;right:8px;z-index:1000;isolation:isolate;display:flex;align-items:center;gap:12px;min-height:76px;padding:12px 16px;border-radius:28px;font:400 15px/1.3 -apple-system,system-ui,sans-serif;color:#1c1c1e;touch-action:none;user-select:none}
+.lg-dark .lg-banner{color:#fff}
+.lg-banner .lg-bicon{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;z-index:1}
+.lg-banner .lg-btext{position:relative;z-index:1;min-width:0}
+.lg-banner .lg-btitle{font-weight:600}
+.lg-banner .lg-bsub{opacity:.65;font-size:13px}
 `;
 let sheetStyled = false;
 function sheetStyle() {
@@ -229,7 +282,7 @@ export class GlassSheet {
     node.classList.add('lg-sheet');
     this.grab = el('div', 'lg-grab', node);
     node.prepend(this.grab);
-    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, composite: 'element', ...o.glass });
+    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, composite: 'element', fills: [['normal', '#f4f5f4', 0.85]], fillStrength: 1, ...o.glass });
     this.detentIndex = this.o.detent;
     let startY = 0, startH = 0, vy = 0, lastT = 0, lastY = 0, id = null;
     node.addEventListener('pointerdown', (e) => {
@@ -356,6 +409,66 @@ function alertStyle() {
  * actions: [{ title, style: 'default'|'bold'|'destructive', onTap }] — two actions
  * lay out side by side, three or more stack, like UIAlertController.
  */
+
+// iOS-style notification banner: drops from the top edge with a spring,
+// floats as a frosted capsule card, swipe up or timeout to dismiss.
+export class GlassBanner {
+  constructor(o = {}) {
+    sheetStyle();
+    this.o = { title: '', subtitle: '', icon: '', timeout: 4000, onDismiss: null, ...o };
+    this.el = el('div', 'lg-banner');
+    if (this.o.icon) { const i = el('div', 'lg-bicon', this.el); i.innerHTML = this.o.icon; }
+    const tx = el('div', 'lg-btext', this.el);
+    const t = el('div', 'lg-btitle', tx); t.textContent = this.o.title;
+    if (this.o.subtitle) { const st = el('div', 'lg-bsub', tx); st.textContent = this.o.subtitle; }
+    this.glass = null;
+    this._timer = null;
+  }
+  present(parent = document.body) {
+    parent.append(this.el);
+    this.glass = new Glass(this.el, { variant: 'regular', radius: 28, overflow: 24, composite: 'element', ...this.o.glass });
+    const h = () => Math.max(this.el.offsetHeight + 40, 80);
+    this.el.style.transform = `translateY(${-h()}px)`;
+    let vy = 0, y = -h(), target = 0, last = performance.now();
+    const step = (now) => {
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      // critically-damped-ish spring toward the target offset
+      const k = 180, c = 22;
+      vy += (-k * (y - target) - c * vy) * dt;
+      y += vy * dt;
+      this.el.style.transform = `translateY(${y}px)`;
+      this.glass?.invalidate();
+      if (Math.abs(y - target) > 0.5 || Math.abs(vy) > 1) this._raf = requestAnimationFrame(step);
+      else { this.el.style.transform = `translateY(${target}px)`; this._raf = null; }
+    };
+    this._raf = requestAnimationFrame(step);
+    this._springTo = (t) => { target = t; last = performance.now(); if (!this._raf) this._raf = requestAnimationFrame(step); };
+    if (this.o.timeout) this._timer = setTimeout(() => this.dismiss(), this.o.timeout);
+    // swipe up to dismiss
+    let id = null, y0 = 0, dy = 0;
+    this.el.addEventListener('pointerdown', (e) => { id = e.pointerId; y0 = e.clientY; dy = 0; try { this.el.setPointerCapture(id); } catch {} });
+    this.el.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      dy = Math.min(e.clientY - y0, 0);
+      this.el.style.transform = `translateY(${dy}px)`;
+      this.glass?.invalidate();
+    });
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      if (dy < -28) this.dismiss(); else this._springTo(0);
+    };
+    this.el.addEventListener('pointerup', up);
+    this.el.addEventListener('pointercancel', up);
+    return this;
+  }
+  dismiss() {
+    clearTimeout(this._timer);
+    this._springTo?.(-(this.el.offsetHeight + 60));
+    setTimeout(() => { this.glass?.destroy(); this.el.remove(); this.o.onDismiss?.(); }, 400);
+  }
+}
+
 export class GlassAlert {
   constructor(o = {}) {
     alertStyle();

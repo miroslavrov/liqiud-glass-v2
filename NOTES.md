@@ -526,3 +526,18 @@ wavelengths inside clear capsules, and the big clear rect in the compare
 capture shows mild blur at depth) — enabled mip blur for clear at radius 7k
 vs regular 45k; sine attenuation now matches iOS (14.3/16.2 vs 13.9/15.5)
 and the lens-distorted-but-readable text look matches visually.
+Coherent leakage measured in iOS frost: residual signal inside deep glass is
+in-phase with the input sine (xcorr 0.938, not noise) with an amplitude floor
+~8-14% across wavelengths — the kernel is a mixture, not a pure blur.
+Implemented as a 10% mix of a mid-lod (lod-2.5) tap over the multi-scale mip
+kernel; visual ghosting inside regular rects now matches the iOS capture
+(faint coherent ghosts rather than a clean erase or sharp leak).
+Sine-attenuation probe reference is noisy because layout strips overlap other
+glass — exact per-wavelength ratio fit stays open.
+Directional multi-tap experiment (binary aberrate_texture structure: taps
+along the displacement vector at weights 1, 2/3, 1/3): implemented with
+displacement-scaled tap length — RMSE worsened (15.0 vs 14.6 pattern light)
+without visible improvement; reverted. The binary direction/magnitude decode
+(direction = lens displacement direction in texture space, magnitude scaled
+by (1-prof) lens profile) stays recorded here for a future pass; the tap
+length scale factor is not yet derived from the binary, only its structure.
