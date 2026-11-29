@@ -440,7 +440,7 @@ void main() {
     else {
       vec2 suv2 = (screen + disp - uRegionSharp.xy) / uRegionSharp.zw;
       vec4 sh2 = textureLod(uSharp, vec2(suv2.x, 1.0 - suv2.y), 0.7);
-      col = mix(sh2, bc, bw);
+      col = mix(sh2, bc, min(bw / 0.6333, 1.0) * 0.935);
     }
   }
   else col = sampleAt(screen + disp);
