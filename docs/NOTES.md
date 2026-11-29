@@ -40,3 +40,10 @@
   interior stripes stay visible. Regular variants improved hugely (cap 12.8->9.1); clear variants
   (rim/lens-bound, ~20) now dominate error. Dark tones curve confirmed identical to liquid-glass-ref
   measurements (32,57,81,101,116,125,129,127,122).
+
+## Apple pipeline port (2026-11-30)
+- Full verbatim port of apGlass/apRim/apFace/ring-shadow/erfc-shadow behind `?apple=1` (glass.js APPLE_ON).
+- CRITICAL BUG FOUND: custom kernel mip-pyramid (buildPyramid) renders black levels — rendering level k while sampling k-1 of the SAME texture is a feedback loop; WebGL black-holes the draws. Reverted compose() to generateMipmap. TODO: rebuild kernel pyramid into a scratch texture then copy back, or ping-pong two textures.
+- After mip fix: apple RMSE 72→41 (pattern d0). Interior of large regular shapes now matches closely (146,245,163 ref vs ~150,229,169).
+- Dominant remaining error: clear variants (rows 0.45/0.8, RMSE 91-117) — captured uniforms are menu-regular only; clear uses different Apple filter inputs we have no capture for. Circles oversaturate cyan (bleed/vibrancy scale wrong for small shapes).
+- lod sweep +-2 barely moves RMSE: blur magnitude is NOT the bottleneck.
