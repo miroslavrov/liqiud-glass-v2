@@ -282,7 +282,7 @@ export class GlassSheet {
     node.classList.add('lg-sheet');
     this.grab = el('div', 'lg-grab', node);
     node.prepend(this.grab);
-    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, composite: 'element', fills: [['normal', '#f4f5f4', 0.85]], fillStrength: 1, ...o.glass });
+    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, composite: 'element', scheme: document.body.classList.contains('lg-dark') || matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', fills: (document.body.classList.contains('lg-dark') || matchMedia('(prefers-color-scheme: dark)').matches) ? [['normal', '#1c1c1e', 0.8]] : [['normal', '#f4f5f4', 0.85]], fillStrength: 1, ...o.glass });
     this.detentIndex = this.o.detent;
     let startY = 0, startH = 0, vy = 0, lastT = 0, lastY = 0, id = null;
     node.addEventListener('pointerdown', (e) => {
@@ -487,7 +487,8 @@ export class GlassAlert {
   }
   present(parent = document.body) {
     parent.append(this.back);
-    this.glass = new Glass(this.box, { variant: 'regular', radius: 26, overflow: 24, composite: 'element', fills: [['normal', '#ffffff', 0.48]], fillStrength: 1, ...this.o.glass });
+    const dark = document.body.classList.contains('lg-dark') || matchMedia('(prefers-color-scheme: dark)').matches;
+    this.glass = new Glass(this.box, { variant: 'regular', radius: 26, overflow: 24, composite: 'element', scheme: dark ? 'dark' : 'light', fills: dark ? [['normal', '#1c1c1e', 0.35]] : [['normal', '#ffffff', 0.48]], fillStrength: 1, ...this.o.glass });
     const t0 = performance.now();
     const step = (now) => {
       const k = Math.min((now - t0) / 220, 1);
