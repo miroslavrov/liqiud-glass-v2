@@ -513,3 +513,6 @@ packing suggests 20 but visual/sine match needs ~45; mip pyramid generation in
 QuartzCore may use a wider prefilter than the binomial chain, or the weight
 ramp interpretation still differs. Effective-distance input (displacement+d)
 not yet wired — weights currently key off raw d.
+Effective-distance input wired: blur weights now key off d + dot(disp, n)
+(binary %313 = displacement + distance). Sign confirmed empirically:
+positive sign mean 13.55 vs negated 15.71 vs raw d 13.68 on pattern light.

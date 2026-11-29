@@ -431,7 +431,7 @@ void main() {
 
   vec4 col;
   if (uDispersion > 0.001) col = sampleSpectral(screen + disp, disp, uDispersion);
-  else if (uMipBlur.z > 0.5) col = sampleMip(screen + disp, d, n);
+  else if (uMipBlur.z > 0.5) col = sampleMip(screen + disp, d + dot(disp, n)  // effective distance: binary %313 = displacement + d, n);
   else col = sampleAt(screen + disp);
   if (outerMix > 0.0) {
     vec4 outerCol;
