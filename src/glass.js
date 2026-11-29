@@ -406,6 +406,8 @@ export class Glass {
       const lensPower = Math.max(1.4, Math.min(5, 3 + ((p.splayBase ?? 20) - p.splay) / 50));
       U.uLens = [15 * k * ms.gain * lensScale, 20 * k * lensScale, lensPower, 1];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);
+      U.uFaceCM = !p.tint && p.scheme === 'light' && (p.variant === 'regular' || p.variant === 'small') ? [0.4, 1.03, 1.2, 1] : [0, 0, 0, 0];
+      U.uFaceFill = [1, 1, 1, 0.2];
       U.uLutSat = ms.tone.sat;
       if (this.options.saturation == null) U.uSaturation = 1;
       if (this.options.brightness == null) U.uBrightness = 1;

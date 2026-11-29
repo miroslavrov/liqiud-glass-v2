@@ -300,3 +300,31 @@ lens_distance = d + inner_refraction_amount * (1 - profile)
 ```
 
 `lens_distance` then drives the mip blur radius through the four `blur_alpha`/`blur_dist` coefficients. The blurred sample is colour-matrixed afterwards; clear/regular cannot be modelled correctly by simply choosing different global Gaussian blur strengths.
+
+
+## Exact face color matrix construction (2026-11-29)
+
+`RB::ColorMatrix::set_ycc_composite(white, black, saturation, fillColor)` is not a generic
+per-channel LUT. It builds `RGB -> YCbCr`, maps luma as `black + (white-black) * Y`,
+multiplies both centered chroma channels by `saturation`, converts back to RGB, and then
+composites `fillColor` over the result at `fillColor.alpha`. The exact Rec.709-ish matrices
+were extracted from RenderBox constants. In centered form:
+
+```text
+Y  = dot(rgb, (0.212646, 0.715332, 0.0722046))
+Cb = dot(rgb, (-0.114624, -0.385498, 0.5))
+Cr = dot(rgb, (0.5, -0.454102, -0.0458069))
+Y' = black + (white - black) * Y
+Cb' = saturation * Cb
+Cr' = saturation * Cr
+r = Y' + 1.575195 * Cr'
+g = Y' - 0.187378 * Cb' - 0.468018 * Cr'
+b = Y' + 1.855469 * Cb'
+rgb = rgb * (1-fillA) + fill.rgb * fillA
+```
+
+The normal-distance encoding path is now also exact: for the ordinary element SDF range
+`zeroValueDistance=0`, `oneValueDistance=1`; `CASDFOutputEffect` expands generation to
+`zero=-30`, `one=128`, `padding>=128`, and `maximumDistance=inf` for the output texture.
+The generator writes `distance / (one-zero) - zero/(one-zero)`, while normals are written
+scaled/biased as `1/0` for floating-point output or `.5/.5` for normalized output.

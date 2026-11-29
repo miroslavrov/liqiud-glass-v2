@@ -94,6 +94,8 @@ uniform sampler2D uOuterLut;
 uniform vec4 uRimParams;   // measured edge light: table, scale, width scale, enabled
 uniform float uRimAngle;
 uniform vec4 uDetail;      // vibrancy: positive/negative high-frequency gain, enabled, nonlinear-small
+uniform vec4 uFaceCM;      // QuartzCore ycc composite: black, white, saturation, enabled
+uniform vec4 uFaceFill;    // QuartzCore fill rgb, alpha
 uniform float uLut[5];     // measured tone curve on luma
 uniform vec3 uTintLut[5];
 uniform vec4 uTint;       // rgb, 0 off / 1 exact measured blue / 2 scaled custom tint
@@ -364,7 +366,18 @@ void main() {
   }
 
   vec3 rimInput = c;
-  if (uLens.w > 0.5) {
+  if (uFaceCM.w > 0.5) {
+    vec3 ycc;
+    ycc.x = dot(c, vec3(0.212646, 0.715332, 0.0722046));
+    ycc.y = dot(c, vec3(-0.114624, -0.385498, 0.5));
+    ycc.z = dot(c, vec3(0.5, -0.454102, -0.0458069));
+    float yy = uFaceCM.x + (uFaceCM.y - uFaceCM.x) * ycc.x;
+    float cb = uFaceCM.z * ycc.y;
+    float cr = uFaceCM.z * ycc.z;
+    c = vec3(yy + 1.575195 * cr, yy - 0.187378 * cb - 0.468018 * cr, yy + 1.855469 * cb);
+    c = c * (1.0 - uFaceFill.a) + uFaceFill.rgb * uFaceFill.a;
+  }
+  if (uLens.w > 0.5 && uFaceCM.w < 0.5) {
     float Y = dot(c, vec3(0.2126, 0.7152, 0.0722));
     float x = clamp(Y, 0.0, 1.0) * 4.0;
     int i = int(min(floor(x), 3.0));
