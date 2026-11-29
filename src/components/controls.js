@@ -339,6 +339,7 @@ export class GlassTabBar extends Selector {
     // jobs are composited in construction order, and the pill must be on top.
     const bar = new Glass(node, { variant: 'small', radius: 'capsule', overflow: 20, ...o.barGlass });
     super(node, o, 'lg-tabbar', 'lg-tabpill', { variant: 'tabSelection', opacity: 1, ...o.glass });
+    this.pillOpacity = this.pg.options.opacity ?? 1;
     this.bar = bar;
     this.barJelly = new Jelly(this.bar, { stretch: 0.0003, maxLag: 4, pullMax: 6 });
   }
@@ -352,7 +353,7 @@ export class GlassTabBar extends Selector {
   get _extraWidth() { return 11; }
   _press(v) {
     this.pill.classList.toggle('lg-on', v);
-    this.jelly.press(v ? 1.15 : 1, v ? 1 : 0);
+    this.jelly.press(v ? 1.15 : 1, this.pillOpacity);
     this.barJelly?.press(v ? 1.03 : 1);
     if (!v) this.barJelly?.release();
   }
