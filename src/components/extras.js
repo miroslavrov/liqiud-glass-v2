@@ -365,7 +365,7 @@ export class GlassAlert {
   }
   present(parent = document.body) {
     parent.append(this.back);
-    this.glass = new Glass(this.box, { variant: 'regular', radius: 26, overflow: 24, composite: 'element', ...this.o.glass });
+    this.glass = new Glass(this.box, { variant: 'regular', radius: 26, overflow: 24, composite: 'element', fills: [['normal', '#ffffff', 0.48]], fillStrength: 1, ...this.o.glass });
     const t0 = performance.now();
     const step = (now) => {
       const k = Math.min((now - t0) / 220, 1);

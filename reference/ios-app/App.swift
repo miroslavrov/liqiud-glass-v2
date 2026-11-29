@@ -39,6 +39,8 @@ struct Root: View {
       case "probe": probe
       case "introspect": introspect
       case "lensprops": lensprops
+      case "sheet": sheetprobe
+      case "alert": alertprobe
       default: glass
       }
     }
@@ -337,4 +339,40 @@ func caFilterAttrs(_ obj: NSObject) -> String {
     }
   }
   return s
+
+}
+struct SheetHost: View {
+  @State var show = true
+  var body: some View {
+    Color.clear
+      .sheet(isPresented: $show) {
+        VStack(spacing: 18) {
+          Text("Sheet Title").font(.headline)
+          Button("Glass Action") {}.buttonStyle(.glass).controlSize(.large)
+        }
+        .padding(.top, 24)
+        .presentationDetents([.fraction(0.4), .large])
+        .presentationBackground(.regularMaterial)
+      }
+  }
+}
+
+struct AlertHost: UIViewControllerRepresentable {
+  func makeUIViewController(context: Context) -> UIViewController {
+    let vc = UIViewController()
+    vc.view.backgroundColor = .clear
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+      let a = UIAlertController(title: "Delete this item?", message: "This action cannot be undone.", preferredStyle: .alert)
+      a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+      a.addAction(UIAlertAction(title: "Delete", style: .destructive))
+      vc.present(a, animated: false)
+    }
+    return vc
+  }
+  func updateUIViewController(_ vc: UIViewController, context: Context) {}
+}
+
+extension Root {
+  var sheetprobe: some View { SheetHost() }
+  var alertprobe: some View { AlertHost().ignoresSafeArea() }
 }
