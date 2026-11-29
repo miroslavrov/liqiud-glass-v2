@@ -13,6 +13,11 @@ import {
   GlassToggle as CoreToggle,
   GlassSegmented as CoreSegmented,
   GlassTabBar as CoreTabBar,
+  GlassMenu as CoreMenu,
+  GlassCCSlider as CoreCCSlider,
+  GlassSheet as CoreSheet,
+  GlassInput as CoreInput,
+  GlassAlert as CoreAlert,
   Jelly,
 } from '../src/index.js';
 
@@ -168,6 +173,77 @@ export function GlassTabBar({
     }
   }, [index, inst]);
   return h('div', { ref, style, ...rest });
+}
+
+/** Control Center vertical slider (volume/brightness). */
+export function GlassCCSlider({
+  value = 0.5, icon, height = 190, onChange, glass, style, ...rest
+}) {
+  const [ref, inst] = useControl(
+    (node) => new CoreCCSlider(node, {
+      value, icon, height, glass,
+      onInput: (v) => onChange?.(v),
+    }), [],
+  );
+  useEffect(() => {
+    if (inst.current && value != null && Math.abs(inst.current.value - value) > 1e-4) {
+      inst.current.set(value);
+    }
+  }, [value, inst]);
+  return h('div', { ref, style, ...rest });
+}
+
+/** Pull-down menu; pass items and it wires itself to the child button element. */
+export function GlassMenuAnchor({
+  items = [], onSelect, children, glass, ...rest
+}) {
+  const [ref, inst] = useControl(() => null, []);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return undefined;
+    const menu = new CoreMenu(node, { items, onSelect, glass });
+    inst.current = menu;
+    return () => menu.destroy();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(items)]);
+  return h('button', { ref, type: 'button', ...rest }, children);
+}
+
+/** Bottom sheet with detents; visible controls mounting. */
+export function GlassSheet({
+  open = true, detents = [0.4, 0.92], detent = 0, onDismiss, children, glass, style, ...rest
+}) {
+  const [ref, inst] = useControl(() => null, []);
+  useEffect(() => {
+    if (!open || !ref.current) return undefined;
+    inst.current = new CoreSheet(ref.current, { detents, detent, onDismiss, glass });
+    return () => { inst.current?.destroy(); inst.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  if (!open) return null;
+  return h('div', { ref, style, ...rest }, children);
+}
+
+/** iOS search / text field. */
+export function GlassInput({
+  value, placeholder = 'Search', onChange, onSubmit, glass, style, ...rest
+}) {
+  const [ref, inst] = useControl(
+    (node) => new CoreInput(node, {
+      placeholder, value, glass,
+      onInput: (v) => onChange?.(v),
+      onSubmit: (v) => onSubmit?.(v),
+    }), [],
+  );
+  useEffect(() => {
+    if (inst.current && value != null && inst.current.value !== value) inst.current.value = value;
+  }, [value, inst]);
+  return h('div', { ref, style, ...rest });
+}
+
+/** Imperative iOS alert: call present() on the returned instance. */
+export function presentGlassAlert(options) {
+  return new CoreAlert(options).present();
 }
 
 /** Lower-level escape hatch: create and drive a Glass instance yourself. */
