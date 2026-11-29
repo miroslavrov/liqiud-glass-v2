@@ -237,6 +237,6 @@ Captured with the probe app (`SCREEN=sheet|alert`) over the standard pattern bac
 | Sheet material (`.regularMaterial`) | nearly opaque: rgb(244,245,244) over any background in light mode |
 | Sheet detent | `.fraction(0.4)` measured height ≈ 340pt of 874 (0.39) |
 
-These feed `GlassAlert`'s `fills: [['normal','#ffffff',0.48]]` override and `GlassSheet`'s
+iOS 27 alerts are redesigned versus iOS ≤18: **left-aligned** title/message, actions are **separate capsule glass buttons** (46pt tall, 23pt corner radius, 9pt gap) embedded in the card — the classic hairline-divided action rows are gone. Dark-mode alerts are far more transparent than light-mode ones. These feed `GlassAlert`'s `fills: [['normal','#ffffff',0.48]]` override and `GlassSheet`'s
 8pt floating inset. The alert's blur radius is part of the mip-blur pipeline still being
 transcribed — without it the alert reads too transparent despite the correct fill.

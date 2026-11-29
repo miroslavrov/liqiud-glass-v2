@@ -328,20 +328,19 @@ export class GlassInput {
 }
 
 const ALERTCSS = `
-.lg-alertback{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.24);display:flex;align-items:center;justify-content:center}
-.lg-alert{position:relative;isolation:isolate;width:270px;border-radius:26px;overflow:visible;text-align:center;font:400 13px/1.35 -apple-system,system-ui,sans-serif;color:#1c1c1e}
+.lg-alertback{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center}
+.lg-alert{position:relative;isolation:isolate;width:270px;border-radius:30px;overflow:visible;font:400 13px/1.35 -apple-system,system-ui,sans-serif;color:#1c1c1e;padding:20px 16px 14px}
 .lg-dark .lg-alert{color:#fff}
-.lg-alert .lg-atitle{position:relative;z-index:1;font-weight:600;font-size:17px;padding:16px 16px 2px}
-.lg-alert .lg-amsg{position:relative;z-index:1;padding:4px 16px 14px}
-.lg-alert .lg-acts{position:relative;z-index:1;display:flex;border-top:1px solid rgba(120,120,128,.25)}
+.lg-alert .lg-atitle{position:relative;z-index:1;font-weight:600;font-size:17px;text-align:left}
+.lg-alert .lg-amsg{position:relative;z-index:1;text-align:left;padding:3px 0 0;color:rgba(60,60,67,.85)}
+.lg-dark .lg-alert .lg-amsg{color:rgba(235,235,245,.8)}
+.lg-alert .lg-acts{position:relative;z-index:1;display:flex;gap:9px;margin-top:16px}
 .lg-alert .lg-acts.col{flex-direction:column}
-.lg-alert .lg-acts button{flex:1;padding:11px 8px;border:0;background:none;font:400 17px/1 -apple-system,system-ui,sans-serif;color:#0088ff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lg-alert .lg-acts button{flex:1;height:46px;border:0;border-radius:23px;background:rgba(120,120,128,.18);font:400 17px/1 -apple-system,system-ui,sans-serif;color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.lg-dark .lg-alert .lg-acts button{background:rgba(120,120,128,.24);color:#fff}
 .lg-alert .lg-acts button.lg-bold{font-weight:600}
 .lg-alert .lg-acts button.lg-destr{color:#ff3b30}
-.lg-alert .lg-acts button:active{background:rgba(120,120,128,.14)}
-.lg-alert .lg-acts.col button+button{border-top:1px solid rgba(120,120,128,.25)}
-.lg-alert .lg-acts:not(.col) button+button{border-left:1px solid rgba(120,120,128,.25)}
-.lg-dark .lg-alert .lg-acts button{color:#0091ff}
+.lg-alert .lg-acts button:active{opacity:.6}
 `;
 let alertStyled = false;
 function alertStyle() {
