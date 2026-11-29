@@ -388,6 +388,8 @@ export class GlassProgress {
     this.el = node;
     node.classList.add('lg-progress');
     node.setAttribute('role', 'progressbar');
+    node.setAttribute('aria-valuemin', '0');
+    node.setAttribute('aria-valuemax', this.o.max);
     this.fill = el('div', '', node);
     this.setValue(this.o.value);
   }
