@@ -15,7 +15,7 @@
     "react",
     "types",
     "README.md",
-    "docs"
+    "docs/RESEARCH.md"
   ],
   "sideEffects": false,
   "peerDependencies": {
@@ -23,10 +23,22 @@
     "react-dom": ">=17"
   },
   "peerDependenciesMeta": {
-    "react": { "optional": true },
-    "react-dom": { "optional": true }
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   },
-  "keywords": ["liquid-glass", "ios", "apple", "glassmorphism", "webgl", "refraction", "ui"],
+  "keywords": [
+    "liquid-glass",
+    "ios",
+    "apple",
+    "glassmorphism",
+    "webgl",
+    "refraction",
+    "ui"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
