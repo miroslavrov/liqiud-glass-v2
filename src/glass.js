@@ -32,9 +32,46 @@ let globalDirty = true;
 let running = false;
 let motionUntil = 0;
 let scrollTimer = null;
+let scrollFrozen = false;
+let renderedScrollX = 0;
+let renderedScrollY = 0;
 
-function scrollInvalidate() {
+function canFreezeWindowScroll() {
+  for (const g of instances) {
+    if (!g.el.isConnected) continue;
+    for (let n = g.el; n && n !== document.documentElement; n = n.parentElement) {
+      const st = getComputedStyle(n);
+      if (st.position === 'fixed' || st.position === 'sticky') return false;
+    }
+  }
+  return true;
+}
+
+function scrollInvalidate(event) {
   motionUntil = performance.now() + 160;
+  const r = getRenderer();
+  const rootScroll = !event?.target || event.target === document || event.target === document.body || event.target === document.documentElement;
+  if (r?.direct && rootScroll && (scrollFrozen || canFreezeWindowScroll())) {
+    scrollFrozen = true;
+    const dx = renderedScrollX - scrollX;
+    const dy = renderedScrollY - scrollY;
+    r.canvas.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    // Keep newly entering glass and the fixed-backdrop response fresh without
+    // paying a fullscreen render on every scroll frame.
+    if (Math.hypot(dx, dy) > 400) invalidateAll();
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      scrollFrozen = false;
+      r.canvas.style.transform = '';
+      const visible = [...instances].some((g) => {
+        const q = g.el.getBoundingClientRect();
+        return q.bottom >= -200 && q.top <= innerHeight + 200 && q.right >= -200 && q.left <= innerWidth + 200;
+      });
+      r.canvas.style.visibility = visible ? '' : 'hidden';
+      invalidateAll();
+    }, 180);
+    return;
+  }
   clearTimeout(scrollTimer);
   scrollTimer = setTimeout(invalidateAll, 170);
   invalidateAll();
@@ -98,6 +135,16 @@ function tick(dt, now) {
     else if (states.get(g)) g._render(true);
   }
   r?.flush();
+  if (!scrollFrozen) {
+    renderedScrollX = scrollX;
+    renderedScrollY = scrollY;
+  } else {
+    // If animation or a dynamic backdrop forced a real draw during the freeze,
+    // that draw already uses current screen positions; re-anchor it there.
+    renderedScrollX = scrollX;
+    renderedScrollY = scrollY;
+    if (r?.direct) r.canvas.style.transform = '';
+  }
   if (!keepAlive && !globalDirty) {
     running = false;
     return false;
@@ -109,6 +156,8 @@ let listening = false;
 function listen() {
   if (listening || typeof window === 'undefined') return;
   listening = true;
+  renderedScrollX = scrollX;
+  renderedScrollY = scrollY;
   addEventListener('scroll', scrollInvalidate, { passive: true, capture: true });
   addEventListener('resize', invalidateAll, { passive: true });
   matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', invalidateAll);
@@ -249,7 +298,7 @@ export class Glass {
     const k = rect.width / lw;
     let dpr = Math.min(devicePixelRatio || 1, this.options.maxDpr || 3);
     const inMotion = !!(this._animators.size || performance.now() < motionUntil);
-    if (inMotion) dpr = Math.min(dpr, this.options.motionDpr || 0.5);
+    if (inMotion) dpr = Math.min(dpr, scrollFrozen ? (this.options.scrollDpr || 0.35) : (this.options.motionDpr || 0.5));
     const d = this.deform;
     const shadow = p.shadow || [0, 0, 0, 0];
     // Canvas only needs to cover the deformed shape plus the 1-2px outer rim.

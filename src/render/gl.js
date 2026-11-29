@@ -189,6 +189,7 @@ export class GLRenderer {
   }
 
   attachOverlay(anchor) {
+    this.canvas.style.visibility = '';
     if (!this.direct || this.canvas.isConnected) return;
     if (anchor?.parentNode) anchor.parentNode.insertBefore(this.canvas, anchor.nextSibling);
     else document.body.prepend(this.canvas);

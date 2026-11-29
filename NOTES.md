@@ -403,3 +403,21 @@ Action: added a measured `tabSelection` material variant using the small-control
 Numbers: native pill grey response light `0/64/128/192/255 -> 98/134/168/202/234`; browser now matches exactly at those probes. Native dark response `10/60/99/127/142`; browser is within 1/255 at the measured endpoints and interpolation points. Pure-colour light probes are close: red target `(245,75,75)` vs browser `(251,75,75)`, green target `(16,240,17)` vs `(17,240,17)`, blue target `(91,91,246)` vs `(90,90,251)`. Pattern/bar RMSE after the change is light `8.308/25.312/31.738` and dark `7.176/21.857/28.024` for full/bottom/bar; blobs light/dark full scenes are `7.128/6.300`. Before the selection material, patterned dark full/bottom/bar was `8.390/25.563/32.915` and before geometry work light was about `14.3/32.1/42.8`.
 
 Conclusion: keep the measured selection material. Flat-colour response is now essentially exact; the remaining tab-bar error is spatial: refraction gradients, high-frequency vibrancy, edge-light shape, and small icon raster differences.
+
+## Scroll compositing freeze
+
+Hypothesis: iOS Safari scroll cost is dominated by re-rendering/uploading the fullscreen glass overlay every frame, not by compositing an unchanged fullscreen layer or by JavaScript layout work.
+
+Action: while a window scroll is in progress, keep the existing overlay bitmap and move it with the document using a compositor transform. The renderer re-anchors and redraws after roughly 400px of travel and once scrolling settles. Fixed/sticky/independently scrolling glass falls back to the previous immediate invalidation path.
+
+Numbers: on iPhone 18 Pro Max Simulator at DPR 3, the standard benchmark improved from about `avg 30.5ms / p95 59.0ms / max 71.0ms / js 0.49ms` to about `avg 17.5ms / p95 20.0ms / js 0.02ms` with periodic re-anchoring. A static-overlay probe was `avg 16.8ms / p95 19.0ms`, showing that unchanged fullscreen compositing is cheap and texture regeneration is the bottleneck.
+
+Conclusion: keep scroll freezing. It reaches the 60fps average and approximately the p95 target on the simulator benchmark; remaining max-frame spikes are the intentional periodic exact re-renders. Mid-scroll material content is approximate between re-anchors, while geometry remains aligned with the document.
+
+## Rejected selected-tab RGB LUT
+
+Hypothesis: a full RGB response LUT captured from the native selected `TabView` pill over a 6×6×6 uniform colour grid would reproduce saturated colour responses more accurately than the analytic luminance tone curve.
+
+Action: captured 432 native uniform-grid screenshots plus 20 off-grid validation screenshots and built a uniform 17³ runtime LUT. Uniform grey endpoints matched exactly, and off-grid validation improved to mean RMSE `3.53`; however patterned tab-bar scenes regressed (bar RMSE light `31.7→33.7`, dark `28.0→29.6`). Visually the LUT made the selected pill too uniformly red/opaque because the measurement baked the net tab-bar-plus-pill response into a single shader that still samples the raw backdrop rather than the already filtered bar output.
+
+Conclusion: do not use the net RGB LUT in the renderer. The uniform-response data remains useful as a probe of Apple's nonlinear colour pipeline, but correct patterned rendering first needs either a model of the individual pill material or true nested/backdrop-through-glass composition.
