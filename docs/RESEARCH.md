@@ -223,3 +223,20 @@ Two independent open implementations are worth reading:
 
 The raw evidence lives in `reference/reversing/`; rejected experiments and their numbers
 are in `NOTES.md`; the running hypotheses→results log follows the guide in `docs/AGENT_GUIDE.md`.
+
+## Component measurements (iOS 27 Simulator, 29 Nov 2026)
+
+Captured with the probe app (`SCREEN=sheet|alert`) over the standard pattern background:
+
+| Component | Measurement |
+|---|---|
+| Alert bounds | width 270pt centered horizontally; vertical center ≈ 453pt (slightly below screen center) |
+| Alert material | heavily frosted: over red rgb(145,59,54) interior shows rgb(255,157,145) — consistent with a white fill of alpha ≈ 0.48 over a strongly blurred backdrop, far frostier than regular glass (fill 0.2) |
+| Alert backdrop | **no dimming scrim** in light mode — rows behind are undimmed |
+| Sheet layout | floats inset **8pt from every screen edge** (left/right/bottom), all corners continuously rounded — not edge-to-edge, not flat-bottomed |
+| Sheet material (`.regularMaterial`) | nearly opaque: rgb(244,245,244) over any background in light mode |
+| Sheet detent | `.fraction(0.4)` measured height ≈ 340pt of 874 (0.39) |
+
+These feed `GlassAlert`'s `fills: [['normal','#ffffff',0.48]]` override and `GlassSheet`'s
+8pt floating inset. The alert's blur radius is part of the mip-blur pipeline still being
+transcribed — without it the alert reads too transparent despite the correct fill.
