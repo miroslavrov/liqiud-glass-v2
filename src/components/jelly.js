@@ -1,5 +1,4 @@
 import { Spring, springFromResponse } from '../core/spring.js';
-import { schedule } from '../core/scheduler.js';
 
 // Press / drag response tuned frame by frame against iOS 27 (reference/shots/button-press.mp4):
 // a held glass button grows ~1.2x in ~0.3 s together with its content, follows the finger
@@ -126,7 +125,7 @@ export class Jelly {
 
   kick() {
     if (this._stop) return;
-    this._stop = schedule((dt) => this._step(dt));
+    this._stop = this.glass.animate((dt) => this._step(dt));
   }
 
   _step(dt) {
