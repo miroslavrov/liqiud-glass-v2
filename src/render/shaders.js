@@ -49,8 +49,8 @@ void main() {
 }`;
 
 export const GLASS = `#version 300 es
-precision mediump float;
-precision mediump sampler3D;
+precision highp float;
+precision highp sampler3D;
 in vec2 vPos;
 out vec4 o;
 uniform sampler2D uTex;
