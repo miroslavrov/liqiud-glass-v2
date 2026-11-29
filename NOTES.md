@@ -383,3 +383,13 @@ Action: replaced the comparison page glyphs with hand-drawn SVG approximations o
 Numbers: light full-scene RMSE is about `14.3` and dark `12.8` after the icon replacement; residual error remains dominated by optical edge/vibrancy texture and small vector/text differences rather than flat material colour.
 
 Conclusion: keep the vector icons and existing small-material tone model for `TabView`. Further tab-bar work should target icon geometry/positioning and edge-light reproduction, not a new material preset.
+
+## Native tab-bar geometry calibration
+
+Hypothesis: after icon shape replacement, the next large tab-bar error was layout geometry rather than material colour: native `TabView` uses a narrower internal four-column grid than the outer capsule and a selection pill wider than one column.
+
+Action: measured native icon and label positions on a uniform white field, then matched the browser layout with border-box sizing, 10.5pt horizontal bar inset, top-weighted icon/label alignment, a selection pill extended by 11pt, and corrected per-icon SVG aspect scaling. The vector shapes remain hand-drawn approximations rather than copied Apple assets.
+
+Numbers: native label centres were `73.83/158.67/243.17/327.83` css px with spacing about `84.7`; the browser now measures `73.83/158.50/243.33/327.83`. Native icon bounding boxes in css px were Home `27.3x24.0`, Browse `21.0x21.0`, Radio `29.3x20.0`, Search `22.0x22.3`; the browser approximations now measure `27.0x24.0`, `21.3x21.3`, `28.0x21.0` and `22.0x22.0`. Pattern-scene RMSE is now light full/bottom/bar `8.578/26.137/32.856` and dark `8.390/25.563/32.915`; blobs light/dark full scenes are `7.893/7.832`. The earlier patterned light baseline was about full `14.3`, bottom `32.1`, bar `42.8`.
+
+Conclusion: keep the geometry calibration. Residual tab-bar error is now dominated by material refraction/vibrancy and edge-light texture: the native selected pill picks up saturated backdrop colour much more strongly than the browser material, especially in dark mode.
