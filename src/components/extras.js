@@ -254,6 +254,12 @@ const SHEETCSS = `
 .lg-dark .lg-input input::placeholder{color:rgba(235,235,245,.6)}
 .lg-input .lg-clear{flex:none;position:relative;z-index:1;width:16px;height:16px;border:0;border-radius:8px;background:rgba(120,120,128,.28);color:#fff;font-size:11px;line-height:16px;padding:0;cursor:pointer;display:none;text-align:center}
 .lg-input .lg-clear.lg-vis{display:block}
+.lg-banner{position:fixed;top:10px;left:8px;right:8px;z-index:1000;isolation:isolate;display:flex;align-items:center;gap:12px;min-height:76px;padding:12px 16px;border-radius:28px;font:400 15px/1.3 -apple-system,system-ui,sans-serif;color:#1c1c1e;touch-action:none;user-select:none}
+.lg-dark .lg-banner{color:#fff}
+.lg-banner .lg-bicon{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;z-index:1}
+.lg-banner .lg-btext{position:relative;z-index:1;min-width:0}
+.lg-banner .lg-btitle{font-weight:600}
+.lg-banner .lg-bsub{opacity:.65;font-size:13px}
 `;
 let sheetStyled = false;
 function sheetStyle() {
@@ -403,6 +409,66 @@ function alertStyle() {
  * actions: [{ title, style: 'default'|'bold'|'destructive', onTap }] — two actions
  * lay out side by side, three or more stack, like UIAlertController.
  */
+
+// iOS-style notification banner: drops from the top edge with a spring,
+// floats as a frosted capsule card, swipe up or timeout to dismiss.
+export class GlassBanner {
+  constructor(o = {}) {
+    sheetStyle();
+    this.o = { title: '', subtitle: '', icon: '', timeout: 4000, onDismiss: null, ...o };
+    this.el = el('div', 'lg-banner');
+    if (this.o.icon) { const i = el('div', 'lg-bicon', this.el); i.innerHTML = this.o.icon; }
+    const tx = el('div', 'lg-btext', this.el);
+    const t = el('div', 'lg-btitle', tx); t.textContent = this.o.title;
+    if (this.o.subtitle) { const st = el('div', 'lg-bsub', tx); st.textContent = this.o.subtitle; }
+    this.glass = null;
+    this._timer = null;
+  }
+  present(parent = document.body) {
+    parent.append(this.el);
+    this.glass = new Glass(this.el, { variant: 'regular', radius: 28, overflow: 24, composite: 'element', ...this.o.glass });
+    const h = () => Math.max(this.el.offsetHeight + 40, 80);
+    this.el.style.transform = `translateY(${-h()}px)`;
+    let vy = 0, y = -h(), target = 0, last = performance.now();
+    const step = (now) => {
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      // critically-damped-ish spring toward the target offset
+      const k = 180, c = 22;
+      vy += (-k * (y - target) - c * vy) * dt;
+      y += vy * dt;
+      this.el.style.transform = `translateY(${y}px)`;
+      this.glass?.invalidate();
+      if (Math.abs(y - target) > 0.5 || Math.abs(vy) > 1) this._raf = requestAnimationFrame(step);
+      else { this.el.style.transform = `translateY(${target}px)`; this._raf = null; }
+    };
+    this._raf = requestAnimationFrame(step);
+    this._springTo = (t) => { target = t; last = performance.now(); if (!this._raf) this._raf = requestAnimationFrame(step); };
+    if (this.o.timeout) this._timer = setTimeout(() => this.dismiss(), this.o.timeout);
+    // swipe up to dismiss
+    let id = null, y0 = 0, dy = 0;
+    this.el.addEventListener('pointerdown', (e) => { id = e.pointerId; y0 = e.clientY; dy = 0; try { this.el.setPointerCapture(id); } catch {} });
+    this.el.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      dy = Math.min(e.clientY - y0, 0);
+      this.el.style.transform = `translateY(${dy}px)`;
+      this.glass?.invalidate();
+    });
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      if (dy < -28) this.dismiss(); else this._springTo(0);
+    };
+    this.el.addEventListener('pointerup', up);
+    this.el.addEventListener('pointercancel', up);
+    return this;
+  }
+  dismiss() {
+    clearTimeout(this._timer);
+    this._springTo?.(-(this.el.offsetHeight + 60));
+    setTimeout(() => { this.glass?.destroy(); this.el.remove(); this.o.onDismiss?.(); }, 400);
+  }
+}
+
 export class GlassAlert {
   constructor(o = {}) {
     alertStyle();

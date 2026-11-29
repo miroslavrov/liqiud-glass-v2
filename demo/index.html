@@ -89,6 +89,7 @@
       <div id="bright"></div>
       <div id="search" style="width:210px;margin-left:auto"></div>
       <button id="sheetBtn">Sheet</button>
+      <button id="bannerBtn">Banner</button>
     </div>
   </section>
   <section>
@@ -117,7 +118,7 @@
   <img src="../reference/shots/controls-pattern-d0.png" alt="iOS 27 controls">
 </aside>
 <script type="module">
-import { Glass, setBackdrop, refreshBackdrop, GlassButton, GlassSlider, GlassToggle, GlassSegmented, GlassTabBar, Jelly, GlassMenu, GlassCCSlider, GlassCCTile, GlassSheet, GlassInput, GlassAlert } from '../src/index.js';
+import { Glass, setBackdrop, refreshBackdrop, GlassButton, GlassSlider, GlassToggle, GlassSegmented, GlassTabBar, Jelly, GlassMenu, GlassCCSlider, GlassCCTile, GlassSheet, GlassInput, GlassAlert, GlassBanner } from '../src/index.js';
 
 const bg = document.getElementById('bg');
 const stage = document.getElementById('stage');
@@ -176,6 +177,14 @@ const cell = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor
 for (const [id, ic, tint, on, label] of [['ccwifi', wifi, '#007aff', true, 'Wi-Fi'], ['ccbt', bt, '#007aff', true, 'Bluetooth'], ['ccair', air, '#ff9f0a', false, 'Airplane Mode'], ['cccell', cell, '#34c759', true, 'Cellular']]) {
   new GlassCCTile(document.getElementById(id), { icon: ic, active: on, tint, label });
 }
+new GlassButton(document.getElementById('bannerBtn'));
+document.getElementById('bannerBtn').addEventListener('click', () => {
+  new GlassBanner({
+    title: 'Liquid Glass',
+    subtitle: 'Swipe up to dismiss',
+    icon: '<svg width="30" height="30" viewBox="0 0 24 24" fill="#007aff"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>',
+  }).present();
+});
 const vol = new GlassCCSlider(document.getElementById('vol'), { value: 0.62 });
 const bright = new GlassCCSlider(document.getElementById('bright'), {
   value: 0.8,
