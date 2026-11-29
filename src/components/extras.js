@@ -195,7 +195,7 @@ export class GlassCCSlider {
 }
 
 const SHEETCSS = `
-.lg-sheet{position:fixed;left:0;right:0;bottom:0;z-index:999;isolation:isolate;border-radius:28px 28px 0 0;min-height:120px;padding:26px 18px 18px;touch-action:none;user-select:none;font:400 16px/1.3 -apple-system,system-ui,sans-serif;color:#1c1c1e}
+.lg-sheet{position:fixed;left:8px;right:8px;bottom:8px;z-index:999;isolation:isolate;border-radius:28px;min-height:120px;padding:26px 18px 18px;touch-action:none;user-select:none;font:400 16px/1.3 -apple-system,system-ui,sans-serif;color:#1c1c1e}
 .lg-dark .lg-sheet{color:#fff}
 .lg-sheet .lg-grab{position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:2.5px;background:rgba(120,120,128,.45);z-index:2}
 .lg-sheet .lg-body{position:relative;z-index:1;padding:26px 18px 18px}
