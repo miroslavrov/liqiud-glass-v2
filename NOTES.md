@@ -334,3 +334,11 @@ Numbers: light small-material amplitude transfer at circle60, native / previous 
 Dark small sinusoids still retain more high-frequency contrast natively than the current model (for example circle60 period8 native `0.16` versus browser `0.08–0.10`), so dark vibrancy needs a separate sign/frequency calibration rather than simply scaling the light-mode constants.
 
 Conclusion: keep the measured small-material detail model and probe infrastructure. Next fidelity work should build size-aware inside/outside rim tables for small capsules and calibrate dark positive/negative vibrancy separately.
+
+## Outer-rim radial phase test
+
+Hypothesis: the narrow small-button outside edge might be shifted because image pixels are sampled at centres while the probe extraction lattice uses integer device coordinates. On the flat buttonprobe scan, removing the `+0.5` device-pixel radial bias made the right-edge transition closer, and a `-0.5` bias matched the isolated x64 sample almost exactly (`52` versus native `51`).
+
+Numbers: this apparent local improvement did not generalise. With zero radial bias, xplus crop RMSE was `21.71` versus `21.21` with the current bias, while the four standard scene means regressed from `11.19/10.29/4.99/4.74` to `11.32/10.35/5.32/4.90`. A negative bias matched one flat scan pixel but worsened xplus to `23.02` and produced an overly thick dark contour.
+
+Conclusion: keep the existing `+0.5` radial bias. The small-button edge error is not a simple global radial phase shift; it is coupled to shape rasterisation/curvature and must be solved with size- or phase-aware edge reconstruction rather than a constant offset.
