@@ -1,0 +1,18 @@
+
+## Session block: IR transcription completion + per-scheme blur fit
+
+- aberrate_texture exact kernel replaces homegrown dispersion: 7 taps vs 24 samples,
+  same RMSE (17.97), cheaper per pixel. Binary-exact weights <0.5,1/3,0.5>, alpha/7.
+- Key/fill angular rim (spread 0.3, fill 0.6·key) replaces pow(|f|,1.6) hack: RMSE-neutral
+  but structurally correct per Apple fields 51-56.
+- Frost blur per scheme (empirical fit, RMSE-verified): light 40 (17.97→16.51),
+  dark 15 (20.01→16.63). Dark interior measured 0→32,64→81,128→116,192→129,255→122
+  (non-monotonic rolloff — real measurement, matches existing LUT).
+- mip radius sweep 30/45/60: NO RMSE effect (16.51 all) — mip pyramid barely contributes;
+  interior texture is dominated by the sharp-leak blend, confirming mip-generation is NOT
+  the active blur path in our engine unlike Apple's.
+- blur 32 vs 40: 16.48 vs 16.51 — noise-level, kept 40.
+- Complete 320-byte uniform map decoded with exact field names (3 color-matrix layers:
+  face/bleed/shadow, each mip-samples backdrop at own lens-displaced position).
+  Key remaining gap for full layered implementation: actual matrix VALUES — need
+  backboardd capture or host-side default extraction.
