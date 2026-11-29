@@ -36,22 +36,22 @@ let scrollFrozen = false;
 let renderedScrollX = 0;
 let renderedScrollY = 0;
 
-function canFreezeScroll() {
+function canFreezeWindowScroll() {
   for (const g of instances) {
     if (!g.el.isConnected) continue;
     for (let n = g.el; n && n !== document.documentElement; n = n.parentElement) {
       const st = getComputedStyle(n);
       if (st.position === 'fixed' || st.position === 'sticky') return false;
-      if (/(auto|scroll)/.test(st.overflowY) && n.scrollHeight > n.clientHeight + 1) return false;
     }
   }
   return true;
 }
 
-function scrollInvalidate() {
+function scrollInvalidate(event) {
   motionUntil = performance.now() + 160;
   const r = getRenderer();
-  if (r?.direct && (scrollFrozen || canFreezeScroll())) {
+  const rootScroll = !event?.target || event.target === document || event.target === document.body || event.target === document.documentElement;
+  if (r?.direct && rootScroll && (scrollFrozen || canFreezeWindowScroll())) {
     scrollFrozen = true;
     const dx = renderedScrollX - scrollX;
     const dy = renderedScrollY - scrollY;
