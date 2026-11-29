@@ -59,3 +59,37 @@ The exact meaning of `dim.w` and scale matrix packing still needs runtime/disass
 `blob_207_off1609068.ll` is direct `glass_foreground_lph` using `source_texture` and `sdf_texture`. Uniform layout is exactly documented in `REVERSE_FACTS.md`. Unlike the RenderBox wrapper, no affine matrix uniforms are exposed: texture coordinates are produced by the vertex shader and the `displacement_mat` inside uniforms transforms displacement vectors.
 
 SDF texture semantics are identical: red=distance scalar, green/blue=normal, alpha=shape coverage.
+
+## QuartzCore foreground exact base algorithm
+
+Analyzed `blob_207_off1609068.ll` lines 1-147.
+
+Inputs: `texcoord0` is source texture coordinate; `texcoord1` is sdf texture coordinate. First sample SDF at `texcoord1`: `d=sample.r`, `n=sample.gb`, `shapeA=sample.a`. If `shapeA < .001` output transparent. Edge coverage:
+```
+edge = saturate(0.5 - d / max(fwidth(d), 1e-4-ish)) * shapeA
+```
+Exact normal transform uses the two row vectors of `displacement_mat` and directional vectors. If rows are `m0=displacement_mat.xy`, `m1=displacement_mat.zw`, for direction vector `v` construct:
+```
+A = vec2(dot(m0,v), m0.y*v.x - m0.x*v.y)
+B = vec2(dot(m1,v), m1.y*v.x - m1.x*v.y)
+dirRef = vec2(dot(A,n), dot(B,n))
+```
+For refraction (`refraction_dir`):
+```
+x = saturate((-d - refraction_offset) * inv_refraction_height)
+profile = sqrt(x * (2-x))
+amount = refraction_amount * (1 - saturate(profile))
+centerDisp = dirRef * amount
+```
+Aberration uses the same construction with `aberration_dir`, `aberration_offset`, `inv_aberration_height`, `aberration_amount`; in the standard `glass_foreground_lph` call the aberration sampler flags are false and amount zero, so the resulting source sample is effectively a single tap at `texcoord0 + centerDisp`.
+
+Output:
+```
+src = texture(source_texture, texcoord0 + centerDisp)
+alpha = edge * src.a * edr_scale
+rgb = src.rgb * alpha
+depthT = saturate((d - edge_start)/(edge_end-edge_start)) // implemented as fma
+opacity = 1 - mix(edge_opacity_start, edge_opacity_end, depthT)
+return vec4(rgb, alpha) * opacity
+```
+This output is premultiplied. `edge_start/end` are distances (defaults -4.5/-3 from the CAFilter generator) and opacity endpoints default 0/1, producing the narrow bright/dark edge-layer falloff.
