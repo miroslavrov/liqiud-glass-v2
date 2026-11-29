@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glass — controls reference</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; }
+  #stage { position: relative; width: 402px; height: 874px; overflow: hidden; }
+  #bg { position: absolute; left: 0; top: 0; width: 402px; height: 874px; }
+  #layer { position: absolute; left: 0; top: 62px; }
+  #stack { position: absolute; left: 24px; top: 100px; display: flex; flex-direction: column; align-items: flex-start; gap: 28px; width: 354px; }
+  #slider { width: 354px; height: 32px; }
+  #toggles { display: flex; gap: 40px; height: 28px; }
+  #seg { width: 354px; }
+  #progress { width: 354px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="bg" alt="">
+  <div id="layer"><div id="stack">
+    <div id="slider"></div>
+    <div id="toggles"><div id="on"></div><div id="off"></div></div>
+    <div id="seg"></div>
+    <div id="stepper"></div>
+    <div id="progress"></div>
+  </div></div>
+</div>
+<script type="module">
+  import { GlassSlider, GlassToggle, GlassSegmented, GlassStepper, GlassProgress, setBackdrop } from '../src/index.js';
+  const q = new URLSearchParams(location.search);
+  const bg = document.getElementById('bg');
+  const name = q.get('bg') || 'pattern';
+  bg.src = `assets/${name}.${name === 'blobs' ? 'jpg' : 'png'}`;
+  setBackdrop(bg);
+  const dark = q.get('dark') === '1';
+  document.body.classList.toggle('lg-dark', dark);
+  const glass = { scheme: dark ? 'dark' : 'light' };
+  new GlassSlider(slider, { value: 0.4, glass });
+  new GlassToggle(on, { checked: true, glass });
+  new GlassToggle(off, { checked: false, glass });
+  new GlassSegmented(seg, { items: ['One', 'Two', 'Three'], index: 1, glass });
+  new GlassStepper(stepper, { value: 3 });
+  new GlassProgress(progress, { value: 0.6 });
+  bg.decode().then(() => requestAnimationFrame(() => requestAnimationFrame(() => document.body.dataset.ready = '1')));
+</script>
+</body>
+</html>

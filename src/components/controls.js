@@ -17,10 +17,10 @@ const CSS = `
 .lg-toggle{position:relative;width:64px;height:28px;border-radius:14px;background:rgba(120,120,128,.16);touch-action:none;user-select:none;cursor:pointer;transition:background .25s}
 .lg-toggle.lg-checked{background:#34c759}
 .lg-toggle .lg-knob{left:21px}
-.lg-seg{position:relative;display:flex;height:36px;padding:2px;border-radius:18px;background:rgba(120,120,128,.12);touch-action:none;user-select:none;font:500 14px/1 -apple-system,system-ui,sans-serif}
+.lg-seg{position:relative;display:flex;height:28px;padding:2px;border-radius:16px;background:rgba(120,120,128,.12);touch-action:none;user-select:none;font:500 14px/1 -apple-system,system-ui,sans-serif}
 .lg-seg button{flex:1;position:relative;z-index:1;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
 .lg-seg .lg-pill{position:absolute;top:2px;bottom:2px;left:2px;isolation:isolate}
-.lg-seg .lg-pill::before{content:"";position:absolute;inset:0;border-radius:16px;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.12);transition:opacity .18s}
+.lg-seg .lg-pill::before{content:"";position:absolute;inset:0;border-radius:14px;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.12);transition:opacity .18s}
 .lg-seg .lg-pill.lg-on::before{opacity:0}
 .lg-dark .lg-seg .lg-pill::before{background:#636366}
 .lg-tabbar{position:relative;isolation:isolate;display:flex;height:62px;padding:4px;touch-action:none;user-select:none;font:500 10px/1 -apple-system,system-ui,sans-serif}
@@ -28,6 +28,13 @@ const CSS = `
 .lg-dark .lg-tabbar button{color:#fff}
 .lg-tabbar button.lg-sel{color:#0088ff}
 .lg-tabbar .lg-tabpill{position:absolute;top:4px;bottom:4px;left:4px;border-radius:27px;background:rgba(120,120,128,.16);isolation:isolate}
+.lg-stepper{position:relative;isolation:isolate;display:flex;width:94px;height:29px;border-radius:14.5px;overflow:hidden;background:rgba(120,120,128,.16);touch-action:none;user-select:none;font:500 19px/1 -apple-system,system-ui,sans-serif;color:#1c1c1e}
+.lg-stepper button{flex:1;position:relative;z-index:1;border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0 0 2px;-webkit-tap-highlight-color:transparent}
+.lg-stepper button+button{border-left:1px solid rgba(120,120,128,.22)}
+.lg-stepper button:active{opacity:.55}
+.lg-dark .lg-stepper{color:#fff}
+.lg-progress{position:relative;height:4px;border-radius:2px;background:rgba(120,120,128,.18);overflow:hidden}
+.lg-progress>div{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:#0088ff}
 `;
 let styled = false;
 function style() {
@@ -336,5 +343,58 @@ export class GlassTabBar extends Selector {
     this.jelly.press(v ? 1.15 : 1, v ? 1 : 0);
     this.barJelly?.press(v ? 1.03 : 1);
     if (!v) this.barJelly?.release();
+  }
+}
+
+export class GlassStepper {
+  constructor(node, o = {}) {
+    style();
+    this.o = { min: -Infinity, max: Infinity, step: 1, value: 0, ...o };
+    this.el = node;
+    node.classList.add('lg-stepper');
+    node.setAttribute('role', 'spinbutton');
+    node.tabIndex = 0;
+    this.minus = el('button', '', node);
+    this.plus = el('button', '', node);
+    this.minus.type = this.plus.type = 'button';
+    this.minus.textContent = '−';
+    this.plus.textContent = '+';
+    this.minus.setAttribute('aria-label', 'Decrease');
+    this.plus.setAttribute('aria-label', 'Increase');
+    const act = (dir, e) => {
+      this.setValue(this.value + dir * this.o.step, true);
+    };
+    this.minus.addEventListener('pointerdown', (e) => act(-1, e));
+    this.plus.addEventListener('pointerdown', (e) => act(1, e));
+    node.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;
+      if (d) { e.preventDefault(); this.setValue(this.value + d * this.o.step, true); }
+    });
+    this.setValue(o.value ?? 0);
+  }
+  setValue(v, emit) {
+    const next = clamp(v, this.o.min, this.o.max);
+    const changed = next !== this.value;
+    this.value = next;
+    this.el.setAttribute('aria-valuenow', next);
+    if (emit && changed) this.o.onChange?.(next);
+  }
+}
+
+export class GlassProgress {
+  constructor(node, o = {}) {
+    style();
+    this.o = { value: 0, max: 1, ...o };
+    this.el = node;
+    node.classList.add('lg-progress');
+    node.setAttribute('role', 'progressbar');
+    this.fill = el('div', '', node);
+    this.setValue(this.o.value);
+  }
+  setValue(v) {
+    this.value = v;
+    const p = clamp(v / Math.max(this.o.max, 1e-9), 0, 1);
+    this.fill.style.width = `${p * 100}%`;
+    this.el.setAttribute('aria-valuenow', v);
   }
 }

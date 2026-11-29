@@ -258,3 +258,13 @@ What changed: added half-screen black/white and saturated colour-edge probes plu
 Performance measurements on the iOS 27 simulator in Safari at dpr3: the previous 1.25 motion DPR was about 46.3ms avg / 117ms p95; 0.75 motion DPR is about 33.7ms avg / 62ms p95 / 89ms max while stationary rendering remains exact. A per-element canvas path was repaired enough to test but rejected because GPU-to-2D copies were worse (about 74.8ms avg / 124ms p95). Disabling rim/detail during motion did not provide a reliable further win and visibly degraded transient quality, so it was rejected. Desktop Chrome slider drag after the change is 16.7ms avg / 19.4ms p95 / 22.8ms max; stationary pattern-light RMSE is unchanged at 11.22.
 
 Conclusion: adopt 0.75 as the default transient motion DPR. Mobile scrolling is much closer to 60fps, but the remaining cost is GPU compositing/rasterisation in the simulator rather than JS (about 0.4ms/frame). Next fidelity work should model broad contextual dark-mode vibrancy; next performance work needs tiled or otherwise damage-localised compositing rather than per-element canvas copies.
+
+## Native control geometry and stepper material
+
+Hypothesis: the remaining control mismatch was caused primarily by intrinsic control metrics and by treating Stepper as a glass shape. Direct pixel measurements of `controls-pattern-d0` showed the native slider is 32 pt tall, the segmented control's outer height is 32 pt with a 28 pt selected pill, Stepper is about 94×29 pt, and ProgressView is 4 pt tall.
+
+Action: added `GlassStepper` and `GlassProgress`, created exact-position comparison pages `demo/ios-controls.html`, `demo/ios-buttons.html`, and `demo/ios-tabbar.html`, corrected segmented metrics for content-box sizing, and changed Stepper's default to the measured flat translucent material rather than a glass lens.
+
+Numbers: after calibration the web/native slider knob vertical run matches within 0.4 pt, segmented selected-pill height matches exactly at 28 pt, and ProgressView height matches exactly at 4 pt. A representative Stepper interior sample is web `[166,88,207]` versus native `[165,80,209]`; full-screen unmasked RMSE is controls 11.27, buttons 14.83, tab bar 4.06, with text/icons and merged-container geometry still contributing.
+
+Conclusion: standard iOS controls do not use the glass lens universally. Matching intrinsic metrics gives immediate pixel gains without rendering cost. Stepper should stay a lightweight translucent control by default; the remaining button/tab-bar differences are optical texture, SF Symbols, and `GlassEffectContainer` shape merging.

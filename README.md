@@ -29,7 +29,7 @@ Calibrated against two sources:
 Or declaratively: `<div data-glass="clear" data-glass-radius="capsule"></div>` + `autoInit()`.
 
 Open `demo/index.html` (any static server, e.g. `python3 -m http.server`) for the playground and
-`demo/compare.html` for the side-by-side iOS comparison.
+`demo/compare.html` for the side-by-side iOS comparison. `demo/ios-controls.html`, `demo/ios-buttons.html`, and `demo/ios-tabbar.html` reproduce the measured native control layouts.
 
 ## Materials
 
@@ -63,8 +63,8 @@ Globals: `setBackdrop(target)`, `refreshBackdrop()`, `invalidateAll()`, `resolve
 
 ## Components
 
-`GlassButton`, `GlassSlider`, `GlassToggle`, `GlassSegmented`, `GlassTabBar` and the `Jelly`
-helper. `Jelly` tracks pointer velocity: slow drags barely deform the shape, fast flicks stretch it
+`GlassButton`, `GlassSlider`, `GlassToggle`, `GlassSegmented`, `GlassTabBar`, `GlassStepper`,
+`GlassProgress` and the `Jelly` helper. `Jelly` tracks pointer velocity: slow drags barely deform the shape, fast flicks stretch it
 along the motion and the under-damped springs wobble back on release (`response`, `damping`,
 `stretch`, `maxStretch`, `lag`).
 
