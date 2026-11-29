@@ -104,6 +104,12 @@ function backdropFor(target) {
 // and should be refracted too. The subtree is rasterised without dependencies.
 export function setBackdrop(target, { content } = {}) {
   defaultBackdropTarget = typeof target === 'string' ? document.querySelector(target) : target;
+  if (!defaultBackdropTarget) {
+    for (const b of backdrops.values()) b.content?.destroy();
+    backdrops.clear();
+    invalidateAll();
+    return;
+  }
   const b = backdropFor(defaultBackdropTarget);
   const el = typeof content === 'string' ? document.querySelector(content) : content;
   if (b && (b.content?.el || null) !== (el || null)) {
