@@ -313,6 +313,9 @@ export class Glass {
       uRimParams: [0, 0, 1, 0],
       uRimAngle: 0,
       uColorLut: [0, 0, 0, 0],
+      uMergeA: new Array(16).fill(0),
+      uMergeB: new Array(16).fill(0),
+      uMerge: [0, 0],
     };
     const ms = p.measured;
     if (ms) {
@@ -352,6 +355,22 @@ export class Glass {
     } else {
       U.uLens = [0, 1, 3, 0];
       U.uDetail = [0, 0, 0, 0];
+    }
+    const union = Array.isArray(this.options.union) ? this.options.union.slice(0, 4) : [];
+    if (union.length) {
+      const sx = k * d.sx * d.scale;
+      const sy = k * d.sy * d.scale;
+      const sm = Math.min(sx, sy);
+      union.forEach((c, i) => {
+        U.uMergeA[i * 4] = (c.x - lw / 2) * sx;
+        U.uMergeA[i * 4 + 1] = (c.y - lh / 2) * sy;
+        U.uMergeA[i * 4 + 2] = (c.w / 2) * sx;
+        U.uMergeA[i * 4 + 3] = (c.h / 2) * sy;
+        U.uMergeB[i * 4] = c.extent * sm;
+        U.uMergeB[i * 4 + 1] = c.n ?? 2;
+        U.uMergeB[i * 4 + 2] = 1;
+      });
+      U.uMerge = [(this.options.unionSpacing ?? 20) * sm, union.length];
     }
     // Real iOS materials have essentially no chromatic aberration. Keep it off
     // by default for measured-capable variants (including tinted glass), but

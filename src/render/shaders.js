@@ -100,6 +100,9 @@ uniform float uLutSat;
 uniform sampler3D uColorLutTex;
 uniform vec4 uColorLut;    // measured rgb response: enabled, short side pt, dark
 uniform vec4 uTouch;       // interactive glow: local xy, radius, strength
+uniform vec4 uMergeA[4];   // merged shapes: center xy, half-size zw
+uniform vec4 uMergeB[4];   // merged shapes: extent, exponent, enabled, unused
+uniform vec2 uMerge;       // smooth-union radius, shape count
 
 float lenN(vec2 v, float n) {
   v = max(v, 0.0);
@@ -109,21 +112,51 @@ float lenN(vec2 v, float n) {
   v /= m;
   return m * pow(pow(v.x, n) + pow(v.y, n), 1.0 / n);
 }
-float sdf(vec2 p) {
-  vec2 q = abs(p) - (uHalf - vec2(uExtent));
-  return lenN(q, uN) + min(max(q.x, q.y), 0.0) - uExtent;
+float shapeSdf(vec2 p, vec2 halfSize, float extent, float n) {
+  vec2 q = abs(p) - (halfSize - vec2(extent));
+  return lenN(q, n) + min(max(q.x, q.y), 0.0) - extent;
 }
-vec2 sdfGrad(vec2 p) {
+vec2 shapeGrad(vec2 p, vec2 halfSize, float extent, float n) {
   vec2 sg = sign(p);
-  vec2 q = abs(p) - (uHalf - vec2(uExtent));
+  vec2 q = abs(p) - (halfSize - vec2(extent));
   vec2 qp = max(q, 0.0);
-  float l = lenN(qp, uN);
+  float l = lenN(qp, n);
   if (l <= 1e-6) {
     if (q.x >= q.y) return vec2(sg.x, 0.0);
     return vec2(0.0, sg.y);
   }
-  vec2 g = abs(uN - 2.0) < 0.001 ? qp / l : pow(qp, vec2(uN - 1.0)) * pow(l, 1.0 - uN);
+  vec2 g = abs(n - 2.0) < 0.001 ? qp / l : pow(qp, vec2(n - 1.0)) * pow(l, 1.0 - n);
   return sg * g;
+}
+float smin(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / max(k, 1e-3), 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+float mergeSdf(vec2 p) {
+  float d = 1e5;
+  bool first = true;
+  for (int i = 0; i < 4; i++) {
+    if (uMergeB[i].z < 0.5) continue;
+    float sd = shapeSdf(p - uMergeA[i].xy, uMergeA[i].zw, uMergeB[i].x, uMergeB[i].y);
+    if (first) { d = sd; first = false; }
+    else d = smin(d, sd, uMerge.x);
+  }
+  return d;
+}
+float sdf(vec2 p) {
+  if (uMerge.y > 0.5) return mergeSdf(p);
+  return shapeSdf(p, uHalf, uExtent, uN);
+}
+vec2 sdfGrad(vec2 p) {
+  if (uMerge.y > 0.5) {
+    float e = max(0.35 / uDpr, 0.15);
+    vec2 g = vec2(
+      mergeSdf(p + vec2(e, 0.0)) - mergeSdf(p - vec2(e, 0.0)),
+      mergeSdf(p + vec2(0.0, e)) - mergeSdf(p - vec2(0.0, e))
+    );
+    return length(g) > 1e-5 ? normalize(g) : vec2(0.0, 1.0);
+  }
+  return shapeGrad(p, uHalf, uExtent, uN);
 }
 vec4 sampleAt(vec2 s) {
   vec2 uv = (s - uRegion.xy) / uRegion.zw;

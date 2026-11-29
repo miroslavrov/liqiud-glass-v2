@@ -362,3 +362,14 @@ Action: paired iOS Safari scroll probes compared high-precision shaders with `me
 Numbers: in paired runs highp was about `28.0ms avg / 45.0ms p95 / 83ms max`; mediump+cubic was `25.8/41/80` and `26.4/44/66` before the precision half of that experiment was rejected on correctness grounds. The measured-material shader variant (`27.1/46/77`), dynamic overflow (`27.3/46/72`), non-preserved redraw (`27.8/45/76`) and opaque-canvas probe (`28.3/46/80`) gave no reliable further improvement, so those structural experiments were rejected. JS remains only about `0.4ms/frame`.
 
 Conclusion: keep only the exact cubic multiplication. The initial `mediump` experiment was reverted after review because half-precision screens can overflow high-power shape gradients and quantise screen-coordinate rows on physical GPUs; simulator performance noise is not worth that correctness risk. The remaining evidence indicates a fixed WebGL canvas update/compositing cost in the iOS Simulator rather than fragment coverage, padding, blending or preserve-buffer overhead. Future performance work should either prototype damage-localized compositing with careful layer-count control or validate on physical hardware before further invasive renderer changes.
+
+
+## GlassEffectContainer union geometry and button metrics
+
+Hypothesis: the remaining large buttons-page error was dominated by control metrics and by treating the two native tool images as independent circles. SwiftUI's `GlassEffectContainer(spacing: 20)` smoothly merges nearby glass shapes rather than drawing two separate rims.
+
+Action: added a reusable `GlassEffectContainer` component and shader support for smooth-unioned capsule/circle SDFs (up to four children). The implementation uses polynomial smooth-min with the container spacing as the union radius, so widely separated shapes remain independent while the reference 56pt circles separated by an 8pt gap form the measured peanut-shaped bridge. Updated the buttons comparison with measured large-button heights/padding, the measured 58.5pt circular plus button, and hand-drawn generic pencil/eraser SVG icons instead of unrelated Unicode glyphs.
+
+Numbers: the union silhouette now matches the native width profile within about 1–2pt across the whole height, and the four button row ranges align within about 1 device pixel vertically. Buttons pattern-light full-scene RMSE improves from `17.56` before the union/metric work to `8.55`; the buttons band improves from `49.96` to `24.31`, and the tool cluster crop from `71.79` to `24.01`. Dark full-scene RMSE is `7.57` versus the prior `13.53`. Standard four-scene glass means remain unchanged at `11.19/10.29/4.99/4.74`.
+
+Conclusion: keep the union geometry and metric calibration. Remaining error is optical texture/detail reproduction, slight font rendering differences, and small icon-shape differences rather than container geometry.
