@@ -358,7 +358,11 @@ void main() {
     outerDisp = n * outerAmount * max(1.0 - outerProf, 0.0);
     outerMix = clamp((d + uScale) / max(uScale, 1e-3), 0.0, 1.0) * 0.6;
   }
-  if (uMagnify > 1.001) disp -= p * ((uMagnify - 1.0) / uMagnify);
+  if (uMagnify > 1.001) {
+    vec2 magnifyShift = p * ((uMagnify - 1.0) / uMagnify);
+    disp -= magnifyShift;
+    outerDisp -= magnifyShift;
+  }
 
   vec4 col;
   if (uDispersion > 0.001) col = sampleSpectral(screen + disp, disp, uDispersion);
