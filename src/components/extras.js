@@ -426,6 +426,8 @@ export class GlassBanner {
     sheetStyle();
     this.o = { title: '', subtitle: '', icon: '', timeout: 4000, onDismiss: null, ...o };
     this.el = el('div', 'lg-banner');
+    this.el.setAttribute('role', 'status');
+    this.el.setAttribute('aria-live', 'polite');
     if (this.o.icon) { const i = el('div', 'lg-bicon', this.el); i.innerHTML = this.o.icon; }
     const tx = el('div', 'lg-btext', this.el);
     const t = el('div', 'lg-btitle', tx); t.textContent = this.o.title;
