@@ -233,3 +233,45 @@ then `mix(that, sample, normalOp)` — this is the vibrancy control.
 Confirmed: dEff = d + field1·(1 − circleProfile(sat(field2·−d))) — field1 = u1 amplitude,
 field2 = inv height; the blur weight ramp uses fields 27–34 as documented (a0..a3 = 27..30,
 dists = 31..34).
+
+## COMPLETE uniform map — GlassBackgroundUniforms, 320 bytes (names exact from metadata)
+
+Struct member index → name (metadata order; byte offsets in parens):
+
+| idx | name | idx | name |
+|-----|------|-----|------|
+| 0 | displacement_mat (float4, 0) | 32 | blur_dist1 (180) |
+| 1 | inner_refraction_amount (16) | 33 | blur_dist2 (184) |
+| 2 | inner_refraction_inv_height (20) | 34 | blur_dist3 (188) |
+| 3 | outer_refraction_amount (24) | 35 | edge_bleed_dist0 (192) |
+| 4 | outer_refraction_inv_height (28) | 36 | edge_bleed_dist1 (196) |
+| 5 | refraction_threshold0 (32) | 37 | edge_bleed_opacity (200) |
+| 6 | refraction_threshold1 (36) | 38 | face_opacity (204) |
+| 7 | blur_radius (40) | 39 | bleed_darken (float2, 208) |
+| 8 | edge_bleed_blur_radius (44) | 40 | shadow_dist_offset (216) |
+| 9 | edge_bleed_amount (48) | 41 | shadow_opacity (220) |
+| 10 | edge_bleed_inv_height (52) | 42 | refraction_opacity (224) |
+| 11 | shadow_amount (56) | 43 | holding_tone_opacity (228) |
+| 12 | shadow_inv_height (60) | 44 | sdr_shadow_dist0 (232) |
+| 13 | shadow_offset (float2, 64) | 45 | sdr_shadow_inv (236) |
+| 14 | shadow_blur_radius (72) | 46 | ring_shadow_offset (float2, 240) |
+| 15 | shadow_inv_radius (76) | 47 | ring_shadow_stroke_width (248) |
+| 16-18 | face_cm0/1/2 (half4, 80/88/96) | 48 | ring_shadow_radius (252) |
+| 19-21 | bleed_cm0/1/2 (half4, 104/112/120) | 49 | ring_shadow_opacity (256) |
+| 22-24 | shadow_cm0/1/2 (half4, 128/136/144) | 50 | ring_shadow_mask (260) |
+| 25 | shadow_contribution (152) | 51 | key_fill_highlight_dir (float2, 264) |
+| 26 | shadow_face_opacity (156) | 52 | key_fill_highlight_height (272) |
+| 27 | blur_alpha0 (160) | 53 | key_fill_highlight_spread (276) |
+| 28 | blur_alpha1 (164) | 54 | key_fill_highlight_amount (280) |
+| 29 | blur_alpha2 (168) | 55 | key_fill_highlight_effect_offset (284) |
+| 30 | blur_alpha3 (172) | 56 | key_fill_highlight_color_bias (288) |
+| 31 | blur_dist0 (176) | 57 | blur_fill_blur_radius (292) |
+| | | 58-60 | blur_fill_lighten/darken/normal_opacity (296/300/304) |
+| | | 61 | aberration_amount (308) |
+| | | 62 | aberration_dir (float2, 312) |
+
+This corrects earlier mislabeling: the section sampling with mipLod(field14) and applying
+matrix rows 22-24 is the SHADOW composite (shadow_cm, shadow_blur_radius, gated by
+shadow_contribution·shadow_opacity), not the face. The face matrix is rows 16-18 gated by
+face_opacity (38). There are THREE color-matrix layers: face, bleed, shadow — each samples
+the mip-blurred backdrop at its own displaced position and applies its own 3x4 half matrix.
