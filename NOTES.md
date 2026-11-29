@@ -487,3 +487,10 @@ Conclusion: reverted. The missing piece is not the formula transcription but App
 Hypothesis: Apple does not use the inner lens sample alone at the contour. `glass_background_all` computes a second sample with the opposite-sign outer lens (`inputOuterRefractionAmount=35`, height 28) and mixes it into the inner face by `inputRefractionOpacity=.6` across the signed-distance threshold band [-1,0].
 Result: pattern light 13.34→13.24, pattern dark 12.38→12.19, blobs dark 4.68→4.62; blobs light changed 5.20→5.25, within noise. The outer amplitude uses the same effective 3/4 displacement-matrix scale as the inner lens (26.25pt vs 45pt at the default runtime values).
 Conclusion: kept, with outer height/amplitude proportional to the measured lens uniforms rather than fixed constants.
+
+
+### Live DOM content refraction and effective measured lenses
+
+Hypothesis: the largest remaining visual gap versus the sibling implementation was not the continuous-corner SDF but the input scene: glass must refract real DOM text/content, and regular material needs an effective lens smaller than the raw QuartzCore inner displacement until the mip-blur pipeline is exact.
+Result: ported a dependency-free foreignObject DOM raster layer into the backdrop copy pass, restored size-dependent effective lenses (regular max 17/27pt, clear max 42.5/23.5pt), and added the measured 4px normal-direction rim-footprint average for clear glass. Pattern light 13.24→12.53, pattern dark 12.19→11.66, blobs light 5.25→5.04, blobs dark 4.62→3.91. Chrome scroll remained 16.62ms avg / 19.9ms p95.
+Conclusion: kept. This is empirical calibration layered on top of the binary shader architecture, not a replacement for the QuartzCore reverse-engineering work.

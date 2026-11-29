@@ -107,7 +107,7 @@ const bg = document.getElementById('bg');
 const stage = document.getElementById('stage');
 const assets = { pattern: 'assets/pattern.png', blobs: 'assets/blobs.jpg', checker: 'assets/checker.png' };
 const setBg = (url) => { bg.style.backgroundImage = `url("${url}")`; refreshBackdrop(bg); setTimeout(() => refreshBackdrop(bg), 300); };
-setBackdrop(bg);
+setBackdrop(bg, { content: new URLSearchParams(location.search).get('content') === '0' ? null : '#stage' });
 setBg(assets.pattern);
 
 const surfaces = [];

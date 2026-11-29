@@ -1,5 +1,6 @@
 import { GLRenderer } from './render/gl.js';
 import { Backdrop } from './render/backdrop.js';
+import { DomLayer } from './render/domlayer.js';
 import { schedule } from './core/scheduler.js';
 import { resolveMaterial, BLEND_MODES, ENGINE, toRGBA } from './core/presets.js';
 import { sdfCorner, resolveRadius, squirclePath } from './core/shape.js';
@@ -99,8 +100,16 @@ function backdropFor(target) {
   return b;
 }
 
-export function setBackdrop(target) {
+// `content`: element whose subtree (text, boxes, images) lies over the backdrop
+// and should be refracted too. The subtree is rasterised without dependencies.
+export function setBackdrop(target, { content } = {}) {
   defaultBackdropTarget = typeof target === 'string' ? document.querySelector(target) : target;
+  const b = backdropFor(defaultBackdropTarget);
+  const el = typeof content === 'string' ? document.querySelector(content) : content;
+  if (b && (b.content?.el || null) !== (el || null)) {
+    b.content?.destroy();
+    b.content = el ? new DomLayer(el, invalidateAll) : null;
+  }
   invalidateAll();
 }
 
@@ -395,6 +404,7 @@ export class Glass {
       uMergeB: new Array(16).fill(0),
       uMerge: [0, 0],
       uMagnify: this.options.magnify ?? 1,
+      uRimBlur: [0, 2],
     };
     const ms = p.measured;
     if (ms) {
@@ -406,11 +416,15 @@ export class Glass {
       // falloff exponent so playground overrides remain live.
       const lensScale = p.depth / (p.depthBase || 30);
       const lensPower = Math.max(1.4, Math.min(5, 3 + ((p.splayBase ?? 20) - p.splay) / 50));
-      // RenderBox feeds the raw QuartzCore inputInnerRefractionAmount=-60 through
-      // displacement_mat. The effective measured distance scale is 0.75, giving
-      // the 45pt edge displacement used below while the distance domain itself
-      // remains in layer points.
-      U.uLens = [45 * k * ms.gain * lensScale, 20 * k * lensScale, lensPower, 1];
+      // RenderBox's raw filter is inner -60/20 (effective 45pt through
+      // displacement_mat), but regular material visually behaves as a smaller
+      // lens because the refracted sample is blurred. Until the exact mip-blur
+      // pipeline is ported, use the size-dependent effective lens measured on
+      // the iOS 27 Simulator; clear remains near the full physical lens.
+      const amount = Math.min(L.aMax, L.aK * size) * k * ms.gain * lensScale;
+      const height = Math.min(L.bMax, L.b0 + L.bK * size) * k * lensScale;
+      U.uLens = [amount, height, lensPower, 1];
+      U.uRimBlur = [(L.edgeBlur?.[0] ?? 0) * k, L.edgeBlur?.[1] ?? 2];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);
       U.uFaceCM = ms.colorLut && !p.tint && p.scheme === 'light' && (p.variant === 'regular' || p.variant === 'small') ? [0.4, 1.03, 1.2, 1] : [0, 0, 0, 0];
       U.uFaceFill = [1, 1, 1, 0.2];

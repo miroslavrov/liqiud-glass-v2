@@ -15,11 +15,22 @@ uniform sampler2D uImg;
 uniform vec4 uRegion;   // region rect, screen css px
 uniform vec4 uImgRect;  // where the image is drawn, screen css px
 uniform vec4 uFill;     // colour behind the image (premultiplied)
+uniform sampler2D uCont;
+uniform vec4 uContRect; // rasterised page-content rect, screen css px
+uniform float uHasCont;
 void main() {
   vec2 s = uRegion.xy + vPos * uRegion.zw;
   vec2 uv = (s - uImgRect.xy) / uImgRect.zw;
   vec4 c = texture(uImg, clamp(uv, vec2(0.0), vec2(1.0)));
-  o = c + uFill * (1.0 - c.a);
+  c = c + uFill * (1.0 - c.a);
+  if (uHasCont > 0.5) {
+    vec2 cu = (s - uContRect.xy) / uContRect.zw;
+    if (all(greaterThanEqual(cu, vec2(0.0))) && all(lessThanEqual(cu, vec2(1.0)))) {
+      vec4 k = texture(uCont, cu);
+      c = k + c * (1.0 - k.a);
+    }
+  }
+  o = c;
 }`;
 
 // Separable gaussian blur.
@@ -88,6 +99,7 @@ uniform float uGlare;
 uniform vec4 uShadow;
 uniform float uOpacity;
 uniform vec4 uLens;        // measured lens: A, b (screen px), exponent, enabled
+uniform vec2 uRimBlur;     // measured rim footprint averaging: width px, exponent
 uniform float uMagnify;     // control-lens magnification ratio (1 = none)
 uniform sampler2D uRimLut;
 uniform sampler2D uOuterLut;
@@ -196,9 +208,19 @@ vec2 sdfGrad(vec2 p) {
   }
   return shapeGrad(p, uHalf, uExtent, uN);
 }
+vec2 gRimDir = vec2(0.0);
+float gRimW = 0.0;
 vec4 sampleAt(vec2 s) {
   vec2 uv = (s - uRegion.xy) / uRegion.zw;
-  return texture(uTex, vec2(uv.x, 1.0 - uv.y));
+  vec4 c = texture(uTex, vec2(uv.x, 1.0 - uv.y));
+  if (gRimW >= 0.25) {
+    vec2 d = gRimDir * gRimW;
+    c = (texture(uTex, vec2((s - d - uRegion.xy) / uRegion.zw * vec2(1.0, -1.0) + vec2(0.0, 1.0))) +
+         texture(uTex, vec2((s - d * 0.5 - uRegion.xy) / uRegion.zw * vec2(1.0, -1.0) + vec2(0.0, 1.0))) + c +
+         texture(uTex, vec2((s + d * 0.5 - uRegion.xy) / uRegion.zw * vec2(1.0, -1.0) + vec2(0.0, 1.0))) +
+         texture(uTex, vec2((s + d - uRegion.xy) / uRegion.zw * vec2(1.0, -1.0) + vec2(0.0, 1.0)))) * 0.2;
+  }
+  return c;
 }
 // Figma-style spectral sampling: eight triangularly weighted taps, with the
 // color channels taken from the leading, center and trailing samples.
@@ -344,6 +366,8 @@ void main() {
   float outerMix = 0.0;
   vec2 outerDisp = vec2(0.0);
   if (uLens.w > 0.5) {
+    gRimDir = n;
+    gRimW = uRimBlur.x * pow(max(1.0 - e / max(uLens.y, 1e-3), 0.0), uRimBlur.y);
     float xr = clamp(e / max(uLens.y, 1e-3), 0.0, 1.0);
     float prof = sqrt(max(xr * (2.0 - xr), 0.0));
     disp = -n * uLens.x * pow(max(1.0 - prof, 0.0), max(uLens.z, 0.1) / 3.0);

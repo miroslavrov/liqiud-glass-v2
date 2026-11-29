@@ -302,8 +302,10 @@ export class GLRenderer {
     const m = 160;
     const region = { x: -m, y: -m, w: innerWidth + m * 2, h: innerHeight + m * 2 };
     const img = backdrop.imageRect();
+    const cont = backdrop.content?.ready ? backdrop.content : null;
+    const cr = cont ? cont.rect() : null;
     const dyn = backdrop.dynamic || backdrop.source instanceof HTMLVideoElement;
-    const key = [backdrop.version, blur.toFixed(2), scale.toFixed(3), img.x | 0, img.y | 0, img.w | 0, img.h | 0, region.w | 0, region.h | 0, dyn ? this.frame : 0].join();
+    const key = [backdrop.version, cont?.version || 0, cr ? Math.round(cr.x * 2) / 2 : 0, cr ? Math.round(cr.y * 2) / 2 : 0, blur.toFixed(2), scale.toFixed(3), img.x | 0, img.y | 0, img.w | 0, img.h | 0, region.w | 0, region.h | 0, dyn ? this.frame : 0].join();
     let byB = this.layers.get(backdrop);
     if (!byB) this.layers.set(backdrop, (byB = new Map()));
     const sk = blur.toFixed(2);
@@ -331,10 +333,17 @@ export class GLRenderer {
     const fy = rh / e.t.h;
     e.fx = fx;
     e.fy = fy;
+    if (cont) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.texture(cont));
+    }
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texture(backdrop));
     this.draw(this.copy, e.t, rw, rh, (u) => {
       gl.uniform1i(u.uImg, 0);
+      gl.uniform1i(u.uCont, 1);
+      gl.uniform1f(u.uHasCont, cont ? 1 : 0);
+      if (cr) gl.uniform4f(u.uContRect, cr.x, cr.y, cr.w, cr.h);
       gl.uniform4f(u.uRegion, region.x, region.y, region.w, region.h);
       gl.uniform4f(u.uImgRect, img.x, img.y, img.w, img.h);
       gl.uniform4fv(u.uFill, backdrop.fill);

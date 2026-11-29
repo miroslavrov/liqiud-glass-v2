@@ -14,6 +14,7 @@ const BURN = { mode: 'linear-burn', color: [0.902, 0.902, 0.902], offset: [0, 40
 // size = shorter side. tone: 5-point curve on Rec.709 luma (inputs 0,64,128,192,255)
 // for small (<=60pt) and large (>=150pt) shapes, chroma scaled by sat. No dispersion.
 const LENS_CLEAR = { aK: 0.475, aMax: 42.5, b0: 7, bK: 0.27, bMax: 23.5 };
+const LENS_REGULAR = { aK: 0.1, aMax: 17, b0: 27, bK: 0, bMax: 27 };
 const TONE = {
   regular: {
     light: { small: [133, 164, 194, 224, 252], large: [136, 170, 202, 231, 254], sat: 0.95 },
@@ -37,9 +38,9 @@ const TINT_BLUE = {
   dark: [0,145,255, 10,148,253, 20,151,251, 26,154,250, 30,155,250],
 };
 export const MEASURED = {
-  regular: { lens: LENS_CLEAR, tone: TONE.regular, blur: BLUR_REGULAR },
-  small: { lens: LENS_CLEAR, tone: TONE.regular, blur: BLUR_REGULAR },
-  clear: { lens: LENS_CLEAR, tone: TONE.clear, blur: BLUR_CLEAR },
+  regular: { lens: LENS_REGULAR, tone: TONE.regular, blur: BLUR_REGULAR },
+  small: { lens: LENS_REGULAR, tone: TONE.regular, blur: BLUR_REGULAR },
+  clear: { lens: { ...LENS_CLEAR, edgeBlur: [4, 2] }, tone: TONE.clear, blur: BLUR_CLEAR },
   tabSelection: {
     lens: LENS_CLEAR,
     tone: {
