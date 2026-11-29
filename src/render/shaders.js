@@ -267,19 +267,31 @@ vec4 sampleMip(vec2 s, float dist, vec2 n) {
 }
 // Figma-style spectral sampling: eight triangularly weighted taps, with the
 // color channels taken from the leading, center and trailing samples.
+// aberrate_texture — binary-exact transcription from QuartzCore glassBackground IR:
+// positive dir taps {1/3,2/3,1}: R weighted w, G weighted (1-w);
+// negative dir taps {0,1/3,2/3,1}: G weighted (1-w), B weighted w.
+// normalize rgb * <0.5, 1/3, 0.5>, alpha * 1/7.
 vec4 sampleSpectral(vec2 s, vec2 disp, float amount) {
-  vec4 acc = vec4(0.0);
-  float norm = 0.0;
-  for (int i = 0; i < 8; i++) {
-    float q = float(i) / 7.0 - 0.5;
-    float w = 1.0 - abs(q * 2.0);
-    vec4 cr = sampleAt(s + (q + 0.5) * amount * disp);
-    vec4 cg = sampleAt(s + q * amount * disp);
-    vec4 cb = sampleAt(s + (q - 0.5) * amount * disp);
-    acc += vec4(cr.r, cg.g, cb.b, max(max(cr.a, cg.a), cb.a)) * w;
-    norm += w;
+  vec2 dir = disp * amount;
+  vec3 acc = vec3(0.0);
+  float accA = 0.0;
+  const float W1[3] = float[3](1.0/3.0, 2.0/3.0, 1.0);
+  for (int i = 0; i < 3; i++) {
+    float w = W1[i];
+    vec4 c = sampleAt(s + dir * w);
+    acc.r += c.r * w;
+    acc.g += c.g * (1.0 - w);
+    accA += c.a;
   }
-  return acc / norm;
+  const float W2[4] = float[4](0.0, 1.0/3.0, 2.0/3.0, 1.0);
+  for (int i = 0; i < 4; i++) {
+    float w = W2[i];
+    vec4 c = sampleAt(s - dir * w);
+    acc.g += c.g * (1.0 - w);
+    acc.b += c.b * w;
+    accA += c.a;
+  }
+  return vec4(acc * vec3(0.5, 1.0/3.0, 0.5), accA * (1.0/7.0));
 }
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 vec3 setLum(vec3 c, float l) {
