@@ -107,7 +107,17 @@ Globals: `setBackdrop(target)`, `refreshBackdrop()`, `invalidateAll()`, `resolve
 ## Components
 
 `GlassButton`, `GlassSlider`, `GlassToggle`, `GlassSegmented`, `GlassTabBar`, `GlassStepper`,
-`GlassProgress`, `GlassEffectContainer` and the `Jelly` helper. `GlassEffectContainer(el, { spacing, ...glassOptions })`
+`GlassProgress`, `GlassMenu`, `GlassCCSlider`, `GlassSheet`, `GlassInput`, `GlassEffectContainer` and the `Jelly` helper.
+
+| component | iOS/macOS counterpart | notes |
+|---|---|---|
+| `GlassMenu` | pull-down/context menu | grows out of its anchor button with a spring, folds back; items, separators, destructive rows |
+| `GlassCCSlider` | Control Center volume/brightness | vertical glass block, white fill clipped by the shape, glyph inversion inside the fill |
+| `GlassSheet` | bottom sheet | detents (fractions of window height), flick/drag between them, drag-low dismiss |
+| `GlassInput` | search/text field | magnifier glyph, clear button, focus lift |
+
+All component physics — press growth, knob inertia strain, rubber-band pull — were measured
+frame by frame from iOS 27 screen recordings (`reference/shots/*.mp4`). `GlassEffectContainer(el, { spacing, ...glassOptions })`
 merges the capsule/circle geometry of up to four direct children into one smooth union material while the children keep their own DOM content and hit areas, matching SwiftUI's `GlassEffectContainer` for clustered tools. `Jelly` tracks pointer velocity: slow drags barely deform the shape, fast flicks stretch it
 along the motion and the under-damped springs wobble back on release (`response`, `damping`,
 `stretch`, `maxStretch`, `lag`).
