@@ -573,3 +573,20 @@ setup — extracting that derivation (static disassembly of the glassBackground
 CAFilter host code) is the next binary step. Until then the hybrid
 (sharp→gaussian blend weighted by the binary ramp on raw d) stays, since it
 measures better and keeps the binary weight structure.
+Host-side filter setup (CAFilterContext::glass_background_filter disassembly):
+- inputBlurRadius is packed as input×4×0.375 = input×1.5: runtime input 5
+  becomes 7.5pt effective maximum radius (times the .6333 weight cap ≈ 4.75pt
+  at the deepest point) — the blur is much narrower than the empirically
+  fitted 22-45pt, which means most of the frost width comes from the mip
+  pyramid generation, not the shader radius.
+- A `gaussian_expansion_factor(float)` function participates in radius
+  computation: the mip pyramid levels expand the kernel non-linearly — this
+  is the missing piece that reconciles the narrow shader radius with the
+  wide visual frost (mip level N approximates a gaussian whose sigma grows
+  faster than 2^N box-filtered).
+- Defaults: innerRefractionHeight 60, outerRefractionAmount 100,
+  outerRefractionHeight 25, refractionDistance0/1 -11/-3, refractionOpacity
+  .75, blurRadius input default 30 (×1.5=45), bleedAmount 400.
+- Shader variant bits are computed from which inputs are nonzero (aberration,
+  bleed, shadow) — confirming the clear/regular difference is input-driven,
+  not a different shader.

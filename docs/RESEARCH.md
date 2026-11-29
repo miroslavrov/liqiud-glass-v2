@@ -290,3 +290,11 @@ refraction shader, sqrt lens, key/fill rim) is the same shape as both
 implementations; the remaining differences are curve exponents and weights,
 which we take from the Apple binary rather than Figma where they conflict,
 since the target is pixel-parity with iOS/macOS, not with Figma.
+
+### Host-side filter setup (QuartzCore `CAFilterContext::glass_background_filter`, ARM64 disassembly)
+
+The CAFilter inputs are repacked host-side before reaching the shader:
+- `inputBlurRadius` is scaled by ×4×0.375 (×1.5): the iOS 27 input of 5 becomes a 7.5pt maximum radius, so the wide visual frost cannot come from the shader radius alone.
+- A `gaussian_expansion_factor` scales the mip pyramid generation — mip levels approximate gaussians that widen faster than a box-filtered chain, which is where most of the frost width comes from.
+- Height inputs are inverted host-side (`1/Height`) — the shader multiplies depth by the inverse.
+- Variant bits select aberration/bleed/shadow paths from nonzero inputs; one shader serves all materials.
