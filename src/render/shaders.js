@@ -341,16 +341,34 @@ void main() {
   vec3 N = normalize(vec3(n * slope, 1.0));
   vec3 R = refract(vec3(0.0, 0.0, -1.0), N, 1.0 / uIor);
   vec2 disp = R.xy / max(-R.z, 0.08) * uThickness * uRefract;
+  float outerMix = 0.0;
+  vec2 outerDisp = vec2(0.0);
   if (uLens.w > 0.5) {
     float xr = clamp(e / max(uLens.y, 1e-3), 0.0, 1.0);
     float prof = sqrt(max(xr * (2.0 - xr), 0.0));
     disp = -n * uLens.x * pow(max(1.0 - prof, 0.0), max(uLens.z, 0.1) / 3.0);
+    // QuartzCore's second edge sample uses runtime outer refraction 35/28,
+    // opposite in sign to inner -60/20, mixed by refractionOpacity .6 over
+    // the [-1,0]pt contour band. The 3/4 factor is the displacement-matrix
+    // scale already baked into uLens.x, so keep custom lens depth proportional.
+    float outerHeight = uLens.y * 1.4;
+    float outerAmount = uLens.x * (35.0 / 60.0);
+    float xo = clamp(e / max(outerHeight, 1e-3), 0.0, 1.0);
+    float outerProf = sqrt(max(xo * (2.0 - xo), 0.0));
+    outerDisp = n * outerAmount * max(1.0 - outerProf, 0.0);
+    outerMix = clamp((d + uScale) / max(uScale, 1e-3), 0.0, 1.0) * 0.6;
   }
   if (uMagnify > 1.001) disp -= p * ((uMagnify - 1.0) / uMagnify);
 
   vec4 col;
   if (uDispersion > 0.001) col = sampleSpectral(screen + disp, disp, uDispersion);
   else col = sampleAt(screen + disp);
+  if (outerMix > 0.0) {
+    vec4 outerCol;
+    if (uDispersion > 0.001) outerCol = sampleSpectral(screen + outerDisp, outerDisp, uDispersion);
+    else outerCol = sampleAt(screen + outerDisp);
+    col = mix(col, outerCol, outerMix);
+  }
   vec3 c = col.a > 0.0 ? col.rgb / col.a : vec3(0.0);
   if (uDetail.z > 0.5) {
     vec2 uv = (screen + disp - uRegionSharp.xy) / uRegionSharp.zw;

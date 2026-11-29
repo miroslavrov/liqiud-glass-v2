@@ -480,3 +480,10 @@ Conclusion: keep. The remaining blobs regression is small compared with the bina
 Hypothesis: sampling a mipmapped sharp backdrop with QuartzCore's exact alpha/distance formula would replace the fixed per-element Gaussian blur.
 Result: pattern-light mean regressed 13.34→19.45. A 1.5x radius scale improved only to 17.94; 2x jumped to 43.34 because the mip pyramid bottoms out. Visually regular glass kept dark stripe detail that native smooths away.
 Conclusion: reverted. The missing piece is not the formula transcription but Apple's source-pyramid construction and the exact interpretation of blur alpha coefficients/texture scale; do not re-enable until those are extracted.
+
+
+### QuartzCore outer-refraction edge mix
+
+Hypothesis: Apple does not use the inner lens sample alone at the contour. `glass_background_all` computes a second sample with the opposite-sign outer lens (`inputOuterRefractionAmount=35`, height 28) and mixes it into the inner face by `inputRefractionOpacity=.6` across the signed-distance threshold band [-1,0].
+Result: pattern light 13.34→13.24, pattern dark 12.38→12.19, blobs dark 4.68→4.62; blobs light changed 5.20→5.25, within noise. The outer amplitude uses the same effective 3/4 displacement-matrix scale as the inner lens (26.25pt vs 45pt at the default runtime values).
+Conclusion: kept, with outer height/amplitude proportional to the measured lens uniforms rather than fixed constants.
