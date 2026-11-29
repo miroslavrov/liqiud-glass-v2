@@ -63,8 +63,13 @@ function scrollInvalidate(event) {
     scrollTimer = setTimeout(() => {
       scrollFrozen = false;
       r.canvas.style.transform = '';
+      const visible = [...instances].some((g) => {
+        const q = g.el.getBoundingClientRect();
+        return q.bottom >= -200 && q.top <= innerHeight + 200 && q.right >= -200 && q.left <= innerWidth + 200;
+      });
+      r.canvas.style.visibility = visible ? '' : 'hidden';
       invalidateAll();
-    }, 140);
+    }, 180);
     return;
   }
   clearTimeout(scrollTimer);
