@@ -389,6 +389,8 @@ export class Glass {
       uRimParams: [0, 0, 1, 0],
       uRimAngle: 0,
       uColorLut: [0, 0, 0, 0],
+      uFaceCM: [0, 0, 0, 0],
+      uFaceFill: [0, 0, 0, 0],
       uMergeA: new Array(16).fill(0),
       uMergeB: new Array(16).fill(0),
       uMerge: [0, 0],
