@@ -84,6 +84,11 @@ export class Jelly {
   // Offset of the finger from where the press started (css px).
   pull(dx, dy) {
     const m = this.o.pullMax;
+    if (!(m > 0)) {
+      this._pull = { x: 0, y: 0 };
+      this.kick();
+      return;
+    }
     const rb = (d) => Math.sign(d) * m * (1 - 1 / ((Math.abs(d) * 0.55) / m + 1));
     this._pull = { x: rb(dx), y: rb(dy) };
     this.kick();
