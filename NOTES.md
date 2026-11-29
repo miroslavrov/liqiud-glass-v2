@@ -452,3 +452,8 @@ What changed: extracted `QuartzCore.framework/default.metallib` AIR modules from
 Numbers: pattern light full comparison mean improved from 11.19 to 10.66. Circle rows: regular 13.95, clear 8.68, tint 9.20; capsule rows regular 12.00, clear 9.39; large continuous rectangles regular 13.19, clear 8.18. The shader compiles and renders in Chrome; no FPS regression measurement yet because the CDP browser was unavailable in this run.
 
 Conclusion: keep the binary-derived geometry. Remaining error is dominated by material/background shading, not by the old ad-hoc superellipse corner model.
+
+
+## Binary runtime inputs and exact lens profile
+
+Runtime extraction now gives exact iOS 27 `glassBackground` inputs (`REVERSE_FACTS.md`). The inner lens formula is the exact QuartzCore square-root profile, not the old cubic approximation. Because `displacement_mat` converts QuartzCore SDF units into texture units, the raw amount is not screen pixels. A first implementation uses the observed quarter-scale conversion: amount `60*0.25=15pt`, height `20pt`. This makes the clear rows show the same strong edge text warping as native instead of the previous too-weak cosmetic lens. RMSE is temporarily worse on patterned scenes (`pattern light mean 18.12`, `pattern dark 17.38`) because phase/scale transform is not fully reconstructed; blobs are essentially unchanged (`light 5.14`, `dark 4.35`, dark improved). This is a known intermediate state: next decode exact `sdf-distance-scale/bias` and `sdf-gradient-scale/bias` generation.

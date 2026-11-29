@@ -404,7 +404,7 @@ export class Glass {
       // falloff exponent so playground overrides remain live.
       const lensScale = p.depth / (p.depthBase || 30);
       const lensPower = Math.max(1.4, Math.min(5, 3 + ((p.splayBase ?? 20) - p.splay) / 50));
-      U.uLens = [Math.min(L.aMax, L.aK * size) * k * ms.gain * lensScale, Math.min(L.bMax, L.b0 + L.bK * size) * k * lensScale, lensPower, 1];
+      U.uLens = [15 * k * ms.gain * lensScale, 20 * k * lensScale, lensPower, 1];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);
       U.uLutSat = ms.tone.sat;
       if (this.options.saturation == null) U.uSaturation = 1;

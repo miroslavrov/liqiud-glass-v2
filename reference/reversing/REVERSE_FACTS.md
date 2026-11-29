@@ -262,3 +262,41 @@ The small lens spec object is a Swift object whose numeric fields are not expose
 ```
 
 Their field mapping is still unresolved because Swift field metadata is not exposed through the ObjC ivar list.
+
+## Runtime material matrix and highlight inputs
+
+After adding the QuartzCore key names to the probe, a live `glassBackground` filter exposed these exact values. They were identical in simple `regular`, `clear` and blue-tinted `UIVisualEffectView` probes, so the public style difference is either resolved elsewhere in the material pipeline or the probe is still missing a later mutation:
+
+```text
+inputFaceColorMatrixBlack=0.4
+inputFaceColorMatrixWhite=1.03
+inputFaceColorMatrixSaturation=1.2
+inputFaceColorMatrixFillColor=white alpha 0.2
+inputFaceColorMatrixMaxLuma=1
+inputFaceColorMatrixMaxLumaSDR=0.94
+inputBleedColorMatrixBlack=0.9
+inputBleedColorMatrixWhite=1
+inputBleedColorMatrixSaturation=1.2
+inputShadowColorMatrixBlack=0
+inputShadowColorMatrixWhite=1
+inputShadowColorMatrixSaturation=1
+inputShadowColorMatrixFillColor=black alpha 0.3
+inputKeyFillHighlightHeight=0.5333333333333333
+inputKeyFillHighlightAngle=pi/2
+inputKeyFillHighlightSpread=1.675516081914556
+inputKeyFillHighlightAmount=0.4
+inputKeyFillHighlightEffectOffset=-0.5333333333333333
+inputKeyFillHighlightColorBias=-0.3
+```
+
+The background shader uses the inner lens as:
+
+```text
+depth = -d   // positive inside, because SDF red is negative inside
+x = saturate(depth * inner_refraction_inv_height)
+profile = sqrt(x * (2 - x))
+refracted_uv = source_uv + transformed_normal * inner_refraction_amount * (1 - profile)
+lens_distance = d + inner_refraction_amount * (1 - profile)
+```
+
+`lens_distance` then drives the mip blur radius through the four `blur_alpha`/`blur_dist` coefficients. The blurred sample is colour-matrixed afterwards; clear/regular cannot be modelled correctly by simply choosing different global Gaussian blur strengths.

@@ -184,9 +184,10 @@ func describeAny(_ obj: Any, depth: Int = 0) -> String {
   if let o = obj as? NSObject, (NSStringFromClass(type(of: o)).contains("CAFilter") || NSStringFromClass(type(of: o)).contains("CASDF")) {
     s += "\n" + runtimeClassInfo(NSStringFromClass(type(of: o)))
     s += memoryDump(o, bytes: 128)
+    if NSStringFromClass(type(of: o)) == "CAFilter" { s += caFilterAttrs(o) }
   }
   if let o = obj as? NSObject {
-    for key in ["name", "type", "inputInnerRefractionAmount", "inputInnerRefractionHeight", "inputOuterRefractionAmount", "inputOuterRefractionHeight", "inputRefractionDistance0", "inputRefractionDistance1", "inputRefractionOpacity", "inputBlurRadius", "inputBlurOpacity0", "inputBlurOpacity1", "inputBlurOpacity2", "inputBlurOpacity3", "inputBlurDistance0", "inputBlurDistance1", "inputBlurDistance2", "inputBlurDistance3", "inputFaceOpacity", "inputBleedAmount", "inputBleedHeight", "inputBleedOpacity", "inputBleedBlurRadius", "inputBleedDistance0", "inputBleedDistance1", "inputBleedDarkenBlend", "inputShadowAmount", "inputShadowHeight", "inputShadowOpacity", "inputShadowBlurRadius", "inputShadowRadius", "inputShadowDistanceOffset", "inputShadowVibrancyContribution", "inputAberrationAmount", "inputAberrationHeight", "inputAberrationOffset", "inputAberrationAngle", "inputRefractionAmount", "inputRefractionHeight", "inputRefractionOffset", "inputEdgeStart", "inputEdgeEnd", "inputEdgeOpacityStart", "inputEdgeOpacityEnd", "angle", "curvature", "height", "maskOffset", "amount", "color", "global", "spread", "diffuseAmountScale", "diffuseHeightScale", "diffuseSpreadScale", "fillAmount", "fillAngle", "fillColor", "fillHeight", "fillHeightOffset", "fillHeightScale", "fillSpread", "fillSpreadOffset", "fillSpreadScale", "keyAmount", "keyAngle", "keyColor", "keyHeight", "keyHeightOffset", "keyHeightScale", "keySpread", "keySpreadOffset", "keySpreadScale"] {
+    for key in ["name", "type", "inputInnerRefractionAmount", "inputInnerRefractionHeight", "inputOuterRefractionAmount", "inputOuterRefractionHeight", "inputRefractionDistance0", "inputRefractionDistance1", "inputRefractionOpacity", "inputBlurRadius", "inputBlurOpacity0", "inputBlurOpacity1", "inputBlurOpacity2", "inputBlurOpacity3", "inputBlurDistance0", "inputBlurDistance1", "inputBlurDistance2", "inputBlurDistance3", "inputFaceOpacity", "inputBleedAmount", "inputBleedHeight", "inputBleedOpacity", "inputBleedBlurRadius", "inputBleedDistance0", "inputBleedDistance1", "inputBleedDarkenBlend", "inputShadowAmount", "inputShadowHeight", "inputShadowOpacity", "inputShadowBlurRadius", "inputShadowRadius", "inputShadowDistanceOffset", "inputShadowVibrancyContribution", "inputFaceColorMatrixBlack", "inputFaceColorMatrixWhite", "inputFaceColorMatrixSaturation", "inputFaceColorMatrixFillColor", "inputFaceColorMatrixMaxLuma", "inputFaceColorMatrixMaxLumaSDR", "inputBleedColorMatrixBlack", "inputBleedColorMatrixWhite", "inputBleedColorMatrixSaturation", "inputBleedColorMatrixFillColor", "inputShadowColorMatrixBlack", "inputShadowColorMatrixWhite", "inputShadowColorMatrixSaturation", "inputShadowColorMatrixFillColor", "inputKeyFillHighlightHeight", "inputKeyFillHighlightAngle", "inputKeyFillHighlightSpread", "inputKeyFillHighlightAmount", "inputKeyFillHighlightEffectOffset", "inputKeyFillHighlightColorBias", "inputRefractionAngle", "inputAberrationAmount", "inputAberrationHeight", "inputAberrationOffset", "inputAberrationAngle", "inputRefractionAmount", "inputRefractionHeight", "inputRefractionOffset", "inputEdgeStart", "inputEdgeEnd", "inputEdgeOpacityStart", "inputEdgeOpacityEnd", "angle", "curvature", "height", "maskOffset", "amount", "color", "global", "spread", "diffuseAmountScale", "diffuseHeightScale", "diffuseSpreadScale", "fillAmount", "fillAngle", "fillColor", "fillHeight", "fillHeightOffset", "fillHeightScale", "fillSpread", "fillSpreadOffset", "fillSpreadScale", "keyAmount", "keyAngle", "keyColor", "keyHeight", "keyHeightOffset", "keyHeightScale", "keySpread", "keySpreadOffset", "keySpreadScale"] {
       let isFilter = NSStringFromClass(type(of: o)).contains("CAFilter")
       if (isFilter || o.responds(to: NSSelectorFromString(key))), let v = o.value(forKey: key) { s += " \(key)=\(v);" }
     }
@@ -263,7 +264,7 @@ func runtimeClassInfo(_ name: String) -> String {
   }
   count = 0
   if let list = class_copyIvarList(cls, &count) {
-    for i in 0..<Int(count) { s += "  IVAR \(String(cString: ivar_getName(list[i])!)))\n" }
+    for i in 0..<Int(count) { s += "  IVAR \(String(cString: ivar_getName(list[i])!))@0x\(String(ivar_getOffset(list[i]), radix: 16))\n" }
     free(list)
   }
   return s
@@ -321,4 +322,19 @@ func memoryObjects(_ obj: NSObject) -> String {
     }
   }
   return s + "\n"
+}
+
+func caFilterAttrs(_ obj: NSObject) -> String {
+  let base = Unmanaged.passUnretained(obj).toOpaque()
+  var v: UInt64 = 0
+  memcpy(&v, base.advanced(by: 0x28), 8)
+  guard v > 0x10000, let ptr = UnsafeRawPointer(bitPattern: UInt(v)) else { return "  ATTR missing\n" }
+  let x = Unmanaged<AnyObject>.fromOpaque(ptr).takeUnretainedValue()
+  var s = "  ATTR \(type(of: x)) \(x)\n"
+  if let d = x as? NSDictionary {
+    for k in d.allKeys.sorted(by: { String(describing: $0) < String(describing: $1) }) {
+      s += "  ATTRKV \(k)=\(String(describing: d[k]))\n"
+    }
+  }
+  return s
 }
