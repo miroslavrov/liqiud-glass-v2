@@ -541,3 +541,10 @@ without visible improvement; reverted. The binary direction/magnitude decode
 (direction = lens displacement direction in texture space, magnitude scaled
 by (1-prof) lens profile) stays recorded here for a future pass; the tap
 length scale factor is not yet derived from the binary, only its structure.
+Dark-mode material: applying a guessed dark YCC matrix (black=0, white=.55,
+sat=1.25) in place of the empirical dark fill stack REGRESSED dark capsules
+(cap-regular 19.5 -> 31.3); reverted. The correct dark-matrix values must be
+extracted at runtime with the device in dark appearance — the light-mode
+matrix (black=.4, white=1.03) is verified, the dark one is still unknown.
+Dark probe shots exist under reference/probe/shots/A-regular-d1-*.png for a
+future fit.
