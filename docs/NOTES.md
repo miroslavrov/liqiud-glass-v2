@@ -30,3 +30,8 @@
 - lod +1 bias experiment (Apple 4x-prescale hypothesis): no RMSE change (16.30) — reverted.
   Apple's true mip generation (4x4 box prefilter to 8px grid + 13-tap per level) still
   open; needs exact kernel coefficients — extract from RenderBox fc_generic assembly.
+- APPLE PYRAMID LANDED: exact 13-tap kernel per mip level (center .105497, axial a=1.960085 texels
+  ×4 at .090186, diagonals ×4 at .077098, axial b=3.920676 ×4 at .056341 — weights sum 1.0, from
+  QuartzCore BlurStateCompute via liquid-glass-ref PR#89 port). Replaces generateMipmap box chain.
+  RMSE light 16.30->15.98, dark 16.49->15.52, FPS unchanged 16.55. Kernel texels are in units of
+  the SOURCE level each pass — chain compounds gaussian-ish.
