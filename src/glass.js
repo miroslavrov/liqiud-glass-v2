@@ -379,6 +379,7 @@ export class Glass {
       uMergeA: new Array(16).fill(0),
       uMergeB: new Array(16).fill(0),
       uMerge: [0, 0],
+      uMagnify: this.options.magnify ?? 1,
     };
     const ms = p.measured;
     if (ms) {

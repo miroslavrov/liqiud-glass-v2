@@ -88,6 +88,7 @@ uniform float uGlare;
 uniform vec4 uShadow;
 uniform float uOpacity;
 uniform vec4 uLens;        // measured lens: A, b (screen px), exponent, enabled
+uniform float uMagnify;     // control-lens magnification ratio (1 = none)
 uniform sampler2D uRimLut;
 uniform sampler2D uOuterLut;
 uniform vec4 uRimParams;   // measured edge light: table, scale, width scale, enabled
@@ -304,6 +305,7 @@ void main() {
   vec3 R = refract(vec3(0.0, 0.0, -1.0), N, 1.0 / uIor);
   vec2 disp = R.xy / max(-R.z, 0.08) * uThickness * uRefract;
   if (uLens.w > 0.5) { float q = max(1.0 - e / max(uLens.y, 1e-3), 0.0); float fall = q * q * q; if (abs(uLens.z - 3.0) > 0.001) fall = pow(q, uLens.z); disp = -n * uLens.x * fall; }
+  if (uMagnify > 1.001) disp -= p * ((uMagnify - 1.0) / uMagnify);
 
   vec4 col;
   if (uDispersion > 0.001) col = sampleSpectral(screen + disp, disp, uDispersion);
