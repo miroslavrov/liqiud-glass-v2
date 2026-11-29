@@ -62,6 +62,17 @@ Or declaratively: `<div data-glass="clear" data-glass-radius="capsule"></div>` +
 Open `demo/index.html` (any static server, e.g. `python3 -m http.server`) for the playground and
 `demo/compare.html` for the side-by-side iOS comparison. `demo/ios-controls.html`, `demo/ios-buttons.html`, and `demo/ios-tabbar.html` reproduce the measured native control layouts.
 
+## How close it is
+
+Left: iOS 27 Simulator running native `UIGlassEffect`. Right: this library in Chrome, same scene.
+
+![iOS 27 vs web comparison](docs/img/cmp-glass.png)
+
+Device references for every element (buttons, controls, tab bar, both backgrounds, light + dark)
+live in [`reference/shots/`](reference/shots/) and are reproduced live by `demo/compare.html` —
+the diff harness scores them per element (`tools/diff.sh`). Current full-scene mean RMSE:
+pattern 12.5 light / 11.7 dark, blobs 5.0 light / 3.9 dark (0–255 scale), at 16.6 ms avg frame time.
+
 ## Materials
 
 | variant | use | Figma Glass (light, refraction, depth, dispersion, frost, splay) |
