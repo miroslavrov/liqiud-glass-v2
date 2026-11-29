@@ -68,6 +68,8 @@ uniform sampler2D uTex;
 uniform sampler2D uSharp;
 uniform vec4 uRegion;
 uniform vec4 uRegionSharp;
+uniform vec4 uAp[19];
+uniform float uApLod;
 uniform vec4 uMipBlur; // x radius css px, z enabled
 uniform vec4 uBlurA;   // QuartzCore blur_alpha0..3
 uniform vec4 uBlurD;   // QuartzCore blur_dist0..3
@@ -371,6 +373,65 @@ float measuredRim(vec2 n, float e) {
   return ((q * 320.0 - 160.0) / 255.0) * uRimParams.y;
 }
 
+
+// ---- Apple glass_background pipeline (ported exact, captured uniforms) ----
+float apRamp(float x, float a, float b) { return abs(b - a) > 1e-6 ? clamp((x - a) / (b - a), 0.0, 1.0) : step(a, x); }
+float apCirc(float s) { return 1.0 - sqrt(max((2.0 - s) * s, 0.0)); }
+float apErfc(float x) {
+  float y = x * 0.70710678, y2 = y * y;
+  float e = sqrt(1.0 - exp(-y2 * (1.2732395 + 0.147 * y2) / (1.0 + 0.147 * y2)));
+  return 0.5 - 0.5 * sign(y) * e;
+}
+vec4 apTexA(vec2 sc, float r) {
+  float lod = max(0.0, log2(max(r, 1e-3) < 2.0 ? r * 0.5 + 1.0 : r)) + uApLod;
+  vec2 suv = (sc - uRegionSharp.xy) / uRegionSharp.zw;
+  return textureLod(uSharp, vec2(suv.x, 1.0 - suv.y), max(lod, 0.0));
+}
+vec3 apUn(vec4 c) { return c.a > 1e-4 ? c.rgb / c.a : vec3(0.0); }
+vec3 apM(vec3 c, int i) { return vec3(dot(uAp[i].rgb, c), dot(uAp[i + 1].rgb, c), dot(uAp[i + 2].rgb, c)) + vec3(uAp[i].w, uAp[i + 1].w, uAp[i + 2].w); }
+float apLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 apFace(vec3 c) {
+  float l = apLum(c);
+  float k = clamp(1.0 - l * uAp[12].w, 0.0, 1.0);
+  vec3 cl = mix(vec3(k * l), k * c, (1.0 - k) * 0.3 + 1.0);
+  return apM(cl, 6);
+}
+vec3 apGlass(vec2 screenPt, float d, vec2 n) {
+  float r1 = uAp[0].x * apCirc(clamp(-d * uAp[0].y, 0.0, 1.0));
+  vec2 s1 = screenPt + r1 * n;
+  float x = r1 + d;
+  float R = (uAp[2].x - uAp[2].y * apRamp(x, uAp[3].x, uAp[3].y) - uAp[2].z * apRamp(x, uAp[3].y, uAp[3].z) - uAp[2].w * apRamp(x, uAp[3].z, uAp[3].w)) * uAp[1].z;
+  vec3 c = apUn(apTexA(s1, R));
+  if (uAp[17].w + uAp[17].y + uAp[17].z > 0.0) {
+    vec3 F = apUn(apTexA(s1, uAp[17].x));
+    c = mix(uAp[17].y * max(c, F) + uAp[17].z * min(c, F) + (1.0 - uAp[17].y - uAp[17].z) * c, F, uAp[17].w);
+  }
+  float w2 = uAp[1].w * apRamp(d, uAp[1].x, uAp[1].y);
+  if (w2 > 0.0) {
+    float r2 = uAp[0].z * apCirc(clamp(-d * uAp[0].w, 0.0, 1.0));
+    c = mix(c, apUn(apTexA(screenPt + r2 * n, R)), w2);
+  }
+  c = mix(c, apFace(c), uAp[16].w);
+  float r3 = uAp[4].y * apCirc(clamp(-d * uAp[4].z, 0.0, 1.0));
+  vec3 c3 = apM(apUn(apTexA(screenPt + r3 * n, uAp[4].x)), 9);
+  float q = uAp[5].z * apLum(c) + uAp[5].w;
+  float amt = pow(q * q * apRamp(d, uAp[5].x, uAp[5].y), 2.0) * uAp[4].w;
+  c = mix(c, c3, clamp(amt, 0.0, 1.0));
+  return min(c, vec3(uAp[18].z));
+}
+float apRim(float d, float cov, vec2 n) {
+  if (uAp[15].z <= 0.0 || cov >= 1.0) return 0.0;
+  float fw = 1.0 / uDpr;
+  float sd = d + uAp[13].y;
+  if (sd >= 0.5 * fw) return 0.0;
+  float w = (1.0 - cov) * clamp(-sd / fw + 0.5, 0.0, 1.0);
+  float k = dot(uAp[15].xy, n);
+  vec2 xx = clamp((vec2(k, -k) - uAp[15].w) / max(1.0 - uAp[15].w, 1e-6), 0.0, 1.0) * w;
+  xx /= max(uAp[13].x * (1.0 - xx) + 1.0, 1e-6);
+  return xx.x + xx.y;
+}
+// ---- end Apple pipeline ----
+
 void main() {
   vec2 local = vPos * uCanvasSize;
   vec2 p = local - uCenter;
@@ -388,6 +449,35 @@ void main() {
     n0 = length(g) > 1e-5 ? normalize(g) : vec2(0.0, 1.0);
   }
 
+  if (uAp[18].w > 0.5) {
+    // Apple glass_background pipeline: exact port with captured uniforms
+    vec2 gg = sdfGrad(p);
+    vec2 ng = length(gg) > 1e-5 ? normalize(gg) : vec2(0.0);
+    vec2 ov = vec2(p.x, p.y * uHalf.x / max(uHalf.y, 1e-3));
+    vec2 no = length(ov) > 1e-5 ? normalize(ov) : vec2(0.0);
+    vec2 nm = mix(ng, no, uAp[18].y);
+    vec2 an = length(nm) > 1e-5 ? normalize(nm) : vec2(0.0);
+    vec3 ca = apGlass(screen, d, an);
+    float ds2 = sdf(p + uAp[14].zw);
+    float ring = uAp[14].x * max(apErfc(ds2 / uAp[13].w) - apErfc((ds2 + uAp[13].z) / uAp[13].w), 0.0);
+    vec4 g = vec4(clamp(ca, 0.0, 1.0) * a, a) * (1.0 - ring) + vec4(0.0, 0.0, 0.0, ring * a);
+    float rimv = apRim(d, cover(d), an);
+    if (rimv > 1e-6) {
+      float A = g.a;
+      vec3 sub = vec3(0.0);
+      if (A < 1.0) {
+        vec3 base = apUn(apTexA(screen, 0.0));
+        vec3 fc = apFace(base);
+        if (uAp[12].z > 0.5) fc = uAp[12].x < 0.0 ? min(fc, base) : max(fc, base);
+        g.rgb += mix(base, fc, uAp[16].w * rimv) * (1.0 - A);
+        g.a = A + (1.0 - A) * rimv * uAp[12].y;
+        sub = base;
+      }
+      g.rgb = (1.0 + uAp[12].x * rimv * (3.0 - 2.0 * g.rgb)) * g.rgb - (1.0 - g.a) * sub;
+    }
+    o = g * uOpacity;
+    return;
+  }
   // Outside terms contribute only inside the anti-aliased contour or beyond it.
   vec4 outside = vec4(0.0);
   if (a < 0.999) {
