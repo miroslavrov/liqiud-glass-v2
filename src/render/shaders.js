@@ -261,7 +261,9 @@ vec4 sampleMip(vec2 s, float dist, vec2 n) {
   acc += textureLod(uSharp, uv - vec2(o.x, 0.0), lod - 1.0) * 0.125;
   acc += textureLod(uSharp, uv + vec2(0.0, o.y), lod + 1.0) * 0.125;
   acc += textureLod(uSharp, uv - vec2(0.0, o.y), lod + 1.0) * 0.125;
-  return acc;
+  // iOS frost leaks ~9% of the sharp signal coherently at every wavelength
+  // (measured xcorr 0.94) — the kernel is a mixture, not a pure blur.
+  return mix(textureLod(uSharp, uv, max(0.0, lod - 2.5)), acc, 0.9);
 }
 // Figma-style spectral sampling: eight triangularly weighted taps, with the
 // color channels taken from the leading, center and trailing samples.
