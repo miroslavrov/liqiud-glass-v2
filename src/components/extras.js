@@ -393,6 +393,7 @@ const ALERTCSS = `
 .lg-alertback{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center}
 .lg-alert{position:relative;isolation:isolate;width:270px;border-radius:30px;overflow:visible;font:400 13px/1.35 -apple-system,system-ui,sans-serif;color:#1c1c1e;padding:20px 16px 14px}
 .lg-dark .lg-alert{color:#fff}
+@media (prefers-color-scheme: dark){.lg-alert{color:#fff}.lg-alert .lg-amsg{color:rgba(235,235,245,.8)}.lg-alert .lg-acts button{background:rgba(120,120,128,.24);color:#fff}.lg-sheet{color:#fff}.lg-banner{color:#fff}.lg-window{color:#fff}}
 .lg-alert .lg-atitle{position:relative;z-index:1;font-weight:600;font-size:17px;text-align:left}
 .lg-alert .lg-amsg{position:relative;z-index:1;text-align:left;padding:3px 0 0;color:rgba(60,60,67,.85)}
 .lg-dark .lg-alert .lg-amsg{color:rgba(235,235,245,.8)}
@@ -429,14 +430,15 @@ export class GlassBanner {
     this.el.setAttribute('role', 'status');
     this.el.setAttribute('aria-live', 'polite');
     if (this.o.icon) { const i = el('div', 'lg-bicon', this.el); i.innerHTML = this.o.icon; }
-    const tx = el('div', 'lg-btext', this.el);
-    const t = el('div', 'lg-btitle', tx); t.textContent = this.o.title;
-    if (this.o.subtitle) { const st = el('div', 'lg-bsub', tx); st.textContent = this.o.subtitle; }
+    this._tx = el('div', 'lg-btext', this.el);
     this.glass = null;
     this._timer = null;
   }
   present(parent = document.body) {
     parent.append(this.el);
+    // populate after insertion so live-region observers see a content update
+    const t = el('div', 'lg-btitle', this._tx); t.textContent = this.o.title;
+    if (this.o.subtitle) { const st = el('div', 'lg-bsub', this._tx); st.textContent = this.o.subtitle; }
     this.glass = new Glass(this.el, { variant: 'regular', radius: 28, overflow: 24, composite: 'element', ...this.o.glass });
     const h = () => Math.max(this.el.offsetHeight + 40, 80);
     this.el.style.transform = `translateY(${-h()}px)`;
