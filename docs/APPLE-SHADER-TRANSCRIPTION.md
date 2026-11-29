@@ -151,3 +151,42 @@ vec4 aberrate(sampler2D tex, vec2 pos, vec2 dir, float lod, vec2 texel) {
 // 5. color matrix face: rgb' = face_cm rows; composite fill at face_opacity
 // 6. rim bands: key/fill highlight windows via rimBand on angular projection
 // 7. edge bleed: bleed color matrix + band outside; ring shadow; drop shadow
+
+## SDF texture contract and sampling prologue (glass_background_base_tex)
+
+The SDF texture layout is fully confirmed by the prologue:
+
+- **R** = signed distance in pt (positive outside), **G/B** = normal.xy, **A** = shape mask.
+- Coverage AA: `fw = max(fwidth(d), 1e-4)`, `cov = sat(0.5 − d/fw)`, effective coverage `c = cov · mask`.
+- When `c < 1`: the SDF is re-sampled at `pos + uniforms[13].xy` — the **edge-bleed sample offset** (fields 13, vec2).
+- When shadow enabled (field 49 > 0 and coverage>0 or field 50 < 1): re-sampled at `pos + uniforms[46].xy` — the **shadow sample offset**.
+- `glass_background_base(pos, bleedSample, shadowSample, d, fw, normal, cov·mask, mask, …)` — all downstream logic uses these.
+
+## Ring / drop shadow (fields 47–56)
+
+- field 52 > 0 gates the shadow pass; field 49·(cov or bleedSample) gates visibility.
+- `invFw = 1/fw`; softness profile: `t = sat((−(d + field55) + field52)·invFw + 0.5)` style smoothstep coverage over the derivative width; a second factor `sat((−(d+field55))·invFw + 0.5)`.
+- field 53 = shadow sharpness, `1/max(1−sharpness, eps)` scales; field 51.xy = shadow direction vector, `dot(dir, normal)` gives the angular projection.
+- Per-side intensities: `sat((±proj − sharpness)/(1−sharpness))`, scaled by coverage product `mix(sharpnessGate,…)` — the shadow appears on one side of the shape following the light direction.
+- field 54 = shadow radius/darkness scale; final shadow factor combines both sides additively.
+
+## Edge bleed highlight (fields 47–50) — uses rimProfile
+
+```
+x0 = bleedSample.d / max(field48, eps)          // field48 = bleed width
+x  = (x0 + field47/max(field48,eps)) · K        // K = 0x3F350481 constant
+band = sat(rimProfileh(x) − rimProfileh(x + 1·K-scale))
+intensity = field49 · bleedSample.mask · band · mix(1, cov, field50)
+```
+
+where `rimProfileh` is the exact half-precision polynomial (`t=sat(x·0.25+0.5); h=4t−2; p=fma(0.00295448,h²,−0.0344543); p=fma(p,h²,0.168213); p=fma(p,h²,−0.560546); p=fma(p,h,0.5)`). field 47 = bleed offset, 48 = bleed width, 49 = bleed opacity, 50 = bleed coverage blend.
+
+## Inner refraction lens (fields 40, 11, 12)
+
+```
+x  = sat(field12 · −(field40 + d))      // field12 = inv height scale, field40 = offset
+cp = sat(sqrt(x·(2−x)))                 // circular profile, exact
+disp = normal · (field11 · (1 − cp))    // field11 = lens strength in pt
+```
+
+Then the backdrop is sampled at `pos + disp` — this is the main inner lens displacement, applied BEFORE blur sampling (displacement-first order confirmed).
