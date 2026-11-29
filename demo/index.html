@@ -81,6 +81,8 @@
       <button id="menuBtn">Actions</button>
       <div id="vol" style="margin-left:24px"></div>
       <div id="bright"></div>
+      <div id="search" style="width:210px;margin-left:auto"></div>
+      <button id="sheetBtn">Sheet</button>
     </div>
   </section>
   <section>
@@ -109,7 +111,7 @@
   <img src="../reference/shots/controls-pattern-d0.png" alt="iOS 27 controls">
 </aside>
 <script type="module">
-import { Glass, setBackdrop, refreshBackdrop, GlassButton, GlassSlider, GlassToggle, GlassSegmented, GlassTabBar, Jelly, GlassMenu, GlassCCSlider } from '../src/index.js';
+import { Glass, setBackdrop, refreshBackdrop, GlassButton, GlassSlider, GlassToggle, GlassSegmented, GlassTabBar, Jelly, GlassMenu, GlassCCSlider, GlassSheet, GlassInput } from '../src/index.js';
 
 const bg = document.getElementById('bg');
 const stage = document.getElementById('stage');
@@ -149,6 +151,15 @@ const menu = new GlassMenu(document.getElementById('menuBtn'), {
     { title: 'Rename', icon: '✎' }, { title: 'Delete', icon: '✕', destructive: true },
   ],
   onSelect: (it) => console.log('menu', it.title),
+});
+new GlassInput(document.getElementById('search'));
+new GlassButton(document.getElementById('sheetBtn'));
+document.getElementById('sheetBtn').addEventListener('click', () => {
+  if (window.__sheet) { window.__sheet.snap(1); return; }
+  const sh = document.createElement('div');
+  sh.innerHTML = '<h3 style="margin:0 0 8px">Glass Sheet</h3><p style="margin:0;opacity:.75">Drag the grabber — flick up or down between detents, drag low to dismiss.</p>';
+  document.body.append(sh);
+  window.__sheet = new GlassSheet(sh, { detents: [0.32, 0.85], onDismiss: () => { window.__sheet = null; sh.remove(); } });
 });
 const vol = new GlassCCSlider(document.getElementById('vol'), { value: 0.62 });
 const bright = new GlassCCSlider(document.getElementById('bright'), {

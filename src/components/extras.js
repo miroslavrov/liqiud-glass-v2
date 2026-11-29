@@ -178,3 +178,141 @@ export class GlassCCSlider {
   }
   destroy() { this.glass.destroy(); }
 }
+
+const SHEETCSS = `
+.lg-sheet{position:fixed;left:0;right:0;bottom:0;z-index:999;isolation:isolate;border-radius:28px 28px 0 0;min-height:120px;touch-action:none;user-select:none;font:400 16px/1.3 -apple-system,system-ui,sans-serif;color:#1c1c1e}
+.lg-dark .lg-sheet{color:#fff}
+.lg-sheet .lg-grab{position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:2.5px;background:rgba(120,120,128,.45);z-index:2}
+.lg-sheet .lg-body{position:relative;z-index:1;padding:26px 18px 18px}
+.lg-input{position:relative;isolation:isolate;display:flex;align-items:center;gap:7px;height:36px;padding:0 10px;border-radius:18px;font:400 16px/1 -apple-system,system-ui,sans-serif;color:#1c1c1e}
+.lg-dark .lg-input{color:#fff}
+.lg-input svg{flex:none;opacity:.55}
+.lg-input input{flex:1;position:relative;z-index:1;border:0;outline:0;background:none;font:inherit;color:inherit;min-width:0}
+.lg-input input::placeholder{color:rgba(60,60,67,.6)}
+.lg-dark .lg-input input::placeholder{color:rgba(235,235,245,.6)}
+.lg-input .lg-clear{flex:none;position:relative;z-index:1;width:16px;height:16px;border:0;border-radius:8px;background:rgba(120,120,128,.28);color:#fff;font-size:11px;line-height:16px;padding:0;cursor:pointer;display:none;text-align:center}
+.lg-input .lg-clear.lg-vis{display:block}
+`;
+let sheetStyled = false;
+function sheetStyle() {
+  if (sheetStyled || typeof document === 'undefined') return;
+  sheetStyled = true;
+  const s = document.createElement('style');
+  s.textContent = SHEETCSS;
+  document.head.append(s);
+}
+
+/**
+ * Bottom sheet in glass. detents: fractions of window height, e.g. [0.35, 0.95].
+ * Drag or flick between detents; dragging below the smallest detent dismisses.
+ */
+export class GlassSheet {
+  constructor(node, o = {}) {
+    sheetStyle();
+    this.o = { detents: [0.4, 0.92], detent: 0, dismissable: true, onDismiss: null, ...o };
+    this.el = node;
+    node.classList.add('lg-sheet');
+    this.grab = el('div', 'lg-grab', node);
+    this.body = el('div', 'lg-body', node);
+    while (node.firstChild !== this.grab && node.firstChild && node.firstChild !== this.body) {
+      const c = node.firstChild;
+      if (c === this.grab || c === this.body) break;
+      this.body.append(c);
+    }
+    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, ...o.glass });
+    this.detentIndex = this.o.detent;
+    let startY = 0, startH = 0, vy = 0, lastT = 0, lastY = 0, id = null;
+    node.addEventListener('pointerdown', (e) => {
+      if (id != null) return;
+      id = e.pointerId;
+      try { node.setPointerCapture(id); } catch {}
+      startY = lastY = e.clientY;
+      startH = node.offsetHeight;
+      vy = 0; lastT = e.timeStamp;
+      node.style.transition = 'none';
+    });
+    node.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      const dy = e.clientY - startY;
+      vy = (e.clientY - lastY) / Math.max(e.timeStamp - lastT, 1) * 1000;
+      lastY = e.clientY; lastT = e.timeStamp;
+      node.style.height = `${Math.max(startH - dy, 80)}px`;
+      this.glass.invalidate();
+    });
+    const end = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      const h = node.offsetHeight / innerHeight;
+      const flick = vy > 500 ? -1 : vy < -500 ? 1 : 0;
+      let target = this.o.detents.reduce((best, d, i) => {
+        const dist = Math.abs(h - d);
+        return dist < best.dist ? { i, dist } : best;
+      }, { i: 0, dist: 1e9 }).i;
+      if (flick) target = clamp(this.detentIndex + flick, 0, this.o.detents.length - 1);
+      if (this.o.dismissable && h < this.o.detents[0] * 0.6) { this.dismiss(); return; }
+      this.snap(target);
+    };
+    node.addEventListener('pointerup', end);
+    node.addEventListener('pointercancel', end);
+    requestAnimationFrame(() => this.snap(this.detentIndex, true));
+  }
+  snap(i, instant) {
+    this.detentIndex = clamp(i, 0, this.o.detents.length - 1);
+    const target = innerHeight * this.o.detents[this.detentIndex];
+    this.el.style.transition = instant ? 'none' : 'height .38s cubic-bezier(.32,.72,.35,1.05)';
+    this.el.style.height = `${target}px`;
+    const t0 = performance.now();
+    const step = () => {
+      this.glass.invalidate();
+      if (performance.now() - t0 < 450) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  present() { this.snap(this.detentIndex); }
+  dismiss() {
+    this.el.style.transition = 'transform .3s cubic-bezier(.5,0,.8,.4)';
+    this.el.style.transform = `translateY(${this.el.offsetHeight + 40}px)`;
+    setTimeout(() => { this.el.style.display = 'none'; this.o.onDismiss?.(); }, 320);
+  }
+  destroy() { this.glass.destroy(); }
+}
+
+/**
+ * iOS-style search / text field in glass: leading magnifier, trailing clear
+ * button, focus lift. options: { placeholder, value, onInput, onSubmit, icon }
+ */
+export class GlassInput {
+  constructor(node, o = {}) {
+    sheetStyle();
+    this.o = { placeholder: 'Search', value: '', onInput: null, onSubmit: null, ...o };
+    this.el = node;
+    node.classList.add('lg-input');
+    const svg = '<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M10 10l3.2 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    const ic = document.createElement('span');
+    ic.innerHTML = svg;
+    ic.style.display = 'contents';
+    node.append(ic);
+    this.input = document.createElement('input');
+    this.input.type = 'text';
+    this.input.placeholder = this.o.placeholder;
+    this.input.value = this.o.value;
+    node.append(this.input);
+    this.clear = document.createElement('button');
+    this.clear.className = 'lg-clear';
+    this.clear.textContent = '✕';
+    this.clear.type = 'button';
+    node.append(this.clear);
+    this.glass = new Glass(node, { variant: 'small', radius: 'capsule', overflow: 20, ...o.glass });
+    this.jelly = new Jelly(this.glass, { maxLag: 2, pullMax: 2 });
+    const sync = () => this.clear.classList.toggle('lg-vis', !!this.input.value);
+    this.input.addEventListener('input', () => { sync(); this.o.onInput?.(this.input.value); });
+    this.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.o.onSubmit?.(this.input.value); });
+    this.clear.addEventListener('click', () => { this.input.value = ''; sync(); this.input.focus(); this.o.onInput?.(''); });
+    this.input.addEventListener('focus', () => this.jelly.press(1.04));
+    this.input.addEventListener('blur', () => { this.jelly.press(1); this.jelly.release(); });
+    sync();
+  }
+  get value() { return this.input.value; }
+  set value(v) { this.input.value = v; this.clear.classList.toggle('lg-vis', !!v); }
+  destroy() { this.glass.destroy(); }
+}
