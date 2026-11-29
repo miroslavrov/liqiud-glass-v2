@@ -118,9 +118,12 @@ vec2 sdfGrad(vec2 p) {
   vec2 q = abs(p) - (uHalf - vec2(uExtent));
   vec2 qp = max(q, 0.0);
   float l = lenN(qp, uN);
-  if (l <= 1e-6) return vec2(0.0);
-  if (abs(uN - 2.0) < 0.001) return sg * qp / l;
-  return sg * pow(qp, vec2(uN - 1.0)) * pow(l, 1.0 - uN);
+  if (l <= 1e-6) {
+    if (q.x >= q.y) return vec2(sg.x, 0.0);
+    return vec2(0.0, sg.y);
+  }
+  vec2 g = abs(uN - 2.0) < 0.001 ? qp / l : pow(qp, vec2(uN - 1.0)) * pow(l, 1.0 - uN);
+  return sg * g;
 }
 vec4 sampleAt(vec2 s) {
   vec2 uv = (s - uRegion.xy) / uRegion.zw;
