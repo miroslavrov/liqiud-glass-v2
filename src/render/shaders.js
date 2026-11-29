@@ -126,7 +126,7 @@ vec3 appleSupercircleSdf(vec2 p, vec2 halfSize, float radius, vec2 style) {
     return vec3(db, gb);
   }
   vec2 pa = abs(p);
-  float corner = base;
+  float corner = mix(base, ar, max(style.x, style.y));
   vec2 inset = pa - halfSize + vec2(corner);
   vec2 qb = pa - halfSize + vec2(base);
   vec2 q = max(vec2(0.0), qb / vec2(base));
@@ -153,16 +153,16 @@ float circleSdf(vec2 p, vec2 halfSize, float extent) {
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - extent;
 }
 float shapeSdf(vec2 p, vec2 halfSize, float extent, float n) {
-  if (n < -0.5) return circleSdf(p, halfSize, extent);
-  return appleSupercircleSdf(p, halfSize, extent, vec2(max(n, 0.0))).x;
+  if (n < -500.0 || abs(n - 2.0) < 0.01) return circleSdf(p, halfSize, extent);
+  return appleSupercircleSdf(p, halfSize, extent, vec2(n)).x;
 }
 vec2 shapeGrad(vec2 p, vec2 halfSize, float extent, float n) {
-  if (n < -0.5) {
+  if (n < -500.0 || abs(n - 2.0) < 0.01) {
     float e = 0.2;
     vec2 g = vec2(circleSdf(p + vec2(e, 0.0), halfSize, extent) - circleSdf(p - vec2(e, 0.0), halfSize, extent), circleSdf(p + vec2(0.0, e), halfSize, extent) - circleSdf(p - vec2(0.0, e), halfSize, extent));
     return length(g) > 1e-5 ? normalize(g) : vec2(0.0, 1.0);
   }
-  return appleSupercircleSdf(p, halfSize, extent, vec2(max(n, 0.0))).yz;
+  return appleSupercircleSdf(p, halfSize, extent, vec2(n)).yz;
 }
 float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / max(k, 1e-3), 0.0, 1.0);
