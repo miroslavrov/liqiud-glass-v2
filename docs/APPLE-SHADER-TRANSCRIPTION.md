@@ -314,3 +314,20 @@ state — matching the measured held-button behaviour ported earlier.
 Final step: unpremultiply, clamp per-channel to the ext color-volume maximum
 (ext3), re-premultiply — Apple's EDR/HDR headroom handling. In SDR this is the
 identity clamp at 1.0.
+
+## Mip pyramid generation (CA::OGL::BlurStateCompute, host side)
+
+Exact symbols found in QuartzCore:
+- `downsample_box_8` — initial downscale with scale factors 8.0/8.0 (both dims),
+  coefficient table at rodata 0x1c3bb1cc0: 8 floats [1,1,1,3,3,1,3,3] (tap positions
+  for the separable box reconstruction — positions 1 and 3 within each 4px half).
+  Uses `compute_pass(TextureFunction=29, w, h, 8.0, 8.0, coeffs, count=8)`.
+- `downsample_blur_2E`, `downsample_blur_4E` — the per-level blur downsamples
+  (each mip level its own filter — the "13 точек" filters the captured pipeline shows).
+- Coefficient tables are in __TEXT rodata (QuartzCore binary at /Users/devin/reversing-ios27/QuartzCore;
+  fileoff = vaddr − 0x1c38a3000 for the TEXT segment).
+
+Note: compute_pass takes scale factors as floats — the pyramid is a chain of
+ARBITRARY-scale blurs, not power-of-two boxes. This is why the frost looks different
+from a binomial mip chain. Extracting exact per-level coefficients: decode
+BlurStateCompute::compute loop that calls these in sequence.
