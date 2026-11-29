@@ -472,7 +472,7 @@ export class Glass {
       U[`uSC${i}`] = s ? [...toRGBA(s.color).slice(0, 3), BLEND_MODES.indexOf(s.mode)] : [0, 0, 0, -1];
     }
 
-    gl.render({ backdrop: bd, blur, out: { x: origin[0], y: origin[1], w: csize[0], h: csize[1], dpr }, ctx: this.ctx, uniforms: U, owner: this, dirty });
+    gl.render({ backdrop: bd, blur, out: { x: origin[0], y: origin[1], w: csize[0], h: csize[1], dpr, pw: pxW, ph: pxH }, ctx: this.ctx, uniforms: U, owner: this, dirty });
   }
 
   // SVG path for the current shape, handy for clip-path on content layers.

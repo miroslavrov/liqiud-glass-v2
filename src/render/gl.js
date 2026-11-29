@@ -506,9 +506,11 @@ export class GLRenderer {
     const MAX = 4096;
     let x = 0, y = 0, row = 0, W = 0;
     for (const j of jobs) {
-      if (x + j.out.w > MAX) { x = 0; y += row; row = 0; }
+      j.ow = j.out.pw || j.out.w;
+      j.oh = j.out.ph || j.out.h;
+      if (x + j.ow > MAX) { x = 0; y += row; row = 0; }
       j.x = x; j.y = y;
-      x += j.out.w; row = Math.max(row, j.out.h); W = Math.max(W, x);
+      x += j.ow; row = Math.max(row, j.oh); W = Math.max(W, x);
     }
     const H = y + row;
     if (W > this.cw || H > this.ch) {
@@ -531,7 +533,7 @@ export class GLRenderer {
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D, this.rimLut);
       this.bindColorLut(j);
-      this.draw(this.glass, null, j.out.w, j.out.h, (u) => {
+      this.draw(this.glass, null, j.ow, j.oh, (u) => {
         gl.uniform1i(u.uTex, 0);
         gl.uniform1i(u.uSharp, 1);
         gl.uniform1i(u.uRimLut, 2);
@@ -555,8 +557,8 @@ export class GLRenderer {
       }, j.x, j.y);
     }
     for (const j of jobs) {
-      j.ctx.clearRect(0, 0, j.out.w, j.out.h);
-      j.ctx.drawImage(this.canvas, j.x, j.y, j.out.w, j.out.h, 0, 0, j.out.w, j.out.h);
+      j.ctx.clearRect(0, 0, j.ow, j.oh);
+      j.ctx.drawImage(this.canvas, j.x, j.y, j.ow, j.oh, 0, 0, j.ow, j.oh);
     }
   }
 }
