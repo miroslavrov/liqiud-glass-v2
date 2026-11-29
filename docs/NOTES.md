@@ -47,3 +47,7 @@
 - After mip fix: apple RMSE 72→41 (pattern d0). Interior of large regular shapes now matches closely (146,245,163 ref vs ~150,229,169).
 - Dominant remaining error: clear variants (rows 0.45/0.8, RMSE 91-117) — captured uniforms are menu-regular only; clear uses different Apple filter inputs we have no capture for. Circles oversaturate cyan (bleed/vibrancy scale wrong for small shapes).
 - lod sweep +-2 barely moves RMSE: blur magnitude is NOT the bottleneck.
+
+### Kernel pyramid debugging (cont.)
+- Feedback-loop theory insufficient: even with scratch-texture two-pass (copy level k-1 to scratch, kernel-filter scratch into level k) mip levels still render black. generateMipmap works fine. Open causes: framebuffer attachment of mip levels failing silently, viewport/uv mismatch in scratch pass, or ANGLEMetal mip-attachment quirk on this GPU. Next debug step: readback pixels of level 1 after one kernel pass in isolation.
+- Practical state: apple pipeline on generateMipmap RMSE 42.1; default path 16.6.
