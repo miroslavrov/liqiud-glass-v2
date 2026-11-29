@@ -290,7 +290,7 @@ void main() {
 
   float e0 = max(-d, 0.0);
   float bez0 = max(uBezel, 0.001);
-  float nBand0 = max(bez0, max(max(uLens.y, uRimParams.w > 0.5 ? 3.0 * uRimParams.z : 0.0), uRim + uTouch.z * 0.15)) + 2.0 * px;
+  float nBand0 = max(max(bez0, uScale), max(max(uLens.y, uRimParams.w > 0.5 ? 3.0 * uRimParams.z : 0.0), uRim + uTouch.z * 0.15)) + 2.0 * px;
   vec2 n0 = vec2(0.0, 1.0);
   if (d > -nBand0 && d < 5.0 / uDpr) {
     vec2 g = sdfGrad(p);
