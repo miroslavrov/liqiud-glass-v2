@@ -548,3 +548,28 @@ extracted at runtime with the device in dark appearance — the light-mode
 matrix (black=.4, white=1.03) is verified, the dark one is still unknown.
 Dark probe shots exist under reference/probe/shots/A-regular-d1-*.png for a
 future fit.
+Binary-exact blur transcription (from glass_background AIR IR, complete):
+- aberrate_texture fully decoded: 7 taps along direction — 3 positive-side at
+  w=1,2/3,1/3 and 4 negative-side at w=0,1/3,2/3,1 — R accumulates with weight
+  w on positive taps, B with weight w on negative taps, G symmetric with (1-w);
+  normalized by <0.5, 1/3, 0.5> (exact weight sums), alpha averaged over 7.
+  Each tap is a 2x2 box at ±(lod × 0.25 texel) sampled at
+  lod = max(0, log2(r<2 ? 1+r/2 : r)) — chromatic dispersion and blur are the
+  SAME loop; non-aberrating path is a single mip tap.
+- Blur radius = w × inputBlurRadius(raw 20) where
+  w = a0 - a1·t0 - a2·t1 - a3·t2, t_i = saturate((dEff - dist_i)/(dist_{i+1} -
+  dist_i)) — NO outer clamp; negative radius degenerates to lod 0 (sharp).
+  Maximum weight .6333 in deep interior, zero/negative at rim: blur peaks in
+  the middle of the shape, exactly the zero-at-rim behaviour.
+- dEff = d + u1·(1 - circleProf), circleProf = sat(sqrt(x·(2-x))) with
+  x = sat(u2·(-d)) — a circular lens profile, u2 ≈ 1/Height.
+- Sample position = pos + residual·lensDir where residual = u1·(1-prof), so
+  sample shift + visible displacement sum to the constant u1.
+Wiring this verbatim with our uniforms REGRESSED RMSE (26.6 vs 18.7 hybrid,
+best at resid scale 0.15 = 21.1, monotonically worse as resid grows): the
+residual magnitude depends on uniforms[1]/[2], which are NOT the raw CAFilter
+inputs but host-side preprocessed values computed in QuartzCore's filter
+setup — extracting that derivation (static disassembly of the glassBackground
+CAFilter host code) is the next binary step. Until then the hybrid
+(sharp→gaussian blend weighted by the binary ramp on raw d) stays, since it
+measures better and keeps the binary weight structure.
