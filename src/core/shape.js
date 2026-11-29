@@ -59,7 +59,8 @@ export function sdfCorner(radius, smoothing, w, h) {
   const isCapsule = r >= budget - 0.01;
   // QuartzCore's continuous-corner SDF receives the public corner radius
   // directly and internally expands it by its own supercircle constant.
-  return isCapsule ? { extent: budget, n: 2 } : { extent: r, n: 0 };
+  const tuned = r * Math.max(0.2, 1 + 0.8 * (effectiveSmoothing - 0.6));
+  return isCapsule ? { extent: budget, n: 2 } : { extent: Math.min(budget, tuned), n: 0 };
 }
 
 export function resolveRadius(radius, w, h) {
