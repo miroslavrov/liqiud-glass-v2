@@ -325,6 +325,7 @@ export class Glass {
 
     const k = rect.width / lw;
     let dpr = Math.min(devicePixelRatio || 1, this.options.maxDpr || 3);
+    const APPLE_ON = (this.options.apple ?? (typeof location !== 'undefined' && /[?&]apple=1/.test(location.search))) ? 1 : 0;
     const inMotion = !!(this._animators.size || performance.now() < motionUntil);
     if (inMotion) dpr = Math.min(dpr, scrollFrozen ? (this.options.scrollDpr ?? 1) : (this.options.motionDpr ?? 1));
     const d = this.deform;
@@ -332,7 +333,7 @@ export class Glass {
     // Canvas only needs to cover the deformed shape plus the 1-2px outer rim.
     const needX = Math.max(0, (lw * (d.sx * d.scale - 1)) / 2) + Math.abs(d.x);
     const needY = Math.max(0, (lh * (d.sy * d.scale - 1)) / 2) + Math.abs(d.y);
-    const pad = Math.ceil((Math.max(needX, needY, this.options.overflow || 0) + 4) / 8) * 8;
+    const pad = Math.ceil((Math.max(needX, needY, this.options.overflow || 0, APPLE_ON ? 100 * k + Math.min(lw, lh) * 0.35 : 0) + 4) / 8) * 8;
     const radiusPx = resolveRadius(this.options.radius, lw, lh);
     const sh = `${shadow[2]}px ${shadow[3]}px ${shadow[1]}px rgba(0,0,0,${shadow[0] * (this.options.opacity ?? 1)})|${radiusPx}px|translate(${d.x}px,${d.y}px) scale(${d.sx * d.scale},${d.sy * d.scale})`;
     if (this._sh !== sh) {
@@ -372,7 +373,6 @@ export class Glass {
     blur = (p.variant === 'clear' ? 5 : (p.scheme === "dark" ? 15 : 25)) * k;
     const a = ((p.light.angle - 90) * Math.PI) / 180;
 
-    const APPLE_ON = (this.options.apple ?? (typeof location !== 'undefined' && /[?&]apple=1/.test(location.search))) ? 1 : 0;
     // Apple glass_background uniforms — captured in the iOS 27 simulator (GPU readback).
     const mloc = minHalf * 2;
     const outer = 0.25 * mloc, bleed = 0.35 * mloc;
@@ -466,7 +466,7 @@ export class Glass {
       // iOS clear glass is not sharp: sine probes show ~50% amplitude at
       // 5-10pt wavelengths — a smaller blur radius than regular's frost.
       U.uMipBlur = [(p.variant === 'clear' ? 7 : 45) * k, 0, 1, 0];
-      U.uAp = ap; U.uApLod = 0;
+      U.uAp = ap; U.uApLod = 0.0;
       U.uBlurA = [0.6333333, 0.3166667, 0.5, 1];
       U.uBlurD = [-400, -1, 0, 0];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);

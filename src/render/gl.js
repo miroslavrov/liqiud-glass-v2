@@ -370,7 +370,9 @@ export class GLRenderer {
       });
     }
     gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
-    this.buildPyramid(e.t.tex, e.t.w, e.t.h);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 1000);
+    gl.generateMipmap(gl.TEXTURE_2D);
     return e;
   }
 
@@ -385,10 +387,11 @@ export class GLRenderer {
     const tag = this.apkTag.get(tex) || {};
     gl.bindTexture(gl.TEXTURE_2D, tex);
     if (tag.w !== w || tag.h !== h) {
-      for (let k = 1; k < N; k++) {
+      const NK = Math.floor(Math.log2(Math.min(w, h))) + 1;
+      for (let k = 1; k < NK; k++) {
         gl.texImage2D(gl.TEXTURE_2D, k, gl.RGBA8, Math.max(1, w >> k), Math.max(1, h >> k), 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       }
-      this.apkTag.set(tex, { w, h });
+      this.apkTag.set(tex, { w, h, nk: NK });
     }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
