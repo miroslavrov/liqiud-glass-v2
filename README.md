@@ -56,7 +56,7 @@ Open `demo/index.html` (any static server, e.g. `python3 -m http.server`) for th
 | `motionColorLut` | `false` | keep the exact RGB LUT active during motion; by default motion uses the cheaper close approximation and stationary frames are exact |
 | `motionDpr` | `0.5` | transient render resolution while scrolling/dragging; stationary frames restore full `maxDpr` quality |
 | `fills`, `inner`, `shadow`, `rim`, `stroke` | preset | Figma layer stack overrides |
-| `opacity`, `backdrop`, `overflow`, `maxDpr` | – | rendering |
+| `opacity`, `backdrop`, `overflow`, `maxDpr`, `magnify` | – | rendering and control-lens magnification |
 
 Methods: `set(options)`, `setDeform({ sx, sy, x, y, scale })`, `setTouch(x, y, amount)`, `invalidate()`, `destroy()`, `path()`.
 Globals: `setBackdrop(target)`, `refreshBackdrop()`, `invalidateAll()`, `resolveMaterial()`, `ENGINE`.
@@ -71,7 +71,7 @@ along the motion and the under-damped springs wobble back on release (`response`
 
 Press-and-drag gestures follow iOS: a held button grows, lights up under the finger and leans
 toward it with rubber-band resistance (`jelly.pull(dx, dy)`, `pullMax`, `pullStretch`); slider
-and toggle knobs turn into a lens and stretch when dragged past the ends; segmented controls and
+and toggle knobs turn into a magnifying lens (`magnify`, default `1.22`) and stretch when dragged past the ends; segmented controls and
 tab bars let you slide the selection and the bar itself follows a finger that leaves it.
 
 ## Tools

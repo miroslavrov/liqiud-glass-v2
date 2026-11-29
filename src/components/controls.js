@@ -80,7 +80,7 @@ function drag(target, { down, move, up }) {
 // Glass knob used by sliders and toggles: white pill at rest, lens while held.
 function knob(parent, opts) {
   const k = el('div', 'lg-knob', parent);
-  const g = new Glass(k, { variant: 'knob', radius: 'capsule', opacity: 0, overflow: 30, ...opts.glass });
+  const g = new Glass(k, { variant: 'knob', radius: 'capsule', opacity: 0, overflow: 30, magnify: opts.magnify ?? 1.22, ...opts.glass });
   const j = new Jelly(g, opts.jelly);
   // Magnified copy of whatever sits under the knob (track, fill) shown through the lens.
   const lens = el('div', 'lg-lens', k);

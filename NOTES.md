@@ -421,3 +421,14 @@ Hypothesis: a full RGB response LUT captured from the native selected `TabView` 
 Action: captured 432 native uniform-grid screenshots plus 20 off-grid validation screenshots and built a uniform 17³ runtime LUT. Uniform grey endpoints matched exactly, and off-grid validation improved to mean RMSE `3.53`; however patterned tab-bar scenes regressed (bar RMSE light `31.7→33.7`, dark `28.0→29.6`). Visually the LUT made the selected pill too uniformly red/opaque because the measurement baked the net tab-bar-plus-pill response into a single shader that still samples the raw backdrop rather than the already filtered bar output.
 
 Conclusion: do not use the net RGB LUT in the renderer. The uniform-response data remains useful as a probe of Apple's nonlinear colour pipeline, but correct patterned rendering first needs either a model of the individual pill material or true nested/backdrop-through-glass composition.
+
+## Control lens magnification
+
+Hypothesis: the pressed slider/toggle lens should magnify the content under it across the whole lens interior, not only refract near the rim. The extracted native control video shows a transient enlarged translucent control lens, although the recording is not accurate enough to derive an exact radial magnification law.
+
+Action: added a customizable `magnify` control-lens ratio (default `1.22` for slider/toggle knobs). The shader applies the corresponding ideal thin-lens centre sampling term in addition to the measured edge refraction, while the existing cloned track/fill layer keeps non-backdrop DOM content sharp at the same net magnification.
+
+Numbers: desktop Chrome interaction benchmarks after the shader change are slider `avg 16.9ms / p95 19.2ms / max 50.3ms` and toggle `avg 16.7ms / p95 18.6ms / max 21.2ms`; a warm repeat slider run remains `avg 16.8ms / p95 19.0ms` in the same range as before. Static glass output is unchanged because the control lens is fully transparent until pressed.
+
+Conclusion: keep the magnification hook as a measured-behavior-inspired first-order implementation. It still needs exact radial calibration from a reliable native slow-drag recording, especially for segmented controls and tab bars.
+
