@@ -364,8 +364,8 @@ export class GlassStepper {
     const act = (dir, e) => {
       this.setValue(this.value + dir * this.o.step, true);
     };
-    this.minus.addEventListener('pointerdown', (e) => act(-1, e));
-    this.plus.addEventListener('pointerdown', (e) => act(1, e));
+    this.minus.addEventListener('click', (e) => act(-1, e));
+    this.plus.addEventListener('click', (e) => act(1, e));
     node.addEventListener('keydown', (e) => {
       const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;
       if (d) { e.preventDefault(); this.setValue(this.value + d * this.o.step, true); }
