@@ -373,3 +373,13 @@ Action: added a reusable `GlassEffectContainer` component and shader support for
 Numbers: the union silhouette now matches the native width profile within about 1–2pt across the whole height, and the four button row ranges align within about 1 device pixel vertically. Buttons pattern-light full-scene RMSE improves from `17.56` before the union/metric work to `8.55`; the buttons band improves from `49.96` to `24.31`, and the tool cluster crop from `71.79` to `24.01`. Dark full-scene RMSE is `7.57` versus the prior `13.53`. Standard four-scene glass means remain unchanged at `11.19/10.29/4.99/4.74`.
 
 Conclusion: keep the union geometry and metric calibration. Remaining error is optical texture/detail reproduction, slight font rendering differences, and small icon-shape differences rather than container geometry.
+
+## Native tab-bar material and icons
+
+Hypothesis: the remaining tab-bar mismatch was dominated by using unrelated Unicode glyphs rather than close vector approximations of the four native SF Symbol shapes; the material itself might also have been a bespoke system material.
+
+Action: replaced the comparison page glyphs with hand-drawn SVG approximations of `house.fill`, `square.grid.2x2.fill`, `dot.radiowaves.left.and.right` and `magnifyingglass`, then measured native `TabView` interiors over uniform grey inputs. Native light response at input levels `0/32/64/128/192/255` was `132/148/163/194/224/252`, matching the existing small-Regular light tone law; native dark response was `32/62/89/133/165/184`, matching the existing small-Regular dark LUT. The system tab bar therefore does not require a separate first-order tone curve.
+
+Numbers: light full-scene RMSE is about `14.3` and dark `12.8` after the icon replacement; residual error remains dominated by optical edge/vibrancy texture and small vector/text differences rather than flat material colour.
+
+Conclusion: keep the vector icons and existing small-material tone model for `TabView`. Further tab-bar work should target icon geometry/positioning and edge-light reproduction, not a new material preset.
