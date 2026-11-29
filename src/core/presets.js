@@ -135,6 +135,7 @@ export function resolveMaterial(variant = 'regular', scheme = 'light', over = {}
     shadow: over.shadow || look.shadow, fillStrength: over.fillStrength ?? (over.tint ? 1 : q.fillStrength ?? look.fillStrength), stroke: over.stroke || look.stroke || null,
     saturation: q.saturation ?? (variant === "clear" ? 1.2 : variant === "knob" ? 1 : 1.5), brightness: q.brightness ?? 1, contrast: q.contrast ?? 1,
     ior: q.ior ?? ENGINE.ior, glare: q.glare ?? ENGINE.glare, rimWidth: q.rimWidth ?? ENGINE.rim, lightBase: m.light.intensity, lightBaseAngle: m.light.angle,
+    depthBase: { ...m, ...tuned }.depth, splayBase: { ...m, ...tuned }.splay,
     tint: over.tint,
     tintLut: over.tint ? TINT_BLUE[scheme] : null,
     measuredCapable: !!MEASURED[variant],
