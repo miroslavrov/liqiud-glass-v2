@@ -14,7 +14,7 @@ const CSS = `
 .lg-ccslider .lg-ccfill{position:absolute;left:0;right:0;bottom:0;background:#fff;opacity:.95;pointer-events:none}
 .lg-dark .lg-ccslider .lg-ccfill{background:rgba(255,255,255,.85)}
 .lg-ccslider .lg-ccicon{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:2;font-size:19px;pointer-events:none;color:#1c1c1e;mix-blend-mode:plus-lighter}
-.lg-cctile{position:relative;isolation:isolate;width:76px;height:76px;border-radius:26px;overflow:visible;touch-action:none;user-select:none;cursor:pointer}
+.lg-cctile{position:relative;isolation:isolate;width:76px;height:76px;border-radius:26px;overflow:visible;touch-action:manipulation;user-select:none;cursor:pointer}
 .lg-cctile .lg-ccstate{position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.92);opacity:0;transition:opacity .18s ease;pointer-events:none;z-index:1}
 .lg-cctile.lg-on .lg-ccstate{opacity:1}
 .lg-cctile .lg-ccglyph2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;color:#fff;pointer-events:none;transition:color .18s ease}
@@ -151,11 +151,12 @@ export class GlassMenu {
 export class GlassCCTile {
   constructor(node, o = {}) {
     style();
-    this.o = { active: false, tint: null, onChange: null, ...o };
+    this.o = { active: false, tint: null, label: '', onChange: null, ...o };
     this.el = node;
     node.classList.add('lg-cctile');
     node.setAttribute('role', 'switch');
     node.tabIndex = 0;
+    node.setAttribute('aria-label', this.o.label || 'Connectivity toggle');
     this.glass = new Glass(node, { variant: 'small', radius: 26, overflow: 20, composite: 'element', ...o.glass });
     this.fill = el('div', 'lg-ccstate', node);
     this.icon = el('div', 'lg-ccglyph2', node);
@@ -271,7 +272,7 @@ export class GlassSheet {
     node.classList.add('lg-sheet');
     this.grab = el('div', 'lg-grab', node);
     node.prepend(this.grab);
-    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, composite: 'element', ...o.glass });
+    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, composite: 'element', fills: [['normal', '#f4f5f4', 0.62]], fillStrength: 1, ...o.glass });
     this.detentIndex = this.o.detent;
     let startY = 0, startH = 0, vy = 0, lastT = 0, lastY = 0, id = null;
     node.addEventListener('pointerdown', (e) => {
