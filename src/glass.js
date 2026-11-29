@@ -32,9 +32,41 @@ let globalDirty = true;
 let running = false;
 let motionUntil = 0;
 let scrollTimer = null;
+let scrollFrozen = false;
+let renderedScrollX = 0;
+let renderedScrollY = 0;
+
+function canFreezeScroll() {
+  for (const g of instances) {
+    if (!g.el.isConnected) continue;
+    for (let n = g.el; n && n !== document.documentElement; n = n.parentElement) {
+      const st = getComputedStyle(n);
+      if (st.position === 'fixed' || st.position === 'sticky') return false;
+      if (/(auto|scroll)/.test(st.overflowY) && n.scrollHeight > n.clientHeight + 1) return false;
+    }
+  }
+  return true;
+}
 
 function scrollInvalidate() {
   motionUntil = performance.now() + 160;
+  const r = getRenderer();
+  if (r?.direct && (scrollFrozen || canFreezeScroll())) {
+    scrollFrozen = true;
+    const dx = renderedScrollX - scrollX;
+    const dy = renderedScrollY - scrollY;
+    r.canvas.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    // Keep newly entering glass and the fixed-backdrop response fresh without
+    // paying a fullscreen render on every scroll frame.
+    if (Math.hypot(dx, dy) > 220) invalidateAll();
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      scrollFrozen = false;
+      r.canvas.style.transform = '';
+      invalidateAll();
+    }, 140);
+    return;
+  }
   clearTimeout(scrollTimer);
   scrollTimer = setTimeout(invalidateAll, 170);
   invalidateAll();
@@ -98,6 +130,16 @@ function tick(dt, now) {
     else if (states.get(g)) g._render(true);
   }
   r?.flush();
+  if (!scrollFrozen) {
+    renderedScrollX = scrollX;
+    renderedScrollY = scrollY;
+  } else {
+    // If animation or a dynamic backdrop forced a real draw during the freeze,
+    // that draw already uses current screen positions; re-anchor it there.
+    renderedScrollX = scrollX;
+    renderedScrollY = scrollY;
+    if (r?.direct) r.canvas.style.transform = '';
+  }
   if (!keepAlive && !globalDirty) {
     running = false;
     return false;
@@ -109,6 +151,8 @@ let listening = false;
 function listen() {
   if (listening || typeof window === 'undefined') return;
   listening = true;
+  renderedScrollX = scrollX;
+  renderedScrollY = scrollY;
   addEventListener('scroll', scrollInvalidate, { passive: true, capture: true });
   addEventListener('resize', invalidateAll, { passive: true });
   matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', invalidateAll);
