@@ -57,6 +57,7 @@ Open `demo/index.html` (any static server, e.g. `python3 -m http.server`) for th
 | `motionDpr` | `0.5` | transient render resolution while scrolling/dragging; stationary frames restore full `maxDpr` quality |
 | `fills`, `inner`, `shadow`, `rim`, `stroke` | preset | Figma layer stack overrides |
 | `opacity`, `backdrop`, `overflow`, `maxDpr`, `magnify` | – | rendering and control-lens magnification |
+| `composite` | shared overlay | `'element'` renders an independent large moving surface into its own canvas; use only for non-overlapping glass |
 
 Methods: `set(options)`, `setDeform({ sx, sy, x, y, scale })`, `setTouch(x, y, amount)`, `invalidate()`, `destroy()`, `path()`.
 Globals: `setBackdrop(target)`, `refreshBackdrop()`, `invalidateAll()`, `resolveMaterial()`, `ENGINE`.

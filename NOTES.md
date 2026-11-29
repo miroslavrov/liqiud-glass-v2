@@ -432,3 +432,13 @@ Numbers: desktop Chrome interaction benchmarks after the shader change are slide
 
 Conclusion: keep the magnification hook as a measured-behavior-inspired first-order implementation. It still needs exact radial calibration from a reliable native slow-drag recording, especially for segmented controls and tab bars.
 
+## Independent-element compositing for large drags
+
+Hypothesis: large free-dragged cards miss frames in the shared screen-space overlay because any dirty region forces the overlapping direct-render closure to be re-uploaded in a fullscreen WebGL canvas. An independent element canvas can instead move in the compositor and only re-upload the small dirty surface.
+
+Action: added opt-in `composite: 'element'` rendering backed by a separate offscreen atlas renderer, and used it for the two large draggable playground cards. The shared direct overlay remains the default because it is required for correct overlapping/nested glass order (for example the tab bar and selection pill). Direct dirty rendering no longer pulls clean element-composite jobs into the queue, and element-only dirty frames no longer queue the whole shared overlay.
+
+Numbers: desktop Chrome free-card drag improved from about `avg 18.6–20.9ms / p95 33.3–48.2ms` to `avg 16.7–17.0ms / p95 18.8–19.4ms / max 21–23ms` in warm runs. Slider and button drags remain `avg 16.7ms / p95 18.7–19.2ms`; desktop scroll remains `avg 16.58ms / p95 19.2ms / js 0.01ms`. A stationary visual check shows the expected refraction and DOM content in the element-composited cards.
+
+Conclusion: keep the opt-in independent path for large non-overlapping moving glass. Do not use it where glass shapes overlap or nest; those cases require the shared construction-order overlay.
+
