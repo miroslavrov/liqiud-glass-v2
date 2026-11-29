@@ -92,7 +92,7 @@ uniform sampler2D uRimLut;
 uniform sampler2D uOuterLut;
 uniform vec4 uRimParams;   // measured edge light: table, scale, width scale, enabled
 uniform float uRimAngle;
-uniform vec3 uDetail;      // vibrancy: positive/negative high-frequency gain, enabled
+uniform vec4 uDetail;      // vibrancy: positive/negative high-frequency gain, enabled, nonlinear-small
 uniform float uLut[5];     // measured tone curve on luma
 uniform vec3 uTintLut[5];
 uniform vec4 uTint;       // rgb, 0 off / 1 exact measured blue / 2 scaled custom tint
@@ -281,7 +281,12 @@ void main() {
     vec4 sharp = texture(uSharp, vec2(uv.x, 1.0 - uv.y));
     vec3 hi = sharp.a > 0.0 ? sharp.rgb / sharp.a : vec3(0.0);
     float dy = dot(hi, vec3(0.2126, 0.7152, 0.0722)) - dot(c, vec3(0.2126, 0.7152, 0.0722));
-    c += (hi - c) * (dy >= 0.0 ? uDetail.x : uDetail.y);
+    float gain = dy >= 0.0 ? uDetail.x : uDetail.y;
+    if (uDetail.w > 0.5) {
+      float gate = smoothstep(0.025, 0.085, abs(dy));
+      gain *= dy >= 0.0 ? 0.75 + 0.60 * gate : gate;
+    }
+    c += (hi - c) * gain;
   }
 
   vec3 rimInput = c;
