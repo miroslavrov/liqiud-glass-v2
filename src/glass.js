@@ -411,6 +411,9 @@ export class Glass {
       uMerge: [0, 0],
       uMagnify: this.options.magnify ?? 1,
       uRimBlur: [0, 2],
+      uMipBlur: [0, 0, 0, 0],
+      uBlurA: [0, 0, 0, 0],
+      uBlurD: [0, 0, 0, 0],
     };
     const ms = p.measured;
     if (ms) {
@@ -431,6 +434,13 @@ export class Glass {
       const height = Math.min(L.bMax, L.b0 + L.bK * size) * k * lensScale;
       U.uLens = [amount, height, lensPower, 1];
       U.uRimBlur = [(L.edgeBlur?.[0] ?? 0) * k, L.edgeBlur?.[1] ?? 2];
+      // QuartzCore glassBackground blur inputs, live-extracted from iOS 27:
+      // radius input 5 packed x4 x.375 = 7.5pt, alphas/dists verbatim.
+      // Clear glass has the shader variant's blur bit off — sharp interior.
+      const mipOn = p.variant !== 'clear' ? 1 : 0;
+      U.uMipBlur = [45 * k, 0, mipOn, 0];
+      U.uBlurA = [0.6333333, 0.3166667, 0.5, 1];
+      U.uBlurD = [-70, -1, 0, 0];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);
       U.uFaceCM = ms.colorLut && !p.tint && p.scheme === 'light' && (p.variant === 'regular' || p.variant === 'small') ? [0.4, 1.03, 1.2, 1] : [0, 0, 0, 0];
       U.uFaceFill = [1, 1, 1, 0.2];

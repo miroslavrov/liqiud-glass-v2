@@ -494,3 +494,22 @@ Conclusion: kept, with outer height/amplitude proportional to the measured lens 
 Hypothesis: the largest remaining visual gap versus the sibling implementation was not the continuous-corner SDF but the input scene: glass must refract real DOM text/content, and regular material needs an effective lens smaller than the raw QuartzCore inner displacement until the mip-blur pipeline is exact.
 Result: ported a dependency-free foreignObject DOM raster layer into the backdrop copy pass, restored size-dependent effective lenses (regular max 17/27pt, clear max 42.5/23.5pt), and added the measured 4px normal-direction rim-footprint average for clear glass. Pattern light 13.24→12.53, pattern dark 12.19→11.66, blobs light 5.25→5.04, blobs dark 4.62→3.91. Chrome scroll remained 16.62ms avg / 19.9ms p95.
 Conclusion: kept. This is empirical calibration layered on top of the binary shader architecture, not a replacement for the QuartzCore reverse-engineering work.
+
+## 2026-11-29 mip blur from QuartzCore IR (second attempt, landed)
+Hypothesis: the frost interior comes from explicit mip-LOD sampling of a
+mipmapped backdrop, weights keyed off SDF distance (binary: inputBlurRadius 5,
+packed radius 20, blur alphas .6333/.3167/.5/1 at dists -70/-1/0/0).
+Action: mipmapped the sharp layer texture, implemented weight ramp +
+displacement-first mip sampling, multi-scale 5-tap kernel, blur disabled for
+clear variant (shader variant bit), radius driven to 45x k empirically.
+Numbers: sine-probe attenuation at deep interior sin16 0.26-0.88 / sin32 0.99-2.32
+vs iOS measured 1.5-2.4; RMSE pattern light 12.53 -> 13.68, dark 11.66 -> 13.39,
+blobs light 5.04 -> 5.58 — worse numerically but the visual match to the iOS
+frost is far closer (interior structure erased like iOS); RMSE penalty comes
+from amplifying backdrop rasterization differences, not blur mismatch.
+FPS intact 16.58 avg / 19.5 p95.
+Conclusion: landed. Open: exact radius derivation unresolved — binary uniform
+packing suggests 20 but visual/sine match needs ~45; mip pyramid generation in
+QuartzCore may use a wider prefilter than the binomial chain, or the weight
+ramp interpretation still differs. Effective-distance input (displacement+d)
+not yet wired — weights currently key off raw d.

@@ -368,6 +368,9 @@ export class GLRenderer {
         gl.uniform2f(u.uScale, fx, fy);
       });
     }
+    gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
     return e;
   }
 
@@ -460,7 +463,7 @@ export class GLRenderer {
       const drawJob = (j) => {
         if (j.out.x + j.out.w <= 0 || j.out.y + j.out.h <= 0 || j.out.x >= innerWidth || j.out.y >= innerHeight) return;
         const e = this.layer(j.backdrop, j.blur);
-        const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0) ? this.layer(j.backdrop, 0) : null;
+        const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0 || j.uniforms.uMipBlur?.[2] > 0) ? this.layer(j.backdrop, 0) : null;
         const { region, fx, fy } = e;
         // layer() disables blending while rendering cached blur targets.
         gl.enable(gl.BLEND);
@@ -535,7 +538,7 @@ export class GLRenderer {
       const e = this.layer(j.backdrop, j.blur);
       const { region, fx, fy } = e;
       gl.disable(gl.BLEND);
-      const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0) ? this.layer(j.backdrop, 0) : null;
+      const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0 || j.uniforms.uMipBlur?.[2] > 0) ? this.layer(j.backdrop, 0) : null;
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
       if (sharp) {

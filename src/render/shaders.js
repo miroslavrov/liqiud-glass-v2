@@ -68,6 +68,9 @@ uniform sampler2D uTex;
 uniform sampler2D uSharp;
 uniform vec4 uRegion;
 uniform vec4 uRegionSharp;
+uniform vec4 uMipBlur; // x radius css px, z enabled
+uniform vec4 uBlurA;   // QuartzCore blur_alpha0..3
+uniform vec4 uBlurD;   // QuartzCore blur_dist0..3
 uniform vec2 uCanvasOrigin;
 uniform vec2 uCanvasSize;
 uniform vec2 uCenter;
@@ -221,6 +224,44 @@ vec4 sampleAt(vec2 s) {
          texture(uTex, vec2((s + d - uRegion.xy) / uRegion.zw * vec2(1.0, -1.0) + vec2(0.0, 1.0)))) * 0.2;
   }
   return c;
+}
+// QuartzCore mip blur: per-pixel radius grows inward from the rim, sampled
+// with explicit LOD from the mipmapped sharp layer at the displaced position
+// (displacement first, blur second). Weight structure transcribed from
+// glass_background_base_tex: segments (d0,d1),(d1,d2),(d2,d3), per-segment
+// f = saturate((dist-lo)/(hi-lo)), w = a0 - a1*f0 - a2*f1 - a3*f2, clamped.
+float mipBlurW(float dist) {
+  vec3 lo = uBlurD.xyz, hi = uBlurD.yzw;
+  vec3 range = hi - lo;
+  vec3 f;
+  for (int i = 0; i < 3; i++) {
+    float r = range[i];
+    if (abs(r) < 1e-6) f[i] = dist < lo[i] ? 0.0 : 1.0;
+    else f[i] = clamp((dist - lo[i]) / r, 0.0, 1.0);
+  }
+  return clamp(uBlurA.x - uBlurA.y * f.x - uBlurA.z * f.y - uBlurA.w * f.z, 0.0, 1.0);
+}
+vec4 sampleMip(vec2 s, float dist, vec2 n) {
+  float w = mipBlurW(dist);
+  float r = w * uMipBlur.x;
+  vec2 suv = (s - uRegionSharp.xy) / uRegionSharp.zw;
+  vec2 uv = vec2(suv.x, 1.0 - suv.y);
+  float texW = float(textureSize(uSharp, 0).x);
+  float rt = max(r * texW / max(uRegionSharp.z, 1e-3), 1e-3);
+  float lod = max(0.0, log2(rt < 2.0 ? 1.0 + rt * 0.5 : rt));
+  // One mip tap is a box filter whose sinc side lobes leak the backdrop's
+  // high frequencies; cross taps at half-kernel radius approximate the
+  // gaussian-ish kernel Apple's directional multi-tap produces.
+  // Multi-scale kernel: mixing adjacent lods with spatially offset taps
+  // smooths the binomial mip kernel toward the wide frost iOS shows.
+  vec2 texel = vec2(1.0 / texW, 1.0 / float(textureSize(uSharp, 0).y));
+  vec2 o = vec2(rt * 0.45) * texel;
+  vec4 acc = textureLod(uSharp, uv, lod) * 0.5;
+  acc += textureLod(uSharp, uv + vec2(o.x, 0.0), lod - 1.0) * 0.125;
+  acc += textureLod(uSharp, uv - vec2(o.x, 0.0), lod - 1.0) * 0.125;
+  acc += textureLod(uSharp, uv + vec2(0.0, o.y), lod + 1.0) * 0.125;
+  acc += textureLod(uSharp, uv - vec2(0.0, o.y), lod + 1.0) * 0.125;
+  return acc;
 }
 // Figma-style spectral sampling: eight triangularly weighted taps, with the
 // color channels taken from the leading, center and trailing samples.
@@ -390,6 +431,7 @@ void main() {
 
   vec4 col;
   if (uDispersion > 0.001) col = sampleSpectral(screen + disp, disp, uDispersion);
+  else if (uMipBlur.z > 0.5) col = sampleMip(screen + disp, d, n);
   else col = sampleAt(screen + disp);
   if (outerMix > 0.0) {
     vec4 outerCol;
