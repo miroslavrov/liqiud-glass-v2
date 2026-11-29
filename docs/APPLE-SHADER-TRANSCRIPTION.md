@@ -275,3 +275,42 @@ matrix rows 22-24 is the SHADOW composite (shadow_cm, shadow_blur_radius, gated 
 shadow_contribution·shadow_opacity), not the face. The face matrix is rows 16-18 gated by
 face_opacity (38). There are THREE color-matrix layers: face, bleed, shadow — each samples
 the mip-blurred backdrop at its own displaced position and applies its own 3x4 half matrix.
+
+## Key/fill highlight (fields 51–56) — the first section of the shader body, exact structure
+
+Gated by `key_fill_highlight_height` (52) > 0 and coverage. Computation:
+
+```
+dShift = d + effect_offset(55)
+invFw  = 1/max(fw, eps)
+// distance band: smoothstep-like coverage of the band [spread-width] over the derivative width
+side   = key_fill_highlight_height(52) + fw/2
+covBand = sat(fma(dShift, invFw, 0.5))  (two variants depending on mask edge mode)
+proj   = dot(key_fill_highlight_dir(51), normal)      // angular projection
+spread = key_fill_highlight_spread(53)
+perSide = sat((±proj − spread) · 1/max(1−spread, eps)) · covBand · coverage
+factor  = amount(54)·(1 − perSide) + 1                // per side
+highlight = sum of the two sides' contributions
+```
+
+Key insight: the rim brightness is a DIVISIVE/MULTIPLICATIVE factor per side —
+key light on the side facing the highlight direction, fill on the opposite side,
+each sharpened by `spread` and confined to a band near the rim whose width is
+`height` measured in the same distance units, anti-aliased by the exact fwidth.
+
+## Holding tone (fields 43–45 + ext) — press feedback inside the shader
+
+```
+t = 1 − sat((d − sdr_shadow_dist0(44)) · sdr_shadow_inv(45))
+rgb' = ext.toneScale · rgb_unpremul · sat(alpha) / alpha    // scaled toward the hold tone
+out = mix(color, rgb', t · holding_tone_opacity(43))
+```
+
+So the pressed/held darkening is done by the glass shader itself, driven by ext
+state — matching the measured held-button behaviour ported earlier.
+
+## Output gamut mapping (ext fields 2,3,5)
+
+Final step: unpremultiply, clamp per-channel to the ext color-volume maximum
+(ext3), re-premultiply — Apple's EDR/HDR headroom handling. In SDR this is the
+identity clamp at 1.0.
