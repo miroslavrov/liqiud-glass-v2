@@ -70,6 +70,11 @@ Left: iOS 27 Simulator running native `UIGlassEffect`. Right: this library in Ch
 
 ![pattern/blobs in light and dark — iOS 27 left, this library right](docs/img/cmp-glass-grid.png)
 
+iOS 27 alert (left) vs `GlassAlert` (right) — the iOS 27 redesign with left-aligned
+text and separate capsule glass buttons:
+
+![iOS 27 alert vs GlassAlert](docs/img/cmp-alert.png)
+
 Device references for every element (buttons, controls, tab bar, both backgrounds, light + dark)
 live in [`reference/shots/`](reference/shots/) and are reproduced live by `demo/compare.html` —
 the diff harness scores them per element (`tools/diff.sh`). Current full-scene mean RMSE:
