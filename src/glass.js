@@ -442,7 +442,7 @@ export class Glass {
       // 5-10pt wavelengths — a smaller blur radius than regular's frost.
       U.uMipBlur = [(p.variant === 'clear' ? 7 : 45) * k, 0, 1, 0];
       U.uBlurA = [0.6333333, 0.3166667, 0.5, 1];
-      U.uBlurD = [-120, -1, 0, 0];
+      U.uBlurD = [-400, -1, 0, 0];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);
       U.uFaceCM = ms.colorLut && !p.tint && p.scheme === 'light' && (p.variant === 'regular' || p.variant === 'small') ? [0.4, 1.03, 1.2, 1] : [0, 0, 0, 0];
       U.uFaceFill = [1, 1, 1, 0.2];
