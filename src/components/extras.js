@@ -73,7 +73,7 @@ export class GlassMenu {
       b.addEventListener('pointerenter', () => b.classList.add('lg-hover'));
       b.addEventListener('pointerleave', b.classList.remove.bind(b.classList, 'lg-hover'));
     }
-    this.glass = new Glass(menu, { variant: 'small', radius: 22, overflow: 24, ...this.o.glass });
+    this.glass = new Glass(menu, { variant: 'small', radius: 22, overflow: 24, composite: 'element', ...this.o.glass });
     // Grow out of the anchor point with a spring, like iOS.
     menu.style.transformOrigin = '8px 0px';
     const t0 = performance.now();
@@ -133,7 +133,7 @@ export class GlassCCSlider {
     node.setAttribute('role', 'slider');
     node.setAttribute('aria-orientation', 'vertical');
     node.tabIndex = 0;
-    this.glass = new Glass(node, { variant: 'small', radius: 24, overflow: 20, ...o.glass });
+    this.glass = new Glass(node, { variant: 'small', radius: 24, overflow: 20, composite: 'element', ...o.glass });
     this.glyph = el('div', 'lg-ccglyph', node);
     this.glyph.innerHTML = this.o.icon;
     this.clip = el('div', 'lg-ccclip', node);
@@ -219,7 +219,7 @@ export class GlassSheet {
       if (c === this.grab || c === this.body) break;
       this.body.append(c);
     }
-    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, ...o.glass });
+    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, composite: 'element', ...o.glass });
     this.detentIndex = this.o.detent;
     let startY = 0, startH = 0, vy = 0, lastT = 0, lastY = 0, id = null;
     node.addEventListener('pointerdown', (e) => {
@@ -365,7 +365,7 @@ export class GlassAlert {
   }
   present(parent = document.body) {
     parent.append(this.back);
-    this.glass = new Glass(this.box, { variant: 'regular', radius: 26, overflow: 24, ...this.o.glass });
+    this.glass = new Glass(this.box, { variant: 'regular', radius: 26, overflow: 24, composite: 'element', ...this.o.glass });
     const t0 = performance.now();
     const step = (now) => {
       const k = Math.min((now - t0) / 220, 1);
