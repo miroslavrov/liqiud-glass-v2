@@ -35,3 +35,8 @@
   QuartzCore BlurStateCompute via liquid-glass-ref PR#89 port). Replaces generateMipmap box chain.
   RMSE light 16.30->15.98, dark 16.49->15.52, FPS unchanged 16.55. Kernel texels are in units of
   the SOURCE level each pass — chain compounds gaussian-ish.
+- With kernel pyramid: refit blur light 25 (15.64), ramp dist0 -400 (15.39 light / 15.28 dark).
+  Wide ramp means weight rarely saturates — matches visual: iOS frost is weaker than assumed,
+  interior stripes stay visible. Regular variants improved hugely (cap 12.8->9.1); clear variants
+  (rim/lens-bound, ~20) now dominate error. Dark tones curve confirmed identical to liquid-glass-ref
+  measurements (32,57,81,101,116,125,129,127,122).
