@@ -572,3 +572,22 @@ void main() {
   c = clamp(c, 0.0, 1.0);
   o = vec4(c * a, a) + outside * (1.0 - a);
 }`;
+
+// Apple's exact 13-tap pyramid kernel (from QuartzCore BlurStateCompute):
+// taps at 1.960085 and 3.920676 texels, weights sum to 1.
+export const AP_K = `#version 300 es
+precision highp float;
+in vec2 vPos;
+out vec4 o;
+uniform sampler2D uTex;
+uniform vec2 uScale;
+uniform vec2 uTexel;
+vec4 S(vec2 uv, vec2 d) { return textureLod(uTex, uv + d, 0.0); }
+void main() {
+  vec2 uv = vec2(vPos.x * uScale.x, 1.0 - vPos.y * uScale.y);
+  vec2 a = uTexel * 1.960085, b = uTexel * 3.920676;
+  o = 0.105497 * S(uv, vec2(0.0))
+    + 0.090186 * (S(uv, vec2(a.x, 0.0)) + S(uv, vec2(-a.x, 0.0)) + S(uv, vec2(0.0, a.y)) + S(uv, vec2(0.0, -a.y)))
+    + 0.077098 * (S(uv, a) + S(uv, -a) + S(uv, vec2(a.x, -a.y)) + S(uv, vec2(-a.x, a.y)))
+    + 0.056341 * (S(uv, vec2(b.x, 0.0)) + S(uv, vec2(-b.x, 0.0)) + S(uv, vec2(0.0, b.y)) + S(uv, vec2(0.0, -b.y)));
+}`;

@@ -1,4 +1,4 @@
-import { VERT, COPY, BLUR, GLASS } from './shaders.js';
+import { VERT, COPY, BLUR, GLASS, AP_K } from './shaders.js';
 import { COLOR_LUT_N, REGULAR_COLOR_LUT } from '../core/colorlut.js';
 import { OUTER_RIM } from '../core/outerrim.js';
 import { RIM_ROWS } from '../core/rimlut.js';
@@ -158,6 +158,7 @@ export class GLRenderer {
     this.gl = gl;
     this.copy = program(gl, COPY);
     this.blur = program(gl, BLUR);
+    this.apk = program(gl, AP_K);
     this.glass = program(gl, GLASS);
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -369,9 +370,49 @@ export class GLRenderer {
       });
     }
     gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.generateMipmap(gl.TEXTURE_2D);
+    this.buildPyramid(e.t.tex, e.t.w, e.t.h);
     return e;
+  }
+
+  // Apple's mip pyramid: each level applies the exact 13-tap kernel to the level
+  // above it instead of generateMipmap's 2x box — wider gaussian-ish mips.
+  buildPyramid(tex, w, h) {
+    const gl = this.gl;
+    const N = Math.min(6, Math.floor(Math.log2(Math.min(w, h))) - 1);
+    if (N < 2) return;
+    if (!this.apkFbo) this.apkFbo = gl.createFramebuffer();
+    if (!this.apkTag) this.apkTag = new WeakMap();
+    const tag = this.apkTag.get(tex) || {};
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    if (tag.w !== w || tag.h !== h) {
+      for (let k = 1; k < N; k++) {
+        gl.texImage2D(gl.TEXTURE_2D, k, gl.RGBA8, Math.max(1, w >> k), Math.max(1, h >> k), 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      }
+      this.apkTag.set(tex, { w, h });
+    }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.disable(gl.BLEND);
+    for (let k = 1; k < N; k++) {
+      const lw = Math.max(1, w >> k), lh = Math.max(1, h >> k);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_BASE_LEVEL, k - 1);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, k - 1);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.apkFbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, k);
+      const pw = Math.max(1, w >> (k - 1)), ph = Math.max(1, h >> (k - 1));
+      this.draw(this.apk, { fbo: this.apkFbo, h: lh }, lw, lh, (u) => {
+        gl.uniform1i(u.uTex, 0);
+        gl.uniform2f(u.uScale, 1, 1);
+        gl.uniform2f(u.uTexel, 1 / pw, 1 / ph);
+      });
+    }
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_BASE_LEVEL, 0);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, N - 1);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.enable(gl.BLEND);
   }
 
   // job: { backdrop, blur, out:{w,h}, uniforms:{...}, ctx }
