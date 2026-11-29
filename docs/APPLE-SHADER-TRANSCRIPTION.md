@@ -331,3 +331,16 @@ Note: compute_pass takes scale factors as floats — the pyramid is a chain of
 ARBITRARY-scale blurs, not power-of-two boxes. This is why the frost looks different
 from a binomial mip chain. Extracting exact per-level coefficients: decode
 BlurStateCompute::compute loop that calls these in sequence.
+
+## Blur downsample kernels are runtime-generated, not constant tables
+
+`downsample_blur_2E(float radius_x/y in s0/s1, float* coeffsX, float* coeffsY)`:
+- coefficients are passed by the caller — generated at runtime per-radius
+- counts: 6 coefficients X-pass, 4 coefficients Y-pass (or symmetric variant)
+- scale factors passed as floats (arbitrary ratio, not just 2x)
+- the coefficient generation uses the gaussian_expansion_factor logic
+  (x≥0.505 → 1.599+0.101x, small radii expand up to 2.8x — constants decoded earlier)
+
+So the mip pyramid: initial box_8 grid downscale, then per-level separable gaussian
+blur downsamples with runtime-computed kernels. Exact kernel weights need the
+coefficient-generation routine — next extraction target (caller of downsample_blur).
