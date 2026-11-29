@@ -95,3 +95,22 @@ opacity = 1 - mix(edge_opacity_start, edge_opacity_end, depthT)
 return vec4(rgb, alpha) * opacity
 ```
 This output is premultiplied. `edge_start/end` are distances (defaults -4.5/-3 from the CAFilter generator) and opacity endpoints default 0/1, producing the narrow bright/dark edge-layer falloff.
+
+## QuartzCore SDF texture generation
+
+`sdf_gen_field_lpf` (`blob_051`) is a jump-flood finalization pass. It reads the nearest seed coordinate, computes Euclidean distance, negates it when the nearest source alpha exceeds the inside threshold, and writes:
+
+```text
+encodedDistance = (signedDistance + 0.5 - nearestAlpha) * u.z + u.w
+output = (encodedDistance, 0, 0, 1)
+```
+
+`sdf_gen_gradients_lpf` (`blob_052`) then central-differences a blurred copy of that field, normalizes the finite-difference gradient and writes:
+
+```text
+out.r = field.r * u.x + u.y
+out.gb = normalize(vec2(right-left, down-up)) * u.z + u.w
+out.a = 1
+```
+
+Thus glass shader red/green/blue samples are encoded QuartzCore generator values, not necessarily raw screen-pixel distance and raw geometric normals. The four `sdf-* scale/bias` scalars in `displacement_mat` belong to this encoding/coordinate pipeline and are mandatory for exact reconstruction.
