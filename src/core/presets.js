@@ -40,6 +40,14 @@ export const MEASURED = {
   regular: { lens: LENS_CLEAR, tone: TONE.regular, blur: BLUR_REGULAR },
   small: { lens: LENS_CLEAR, tone: TONE.regular, blur: BLUR_REGULAR },
   clear: { lens: LENS_CLEAR, tone: TONE.clear, blur: BLUR_CLEAR },
+  tabSelection: {
+    lens: LENS_CLEAR,
+    tone: {
+      light: { small: [95, 132, 167, 202, 235], large: [95, 132, 167, 202, 235], sat: 1.15 },
+      dark: { small: [3, 54, 94, 122, 137], large: [3, 54, 94, 122, 137], sat: 1.2 },
+    },
+    blur: BLUR_REGULAR,
+  },
 };
 
 export const MATERIALS = {
@@ -92,6 +100,15 @@ export const MATERIALS = {
     dark_: { fills: [['normal', '#ffffff', 0.09]], inner: [], rim: RIM(1, 1), shadow: [0.12, 13, 0, 6], stroke: ['#cccccc', 0.5] },
   },
 };
+// The selected TabView pill uses the small-control geometry and lighting, but
+// has its own measured material response.
+MATERIALS.tabSelection = {
+  light: MATERIALS.small.light,
+  light_: MATERIALS.small.light_,
+  dark: MATERIALS.small.dark,
+  dark_: MATERIALS.small.dark_,
+};
+
 // Prominent / tinted glass: white backing at 94% with the tint linear-burned on top.
 export function tintedFills(tint) {
   return [['normal', '#ffffff', 0.94], ['linear-burn', tint, 1]];

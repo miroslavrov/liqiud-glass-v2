@@ -393,3 +393,13 @@ Action: measured native icon and label positions on a uniform white field, then 
 Numbers: native label centres were `73.83/158.67/243.17/327.83` css px with spacing about `84.7`; the browser now measures `73.83/158.50/243.33/327.83`. Native icon bounding boxes in css px were Home `27.3x24.0`, Browse `21.0x21.0`, Radio `29.3x20.0`, Search `22.0x22.3`; the browser approximations now measure `27.0x24.0`, `21.3x21.3`, `28.0x21.0` and `22.0x22.0`. Pattern-scene RMSE is now light full/bottom/bar `8.578/26.137/32.856` and dark `8.390/25.563/32.915`; blobs light/dark full scenes are `7.893/7.832`. The earlier patterned light baseline was about full `14.3`, bottom `32.1`, bar `42.8`.
 
 Conclusion: keep the geometry calibration. Residual tab-bar error is now dominated by material refraction/vibrancy and edge-light texture: the native selected pill picks up saturated backdrop colour much more strongly than the browser material, especially in dark mode.
+
+## Native tab-selection material
+
+Hypothesis: the selected `TabView` pill is not the flat segmented-control selection used by `GlassSegmented`. It has its own measured translucent material, so drawing it as a fixed grey overlay suppresses the saturated backdrop colour seen in native patterned scenes.
+
+Action: added a measured `tabSelection` material variant using the small-control lens/blur model with direct uniform-response tone curves, rendered the tab pill with that material above the bar material, and removed the flat grey pill fill. The bar glass is now constructed before the pill because the shared screen-space renderer composites jobs in construction order. The SVG icons remain hand-drawn approximations rather than Apple assets.
+
+Numbers: native pill grey response light `0/64/128/192/255 -> 98/134/168/202/234`; browser now matches exactly at those probes. Native dark response `10/60/99/127/142`; browser is within 1/255 at the measured endpoints and interpolation points. Pure-colour light probes are close: red target `(245,75,75)` vs browser `(251,75,75)`, green target `(16,240,17)` vs `(17,240,17)`, blue target `(91,91,246)` vs `(90,90,251)`. Pattern/bar RMSE after the change is light `8.308/25.312/31.738` and dark `7.176/21.857/28.024` for full/bottom/bar; blobs light/dark full scenes are `7.128/6.300`. Before the selection material, patterned dark full/bottom/bar was `8.390/25.563/32.915` and before geometry work light was about `14.3/32.1/42.8`.
+
+Conclusion: keep the measured selection material. Flat-colour response is now essentially exact; the remaining tab-bar error is spatial: refraction gradients, high-frequency vibrancy, edge-light shape, and small icon raster differences.
