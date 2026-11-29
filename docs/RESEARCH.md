@@ -240,3 +240,53 @@ Captured with the probe app (`SCREEN=sheet|alert`) over the standard pattern bac
 iOS 27 alerts are redesigned versus iOS ≤18: **left-aligned** title/message, actions are **separate capsule glass buttons** (46pt tall, 23pt corner radius, 9pt gap) embedded in the card — the classic hairline-divided action rows are gone. Dark-mode alerts are far more transparent than light-mode ones. These feed `GlassAlert`'s `fills: [['normal','#ffffff',0.48]]` override and `GlassSheet`'s
 8pt floating inset. The alert's blur radius is part of the mip-blur pipeline still being
 transcribed — without it the alert reads too transparent despite the correct fill.
+
+## Figma renderer disassembly (November 2026)
+
+Figma's editor renderer (`fullscreen-wasm/compiled_wasm.wasm`, ~55 MB
+decompressed) embeds the complete unobfuscated GLSL/WGSL source of its glass
+shaders as string constants, including a dedicated `RenderNodeOp::GLASS` node
+type with `GLASS_FRAGMENT`/`GLASS_ARBITRARY_SHAPE_FRAGMENT` pipeline variants.
+Facts extracted from the rect-corner fragment shader (`glassRectCornerInfo`):
+
+**Architecture**: the glass node does NOT blur. It receives a pre-composited,
+pre-blurred backdrop texture (`input=COMPOSITED_BACKDROP`; Figma's separate
+`BACKGROUND_BLUR` node produces it). The shader only refraction-displaces,
+aberrates and lights that input. This matches the QuartzCore architecture of
+separate blur feeding the glass shader.
+
+**Displacement** (rect-corner variant): `r = ramp(-refractionDistance -
+bevelSize, -bevelSize, sdf)`, `mag = clamp(pow(r, 3.5) * refractionDistance *
+refractionIntensity, ±0.999 * refractionDistance)`, then inside the bevel band
+the magnitude blends toward a CONSTANT `refractionIntensity * 0.2 * max` via
+`mix(mag, const, ramp(-bevelSize, -bevelSize*0.3, sdf))`. Direction is the exact
+corner-squircle normal mixed toward the radial direction by `splay`. Compare:
+Apple's iOS binary uses a sqrt lens profile `amount*(1-saturate(sqrt((2-x)*x)))`
+— different curve family, same displacement-first architecture.
+
+**Chromatic aberration**: 8 taps spread along the displacement vector itself,
+triangular weights `1-|2t|`, R sampled at +0.5 offset, G at center, B at -0.5,
+scaled by the `chromaticAberration` uniform. (iOS materials show essentially no
+dispersion in measurements; Figma exposes it as a user control.)
+
+**Rim lighting**: `key = smoothstep(0.35, 1, dot(normal, -lightDir)) *
+bevelBand * lightIntensity`, `fill = same with +lightDir, * 0.6`, light angle
+adjusted by `+pi/2` and frame rotation; plus a faint inner directional sheen
+`dot(dir, lightDir) * ramp(...)^2 * 0.05`. Structurally the same key/fill pair
+the QuartzCore binary implements (key/fill highlight inputs measured live).
+
+**Corner smoothing**: exact signed distance to parametric cubic-bezier squircle
+corners — cubic root solver plus Newton refinement per corner, per-corner radii
+and smoothing parameters. Same mathematical family as Apple's continuous
+corners but solved exactly at runtime rather than via Apple's precomputed
+supercircle SDF textures.
+
+**Arbitrary-shape variant**: displacement direction/magnitude come from a
+heightmap texture; magnitude exponent `pow(|t|, 1.4)` on the normalized height,
+same ±0.999 clamp and bevel-constant blend.
+
+Implication for this library: our architecture (separable blur layer feeding a
+refraction shader, sqrt lens, key/fill rim) is the same shape as both
+implementations; the remaining differences are curve exponents and weights,
+which we take from the Apple binary rather than Figma where they conflict,
+since the target is pixel-parity with iOS/macOS, not with Figma.
