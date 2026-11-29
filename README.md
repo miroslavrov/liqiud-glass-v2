@@ -68,6 +68,8 @@ Left: iOS 27 Simulator running native `UIGlassEffect`. Right: this library in Ch
 
 ![iOS 27 vs web comparison](docs/img/cmp-glass.png)
 
+![pattern/blobs in light and dark — iOS 27 left, this library right](docs/img/cmp-glass-grid.png)
+
 Device references for every element (buttons, controls, tab bar, both backgrounds, light + dark)
 live in [`reference/shots/`](reference/shots/) and are reproduced live by `demo/compare.html` —
 the diff harness scores them per element (`tools/diff.sh`). Current full-scene mean RMSE:
