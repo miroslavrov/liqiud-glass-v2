@@ -1,4 +1,5 @@
 import SwiftUI
+import ObjectiveC
 
 @main
 struct RefApp: App {
@@ -36,6 +37,10 @@ struct Root: View {
       case "buttons": buttons
       case "buttonprobe": buttonprobe
       case "probe": probe
+      case "introspect": introspect
+      case "lensprops": lensprops
+      case "sheet": sheetprobe
+      case "alert": alertprobe
       default: glass
       }
     }
@@ -113,6 +118,9 @@ let probeCells: [Cell] = {
 let probeGlass: Glass = env["VAR"] == "clear" ? .clear : (env["VAR"] == "tint" ? .regular.tint(.blue) : .regular)
 
 extension Root {
+  var introspect: some View { GlassRuntimeDump() }
+  var lensprops: some View { LensRuntimeDump() }
+
   var probe: some View {
     ZStack(alignment: .topLeading) {
       ForEach(Array(probeCells.enumerated()), id: \.offset) { _, c in
@@ -129,4 +137,242 @@ extension Root {
     .frame(width: 402, height: 874, alignment: .topLeading)
     .ignoresSafeArea()
   }
+}
+
+struct GlassRuntimeDump: UIViewRepresentable {
+  func makeUIView(context: Context) -> UIView {
+    let root = UIView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+    let style: UIGlassEffect.Style = env["VAR"] == "clear" ? .clear : .regular
+    let effect = UIGlassEffect(style: style)
+    if env["VAR"] == "tint" { effect.tintColor = UIColor.systemBlue }
+    effect.isInteractive = env["INTERACTIVE"] == "1"
+    let v = UIVisualEffectView(effect: effect)
+    v.frame = CGRect(x: 20, y: 80, width: Double(env["W"] ?? "220") ?? 220, height: Double(env["H"] ?? "140") ?? 140)
+    v.layer.cornerRadius = Double(env["R"] ?? "28") ?? 28
+    v.layer.cornerCurve = .continuous
+    v.clipsToBounds = true
+    root.addSubview(v)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+      var s = "root \(root)\n"
+      dumpObjectTree(obj: v, depth: 0, out: &s)
+      if let win = v.window { s += "\nWINDOW\n"; dumpLayerTree(layer: win.layer, depth: 0, out: &s) }
+      let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("glassdump.txt")
+      try? s.write(to: url, atomically: true, encoding: .utf8)
+    }
+    return root
+  }
+  func updateUIView(_ uiView: UIView, context: Context) {}
+}
+
+func dumpLayerTree(layer: CALayer, depth: Int, out: inout String) {
+  let ind = String(repeating: "  ", count: depth)
+  out += "\(ind)LAYER \(type(of: layer)) \(layer) name=\(layer.name ?? "-") frame=\(layer.frame) opacity=\(layer.opacity) hidden=\(layer.isHidden) corner=\(layer.cornerRadius)/\(layer.cornerCurve.rawValue)\n"
+  let mr = layer.responds(to: NSSelectorFromString("mode")); let er = layer.responds(to: NSSelectorFromString("effect")); let sr = layer.responds(to: NSSelectorFromString("smoothness"))
+  out += "\(ind)  sdfdebug modeResp=\(mr) effectResp=\(er) smoothResp=\(sr)\n"
+  for key in ["filters", "backgroundFilters", "compositingFilter", "contents", "contentsCenter", "contentsScale", "cornerContents", "maskedCorners", "allowsGroupOpacity", "allowsGroupBlending", "drawsAsynchronously", "effect", "gaussianRadius", "smoothness", "effectOffset", "mergeElements", "mode", "operation", "contentsZeroValueDistance", "contentsOneValueDistance", "gradientOvalization", "hitTestsAsFill"] {
+    if let val = layer.value(forKey: key) { out += "\(ind)  \(key): \(describeAny(val, depth: depth + 1))\n" }
+  }
+  for sub in layer.sublayers ?? [] { dumpLayerTree(layer: sub, depth: depth + 1, out: &out) }
+}
+
+func describeAny(_ obj: Any, depth: Int = 0) -> String {
+  let ind = String(repeating: "  ", count: depth)
+  if let arr = obj as? [AnyObject] {
+    var s = "[\n"
+    for x in arr { s += "\(ind)  \(describeAny(x, depth: depth + 1))\n" }
+    return s + ind + "]"
+  }
+  var s = "\(type(of: obj as AnyObject)) \(obj)"
+  if let o = obj as? NSObject, (NSStringFromClass(type(of: o)).contains("CAFilter") || NSStringFromClass(type(of: o)).contains("CASDF")) {
+    s += "\n" + runtimeClassInfo(NSStringFromClass(type(of: o)))
+    s += memoryDump(o, bytes: 128)
+    if NSStringFromClass(type(of: o)) == "CAFilter" { s += caFilterAttrs(o) }
+  }
+  if let o = obj as? NSObject {
+    for key in ["name", "type", "inputInnerRefractionAmount", "inputInnerRefractionHeight", "inputOuterRefractionAmount", "inputOuterRefractionHeight", "inputRefractionDistance0", "inputRefractionDistance1", "inputRefractionOpacity", "inputBlurRadius", "inputBlurOpacity0", "inputBlurOpacity1", "inputBlurOpacity2", "inputBlurOpacity3", "inputBlurDistance0", "inputBlurDistance1", "inputBlurDistance2", "inputBlurDistance3", "inputFaceOpacity", "inputBleedAmount", "inputBleedHeight", "inputBleedOpacity", "inputBleedBlurRadius", "inputBleedDistance0", "inputBleedDistance1", "inputBleedDarkenBlend", "inputShadowAmount", "inputShadowHeight", "inputShadowOpacity", "inputShadowBlurRadius", "inputShadowRadius", "inputShadowDistanceOffset", "inputShadowVibrancyContribution", "inputFaceColorMatrixBlack", "inputFaceColorMatrixWhite", "inputFaceColorMatrixSaturation", "inputFaceColorMatrixFillColor", "inputFaceColorMatrixMaxLuma", "inputFaceColorMatrixMaxLumaSDR", "inputBleedColorMatrixBlack", "inputBleedColorMatrixWhite", "inputBleedColorMatrixSaturation", "inputBleedColorMatrixFillColor", "inputShadowColorMatrixBlack", "inputShadowColorMatrixWhite", "inputShadowColorMatrixSaturation", "inputShadowColorMatrixFillColor", "inputKeyFillHighlightHeight", "inputKeyFillHighlightAngle", "inputKeyFillHighlightSpread", "inputKeyFillHighlightAmount", "inputKeyFillHighlightEffectOffset", "inputKeyFillHighlightColorBias", "inputRefractionAngle", "inputAberrationAmount", "inputAberrationHeight", "inputAberrationOffset", "inputAberrationAngle", "inputRefractionAmount", "inputRefractionHeight", "inputRefractionOffset", "inputEdgeStart", "inputEdgeEnd", "inputEdgeOpacityStart", "inputEdgeOpacityEnd", "angle", "curvature", "height", "maskOffset", "amount", "color", "global", "spread", "diffuseAmountScale", "diffuseHeightScale", "diffuseSpreadScale", "fillAmount", "fillAngle", "fillColor", "fillHeight", "fillHeightOffset", "fillHeightScale", "fillSpread", "fillSpreadOffset", "fillSpreadScale", "keyAmount", "keyAngle", "keyColor", "keyHeight", "keyHeightOffset", "keyHeightScale", "keySpread", "keySpreadOffset", "keySpreadScale"] {
+      let isFilter = NSStringFromClass(type(of: o)).contains("CAFilter")
+      if (isFilter || o.responds(to: NSSelectorFromString(key))), let v = o.value(forKey: key) { s += " \(key)=\(v);" }
+    }
+  }
+  return s
+}
+
+func dumpObjectTree(obj: NSObject, depth: Int, out: inout String) {
+  let ind = String(repeating: "  ", count: depth)
+  out += "\(ind)OBJ \(type(of: obj)) \(obj)\n"
+  if let v = obj as? UIView {
+    dumpLayerTree(layer: v.layer, depth: depth + 1, out: &out)
+    for sub in v.subviews { dumpObjectTree(obj: sub, depth: depth + 1, out: &out) }
+  }
+}
+
+struct LensRuntimeDump: UIViewRepresentable {
+  func makeUIView(context: Context) -> UIView {
+    let root = UIView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+      var s = ""
+      for name in ["_UILiquidLensView", "_UILiquidLensViewSpec", "_UILiquidLensViewVariantSpec", "_UILiquidLensViewSmallVariantSpec", "_UILiquidLensViewLargeVariantSpec"] {
+        s += runtimeClassInfo(name)
+      }
+      if let cls = NSClassFromString("_UILiquidLensView") as? UIView.Type {
+        let v = cls.init(frame: CGRect(x: 80, y: 120, width: 220, height: 140))
+        root.addSubview(v)
+        s += "\nLENS INSTANCE\n"
+        s += dumpRuntimeObject(v, depth: 0)
+        if let spec = v.value(forKey: "spec") as? NSObject {
+          s += "\nSPEC CLASS\n" + runtimeClassInfo(NSStringFromClass(type(of: spec)))
+          s += dumpRuntimeObject(spec, depth: 0)
+          s += memoryDump(spec, bytes: 192)
+        }
+        if let glass = v.value(forKey: "glass") as? NSObject {
+          s += "\nGLASS CLASS\n" + runtimeClassInfo(NSStringFromClass(type(of: glass)))
+          s += dumpRuntimeObject(glass, depth: 0)
+          if let gv = glass as? UIView { dumpLayerTree(layer: gv.layer, depth: 0, out: &s) }
+        }
+        dumpLayerTree(layer: v.layer, depth: 0, out: &s)
+      }
+      let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("lensdump.txt")
+      try? s.write(to: url, atomically: true, encoding: .utf8)
+    }
+    return root
+  }
+  func updateUIView(_ uiView: UIView, context: Context) {}
+}
+
+func runtimeClassInfo(_ name: String) -> String {
+  guard let cls: AnyClass = NSClassFromString(name) else { return "CLASS \(name) missing\n" }
+  var s = "CLASS \(name) \(cls)\n"
+  var count: UInt32 = 0
+  if let list = class_copyPropertyList(cls, &count) {
+    for i in 0..<Int(count) {
+      let prop = list[i]
+      s += "  PROP \(String(cString: property_getName(prop))) \(String(cString: property_getAttributes(prop)!))\n"
+    }
+    free(list)
+  }
+  count = 0
+  if let list = class_copyMethodList(cls, &count) {
+    for i in 0..<Int(count) {
+      let m = list[i]
+      let imp = method_getImplementation(m)
+      var info = dl_info()
+      var extra = ""
+      if dladdr(unsafeBitCast(imp, to: UnsafeRawPointer.self), &info) != 0, let fbase = info.dli_fbase {
+        extra = " impoff=0x" + String(unsafeBitCast(imp, to: UInt.self) - unsafeBitCast(fbase, to: UInt.self), radix: 16)
+      }
+      s += "  METHOD \(NSStringFromSelector(method_getName(m)))\(extra)\n"
+    }
+    free(list)
+  }
+  count = 0
+  if let list = class_copyIvarList(cls, &count) {
+    for i in 0..<Int(count) { s += "  IVAR \(String(cString: ivar_getName(list[i])!))@0x\(String(ivar_getOffset(list[i]), radix: 16))\n" }
+    free(list)
+  }
+  return s
+}
+
+func dumpRuntimeObject(_ obj: NSObject, depth: Int) -> String {
+  let ind = String(repeating: "  ", count: depth)
+  var s = "\(ind)OBJ \(type(of: obj)) \(obj)\n"
+  var count: UInt32 = 0
+  if let list = class_copyPropertyList(type(of: obj), &count) {
+    for i in 0..<Int(count) {
+      let key = String(cString: property_getName(list[i]))
+      if obj.responds(to: NSSelectorFromString(key)), let v = obj.value(forKey: key) {
+        s += "\(ind)  \(key): \(v) [\(type(of: v as AnyObject))]\n"
+      }
+    }
+    free(list)
+  }
+  return s
+}
+
+func memoryDump(_ obj: NSObject, bytes: Int) -> String {
+  let ptr = Unmanaged.passUnretained(obj).toOpaque()
+  var raw = [UInt8](repeating: 0, count: bytes)
+  memcpy(&raw, ptr, bytes)
+  var s = "  MEMORY"
+  for i in stride(from: 0, to: bytes, by: 8) {
+    var v: UInt64 = 0
+    for j in 0..<8 { v |= UInt64(raw[i + j]) << UInt64(j * 8) }
+    let d = bitcastDouble(v)
+    s += String(format: " +%02x %016llx %.6g", i, v, d)
+  }
+  return s + "\n"
+}
+
+func bitcastDouble(_ v: UInt64) -> Double {
+  var x = v
+  var d = 0.0
+  memcpy(&d, &x, 8)
+  return d
+}
+
+func memoryObjects(_ obj: NSObject) -> String {
+  let base = Unmanaged.passUnretained(obj).toOpaque()
+  var s = "  MEMOBJS"
+  for off in [0x8, 0x10, 0x18, 0x20, 0x28, 0x30, 0x38, 0x40] {
+    var v: UInt64 = 0
+    memcpy(&v, base.advanced(by: off), 8)
+    if v > 0x10000, let ptr = UnsafeRawPointer(bitPattern: UInt(v)) {
+      let x = Unmanaged<AnyObject>.fromOpaque(ptr).takeUnretainedValue()
+      s += " +\(String(off, radix: 16))=\(type(of: x)):\(x);"
+      if let d = x as? NSDictionary {
+        for (k, val) in d { s += " [\(k)=\(val)]" }
+      }
+    }
+  }
+  return s + "\n"
+}
+
+func caFilterAttrs(_ obj: NSObject) -> String {
+  let base = Unmanaged.passUnretained(obj).toOpaque()
+  var v: UInt64 = 0
+  memcpy(&v, base.advanced(by: 0x28), 8)
+  guard v > 0x10000, let ptr = UnsafeRawPointer(bitPattern: UInt(v)) else { return "  ATTR missing\n" }
+  let x = Unmanaged<AnyObject>.fromOpaque(ptr).takeUnretainedValue()
+  var s = "  ATTR \(type(of: x)) \(x)\n"
+  if let d = x as? NSDictionary {
+    for k in d.allKeys.sorted(by: { String(describing: $0) < String(describing: $1) }) {
+      s += "  ATTRKV \(k)=\(String(describing: d[k]))\n"
+    }
+  }
+  return s
+
+}
+struct SheetHost: View {
+  @State var show = true
+  var body: some View {
+    Color.clear
+      .sheet(isPresented: $show) {
+        VStack(spacing: 18) {
+          Text("Sheet Title").font(.headline)
+          Button("Glass Action") {}.buttonStyle(.glass).controlSize(.large)
+        }
+        .padding(.top, 24)
+        .presentationDetents([.fraction(0.4), .large])
+        .presentationBackground(.regularMaterial)
+      }
+  }
+}
+
+struct AlertHost: UIViewControllerRepresentable {
+  func makeUIViewController(context: Context) -> UIViewController {
+    let vc = UIViewController()
+    vc.view.backgroundColor = .clear
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+      let a = UIAlertController(title: "Delete this item?", message: "This action cannot be undone.", preferredStyle: .alert)
+      a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+      a.addAction(UIAlertAction(title: "Delete", style: .destructive))
+      vc.present(a, animated: false)
+    }
+    return vc
+  }
+  func updateUIViewController(_ vc: UIViewController, context: Context) {}
+}
+
+extension Root {
+  var sheetprobe: some View { SheetHost() }
+  var alertprobe: some View { AlertHost().ignoresSafeArea() }
 }

@@ -58,6 +58,18 @@ const el = (tag, cls, parent) => {
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+
+// Tears down what a control added to its host node: glasses, observers, children.
+function teardown(node, inst, glasses) {
+  for (const g of glasses) g?.destroy?.();
+  for (const c of [...node.childNodes]) if (!inst._orig.has(c)) c.remove();
+  node.classList.remove(...(inst._cls || []));
+}
+function snapshot(node, cls) {
+  return { _orig: new Set(node.childNodes), _cls: cls };
+}
+// (teardown reads _orig/_cls off the snapshot object)
+
 // Shared press/drag plumbing: pointer capture + jelly feed.
 function drag(target, { down, move, up }) {
   let id = null;
@@ -78,17 +90,21 @@ function drag(target, { down, move, up }) {
 }
 
 // Glass knob used by sliders and toggles: white pill at rest, lens while held.
+// Measured on iOS 27 slider/toggle recordings: white knob gone in one frame,
+// lens peaking at ~0.1 s; knob stop inertia -5.2%/+5.3% strain at ~0.2 s.
+const KNOB_PRESS = { response: 0.3, damping: 0.75, v0: 25, snap: true };
+const KNOB_INERTIA = { k: 0.003, period: 1.08, zeta: 0.6, max: 0.08 };
 function knob(parent, opts) {
   const k = el('div', 'lg-knob', parent);
   const g = new Glass(k, { variant: 'knob', radius: 'capsule', opacity: 0, overflow: 30, magnify: opts.magnify ?? 1.22, ...opts.glass });
-  const j = new Jelly(g, opts.jelly);
+  const j = new Jelly(g, { press: KNOB_PRESS, inertia: KNOB_INERTIA, stretch: 0, pullMax: 0, ...opts.jelly });
   // Magnified copy of whatever sits under the knob (track, fill) shown through the lens.
   const lens = el('div', 'lg-lens', k);
   const inner = el('div', 'lg-lens-in', lens);
   const mag = opts.magnify ?? 1.22;
   j.onFrame = () => {
-    const sx = j.sx.value * j.scale.value, sy = j.sy.value * j.scale.value;
-    lens.style.transform = `translate(${j.x.value}px,${j.y.value}px) scale(${sx},${sy})`;
+    const sx = j.sx.value * j.scale.value * (1 + j.ss), sy = j.sy.value * j.scale.value * (1 - j.ss);
+    lens.style.transform = `translate(${j.x.value + j.sdx}px,${j.y.value}px) scale(${sx},${sy})`;
     lens.style.opacity = (j.opacity.value * 0.9).toFixed(3);
     inner.style.transform = `scale(${mag / sx},${mag / sy})`;
   };
@@ -127,12 +143,14 @@ export class GlassButton {
       up: () => { this.jelly.release(); this.jelly.press(1); },
     });
   }
+  destroy() { this.glass.destroy(); }
 }
 
 export class GlassSlider {
   constructor(node, o = {}) {
     style();
-    this.o = { min: 0, max: 1, value: 0.5, step: 0, ...o };
+    this._snap = snapshot(node, ['lg-slider']);
+    this.o = { min: 0, max: 1, step: 0, ...o, value: o.value ?? 0.5 };
     this.el = node;
     node.classList.add('lg-slider');
     node.setAttribute('role', 'slider');
@@ -164,9 +182,11 @@ export class GlassSlider {
       const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;
       if (d) { e.preventDefault(); this._setRatio(this._ratio() + d * 0.05, true); }
     });
-    new ResizeObserver(() => this._layout()).observe(node);
+    this._ro = new ResizeObserver(() => this._layout());
+    this._ro.observe(node);
     this._layout();
   }
+  destroy() { this._ro.disconnect(); teardown(this.el, this._snap, [this.knob.g]); }
   _ratioAt(x) {
     const r = this.el.getBoundingClientRect();
     return (x - r.left - 19) / Math.max(r.width - 38, 1);
@@ -187,6 +207,7 @@ export class GlassSlider {
     const x = 19 + this._ratio() * w;
     this.knob.k.style.left = `${x}px`;
     this.fill.style.width = `${x}px`;
+    this.knob.j.follow(x);
     const cy = this.el.clientHeight / 2;
     const ti = this.el.querySelector('.lg-track');
     lensLayer(this.knob, [
@@ -200,6 +221,7 @@ export class GlassSlider {
 export class GlassToggle {
   constructor(node, o = {}) {
     style();
+    this._snap = snapshot(node, ['lg-toggle']);
     this.o = o;
     this.el = node;
     node.classList.add('lg-toggle');
@@ -232,6 +254,7 @@ export class GlassToggle {
   _pos(p) {
     this.el.dataset.p = p;
     this.knob.k.style.left = `${21 + p * 22}px`;
+    this.knob.j.follow(p * 22);
     this.el.classList.toggle('lg-checked', p > 0.5);
     lensLayer(this.knob, [{ x: 0, y: 0, w: 64, h: 28, r: 14, c: p > 0.5 ? '#34c759' : 'rgba(120,120,128,.16)' }], 2 + p * 22, 2);
     this.knob.g.invalidate();
@@ -243,12 +266,14 @@ export class GlassToggle {
     this._pos(v ? 1 : 0);
     if (emit && was !== v) { this.knob.j.impulse(v ? 900 : -900); this.o.onChange?.(v); }
   }
+  destroy() { teardown(this.el, this._snap, [this.knob.g]); }
 }
 
 // Shared sliding-selection logic for segmented controls and tab bars.
 class Selector {
   constructor(node, o, cls, pillCls, glassOpts) {
     style();
+    this._snap = snapshot(node, [cls]);
     this.o = o;
     this.el = node;
     node.classList.add(cls);
@@ -261,7 +286,7 @@ class Selector {
     this.pill = el('div', pillCls, node);
     this.pill.style.zIndex = '0';
     this.pg = new Glass(this.pill, { radius: 'capsule', overflow: 24, ...glassOpts });
-    this.jelly = new Jelly(this.pg, { stretch: 0.0009, ...o.jelly });
+    this.jelly = new Jelly(this.pg, { stretch: 0.0009, inertia: { k: 0.0038, period: 1.08, zeta: 0.6, max: 0.08 }, ...o.jelly });
     this.index = o.index ?? 0;
     this.pos = this.index;
     let dragging = false;
@@ -287,9 +312,11 @@ class Selector {
         this._press(false);
       },
     });
-    new ResizeObserver(() => this._place(this.pos)).observe(node);
+    this._ro = new ResizeObserver(() => this._place(this.pos));
+    this._ro.observe(node);
     this._place(this.pos);
   }
+  destroy() { this._ro.disconnect(); teardown(this.el, this._snap, [this.pg]); }
   _press() {}
   _float(x) {
     const r = this.el.getBoundingClientRect();
@@ -303,6 +330,7 @@ class Selector {
     const extra = this._extraWidth;
     this.pill.style.width = `${w + extra}px`;
     this.pill.style.transform = `translateX(${p * w - extra / 2}px)`;
+    this.jelly.follow(p * w);
     this.buttons.forEach((b, i) => b.classList.toggle('lg-sel', i === Math.round(p)));
     this.pg.invalidate();
   }

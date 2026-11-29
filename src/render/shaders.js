@@ -15,11 +15,22 @@ uniform sampler2D uImg;
 uniform vec4 uRegion;   // region rect, screen css px
 uniform vec4 uImgRect;  // where the image is drawn, screen css px
 uniform vec4 uFill;     // colour behind the image (premultiplied)
+uniform sampler2D uCont;
+uniform vec4 uContRect; // rasterised page-content rect, screen css px
+uniform float uHasCont;
 void main() {
   vec2 s = uRegion.xy + vPos * uRegion.zw;
   vec2 uv = (s - uImgRect.xy) / uImgRect.zw;
   vec4 c = texture(uImg, clamp(uv, vec2(0.0), vec2(1.0)));
-  o = c + uFill * (1.0 - c.a);
+  c = c + uFill * (1.0 - c.a);
+  if (uHasCont > 0.5) {
+    vec2 cu = (s - uContRect.xy) / uContRect.zw;
+    if (all(greaterThanEqual(cu, vec2(0.0))) && all(lessThanEqual(cu, vec2(1.0)))) {
+      vec4 k = texture(uCont, cu);
+      c = k + c * (1.0 - k.a);
+    }
+  }
+  o = c;
 }`;
 
 // Separable gaussian blur.
@@ -57,6 +68,9 @@ uniform sampler2D uTex;
 uniform sampler2D uSharp;
 uniform vec4 uRegion;
 uniform vec4 uRegionSharp;
+uniform vec4 uMipBlur; // x radius css px, z enabled
+uniform vec4 uBlurA;   // QuartzCore blur_alpha0..3
+uniform vec4 uBlurD;   // QuartzCore blur_dist0..3
 uniform vec2 uCanvasOrigin;
 uniform vec2 uCanvasSize;
 uniform vec2 uCenter;
@@ -88,12 +102,15 @@ uniform float uGlare;
 uniform vec4 uShadow;
 uniform float uOpacity;
 uniform vec4 uLens;        // measured lens: A, b (screen px), exponent, enabled
+uniform vec2 uRimBlur;     // measured rim footprint averaging: width px, exponent
 uniform float uMagnify;     // control-lens magnification ratio (1 = none)
 uniform sampler2D uRimLut;
 uniform sampler2D uOuterLut;
 uniform vec4 uRimParams;   // measured edge light: table, scale, width scale, enabled
 uniform float uRimAngle;
 uniform vec4 uDetail;      // vibrancy: positive/negative high-frequency gain, enabled, nonlinear-small
+uniform vec4 uFaceCM;      // QuartzCore ycc composite: black, white, saturation, enabled
+uniform vec4 uFaceFill;    // QuartzCore fill rgb, alpha
 uniform float uLut[5];     // measured tone curve on luma
 uniform vec3 uTintLut[5];
 uniform vec4 uTint;       // rgb, 0 off / 1 exact measured blue / 2 scaled custom tint
@@ -113,21 +130,56 @@ float lenN(vec2 v, float n) {
   v /= m;
   return m * pow(pow(v.x, n) + pow(v.y, n), 1.0 / n);
 }
-float shapeSdf(vec2 p, vec2 halfSize, float extent, float n) {
+// Exact reconstruction of QuartzCore's supercircle_sdf helper. The scalar
+// corner radius is expanded by Apple's measured continuous-corner constant
+// 1.5286649465560913 rather than treated as a circular arc radius.
+vec3 appleSupercircleSdf(vec2 p, vec2 halfSize, float radius, vec2 style) {
+  float ar = abs(radius);
+  float base = ar * 1.5286649465560913;
+  if (base <= 1e-6) {
+    vec2 qb = abs(p) - halfSize;
+    float db = length(max(qb, 0.0)) + min(max(qb.x, qb.y), 0.0);
+    vec2 gb = abs(p).x - halfSize.x > abs(p).y - halfSize.y ? vec2(sign(p.x), 0.0) : vec2(0.0, sign(p.y));
+    return vec3(db, gb);
+  }
+  vec2 pa = abs(p);
+  float corner = mix(base, ar, max(style.x, style.y));
+  vec2 inset = pa - halfSize + vec2(corner);
+  vec2 qb = pa - halfSize + vec2(base);
+  vec2 q = max(vec2(0.0), qb / vec2(base));
+  float lenq = length(abs(q));
+  float mx = max(q.x, q.y);
+  float mn = min(q.x, q.y);
+  float ratio = mx == 0.0 ? 0.0 : clamp(mn / mx, 0.0, 1.0);
+  float poly = ((((3.15601 - ratio * 0.926054) * ratio - 3.64122) * ratio + 1.26803) * ratio + 0.268531);
+  float z = lenq + 1.0 - 1.0 / max(1.0 - ratio * ratio * clamp(lenq, 0.0, 1.0) * poly, 1e-5);
+  vec2 qa = max(vec2(0.0), q * 1.5286649465560913 - vec2(0.528665));
+  float alt = length(qa) * 0.6541655659675598 + 0.3458344340324402;
+  float orient = q.y > q.x ? 1.0 : -1.0;
+  float side = clamp(0.5 - orient + orient * ratio, 0.0, 1.0);
+  float zx = mix(z, alt, style.x);
+  float zy = mix(z, alt, style.y);
+  float curved = mix(zx, zy, side) - 1.0;
+  vec2 outv = max(inset, vec2(0.0));
+  vec2 grad = outv.x + outv.y > 0.0 ? normalize(outv) : (inset.x > inset.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+  float d = min(max(inset.x, inset.y), 0.0) + base * curved;
+  return vec3(d, grad * sign(p));
+}
+float circleSdf(vec2 p, vec2 halfSize, float extent) {
   vec2 q = abs(p) - (halfSize - vec2(extent));
-  return lenN(q, n) + min(max(q.x, q.y), 0.0) - extent;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - extent;
+}
+float shapeSdf(vec2 p, vec2 halfSize, float extent, float n) {
+  if (n <= -2.0 || abs(n - 2.0) < 0.01) return circleSdf(p, halfSize, extent);
+  return appleSupercircleSdf(p, halfSize, extent, vec2(n)).x;
 }
 vec2 shapeGrad(vec2 p, vec2 halfSize, float extent, float n) {
-  vec2 sg = sign(p);
-  vec2 q = abs(p) - (halfSize - vec2(extent));
-  vec2 qp = max(q, 0.0);
-  float l = lenN(qp, n);
-  if (l <= 1e-6) {
-    if (q.x >= q.y) return vec2(sg.x, 0.0);
-    return vec2(0.0, sg.y);
+  if (n <= -2.0 || abs(n - 2.0) < 0.01) {
+    float e = 0.2;
+    vec2 g = vec2(circleSdf(p + vec2(e, 0.0), halfSize, extent) - circleSdf(p - vec2(e, 0.0), halfSize, extent), circleSdf(p + vec2(0.0, e), halfSize, extent) - circleSdf(p - vec2(0.0, e), halfSize, extent));
+    return length(g) > 1e-5 ? normalize(g) : vec2(0.0, 1.0);
   }
-  vec2 g = abs(n - 2.0) < 0.001 ? qp / l : pow(qp, vec2(n - 1.0)) * pow(l, 1.0 - n);
-  return sg * g;
+  return appleSupercircleSdf(p, halfSize, extent, vec2(n)).yz;
 }
 float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / max(k, 1e-3), 0.0, 1.0);
@@ -159,9 +211,57 @@ vec2 sdfGrad(vec2 p) {
   }
   return shapeGrad(p, uHalf, uExtent, uN);
 }
+vec2 gRimDir = vec2(0.0);
+float gRimW = 0.0;
 vec4 sampleAt(vec2 s) {
   vec2 uv = (s - uRegion.xy) / uRegion.zw;
-  return texture(uTex, vec2(uv.x, 1.0 - uv.y));
+  vec4 c = texture(uTex, vec2(uv.x, 1.0 - uv.y));
+  if (gRimW >= 0.25) {
+    vec2 d = gRimDir * gRimW;
+    c = (texture(uTex, vec2((s - d - uRegion.xy) / uRegion.zw * vec2(1.0, -1.0) + vec2(0.0, 1.0))) +
+         texture(uTex, vec2((s - d * 0.5 - uRegion.xy) / uRegion.zw * vec2(1.0, -1.0) + vec2(0.0, 1.0))) + c +
+         texture(uTex, vec2((s + d * 0.5 - uRegion.xy) / uRegion.zw * vec2(1.0, -1.0) + vec2(0.0, 1.0))) +
+         texture(uTex, vec2((s + d - uRegion.xy) / uRegion.zw * vec2(1.0, -1.0) + vec2(0.0, 1.0)))) * 0.2;
+  }
+  return c;
+}
+// QuartzCore mip blur: per-pixel radius grows inward from the rim, sampled
+// with explicit LOD from the mipmapped sharp layer at the displaced position
+// (displacement first, blur second). Weight structure transcribed from
+// glass_background_base_tex: segments (d0,d1),(d1,d2),(d2,d3), per-segment
+// f = saturate((dist-lo)/(hi-lo)), w = a0 - a1*f0 - a2*f1 - a3*f2, clamped.
+float mipBlurW(float dist) {
+  vec3 lo = uBlurD.xyz, hi = uBlurD.yzw;
+  vec3 range = hi - lo;
+  vec3 f;
+  for (int i = 0; i < 3; i++) {
+    float r = range[i];
+    if (abs(r) < 1e-6) f[i] = dist < lo[i] ? 0.0 : 1.0;
+    else f[i] = clamp((dist - lo[i]) / r, 0.0, 1.0);
+  }
+  return clamp(uBlurA.x - uBlurA.y * f.x - uBlurA.z * f.y - uBlurA.w * f.z, 0.0, 1.0);
+}
+vec4 sampleMip(vec2 s, float dist, vec2 n) {
+  float w = mipBlurW(dist);
+  float r = w * uMipBlur.x;
+  vec2 suv = (s - uRegionSharp.xy) / uRegionSharp.zw;
+  vec2 uv = vec2(suv.x, 1.0 - suv.y);
+  float texW = float(textureSize(uSharp, 0).x);
+  float rt = max(r * texW / max(uRegionSharp.z, 1e-3), 1e-3);
+  float lod = max(0.0, log2(rt < 2.0 ? 1.0 + rt * 0.5 : rt));
+  // One mip tap is a box filter whose sinc side lobes leak the backdrop's
+  // high frequencies; cross taps at half-kernel radius approximate the
+  // gaussian-ish kernel Apple's directional multi-tap produces.
+  // Multi-scale kernel: mixing adjacent lods with spatially offset taps
+  // smooths the binomial mip kernel toward the wide frost iOS shows.
+  vec2 texel = vec2(1.0 / texW, 1.0 / float(textureSize(uSharp, 0).y));
+  vec2 o = vec2(rt * 0.45) * texel;
+  vec4 acc = textureLod(uSharp, uv, lod) * 0.5;
+  acc += textureLod(uSharp, uv + vec2(o.x, 0.0), lod - 1.0) * 0.125;
+  acc += textureLod(uSharp, uv - vec2(o.x, 0.0), lod - 1.0) * 0.125;
+  acc += textureLod(uSharp, uv + vec2(0.0, o.y), lod + 1.0) * 0.125;
+  acc += textureLod(uSharp, uv - vec2(0.0, o.y), lod + 1.0) * 0.125;
+  return acc;
 }
 // Figma-style spectral sampling: eight triangularly weighted taps, with the
 // color channels taken from the leading, center and trailing samples.
@@ -253,7 +353,7 @@ void main() {
 
   float e0 = max(-d, 0.0);
   float bez0 = max(uBezel, 0.001);
-  float nBand0 = max(bez0, max(max(uLens.y, uRimParams.w > 0.5 ? 3.0 * uRimParams.z : 0.0), uRim + uTouch.z * 0.15)) + 2.0 * px;
+  float nBand0 = max(max(bez0, uScale), max(max(uLens.y, uRimParams.w > 0.5 ? 3.0 * uRimParams.z : 0.0), uRim + uTouch.z * 0.15)) + 2.0 * px;
   vec2 n0 = vec2(0.0, 1.0);
   if (d > -nBand0 && d < 5.0 / uDpr) {
     vec2 g = sdfGrad(p);
@@ -304,12 +404,41 @@ void main() {
   vec3 N = normalize(vec3(n * slope, 1.0));
   vec3 R = refract(vec3(0.0, 0.0, -1.0), N, 1.0 / uIor);
   vec2 disp = R.xy / max(-R.z, 0.08) * uThickness * uRefract;
-  if (uLens.w > 0.5) { float q = max(1.0 - e / max(uLens.y, 1e-3), 0.0); float fall = q * q * q; if (abs(uLens.z - 3.0) > 0.001) fall = pow(q, uLens.z); disp = -n * uLens.x * fall; }
-  if (uMagnify > 1.001) disp -= p * ((uMagnify - 1.0) / uMagnify);
+  float outerMix = 0.0;
+  vec2 outerDisp = vec2(0.0);
+  if (uLens.w > 0.5) {
+    gRimDir = n;
+    gRimW = uRimBlur.x * pow(max(1.0 - e / max(uLens.y, 1e-3), 0.0), uRimBlur.y);
+    float xr = clamp(e / max(uLens.y, 1e-3), 0.0, 1.0);
+    float prof = sqrt(max(xr * (2.0 - xr), 0.0));
+    disp = -n * uLens.x * pow(max(1.0 - prof, 0.0), max(uLens.z, 0.1) / 3.0);
+    // QuartzCore's second edge sample uses runtime outer refraction 35/28,
+    // opposite in sign to inner -60/20, mixed by refractionOpacity .6 over
+    // the [-1,0]pt contour band. The 3/4 factor is the displacement-matrix
+    // scale already baked into uLens.x, so keep custom lens depth proportional.
+    float outerHeight = uLens.y * 1.4;
+    float outerAmount = uLens.x * (35.0 / 60.0);
+    float xo = clamp(e / max(outerHeight, 1e-3), 0.0, 1.0);
+    float outerProf = sqrt(max(xo * (2.0 - xo), 0.0));
+    outerDisp = n * outerAmount * max(1.0 - outerProf, 0.0);
+    outerMix = clamp((d + uScale) / max(uScale, 1e-3), 0.0, 1.0) * 0.6;
+  }
+  if (uMagnify > 1.001) {
+    vec2 magnifyShift = p * ((uMagnify - 1.0) / uMagnify);
+    disp -= magnifyShift;
+    outerDisp -= magnifyShift;
+  }
 
   vec4 col;
   if (uDispersion > 0.001) col = sampleSpectral(screen + disp, disp, uDispersion);
+  else if (uMipBlur.z > 0.5) col = sampleMip(screen + disp, d, n);
   else col = sampleAt(screen + disp);
+  if (outerMix > 0.0) {
+    vec4 outerCol;
+    if (uDispersion > 0.001) outerCol = sampleSpectral(screen + outerDisp, outerDisp, uDispersion);
+    else outerCol = sampleAt(screen + outerDisp);
+    col = mix(col, outerCol, outerMix);
+  }
   vec3 c = col.a > 0.0 ? col.rgb / col.a : vec3(0.0);
   if (uDetail.z > 0.5) {
     vec2 uv = (screen + disp - uRegionSharp.xy) / uRegionSharp.zw;
@@ -325,7 +454,18 @@ void main() {
   }
 
   vec3 rimInput = c;
-  if (uLens.w > 0.5) {
+  if (uFaceCM.w > 0.5) {
+    vec3 ycc;
+    ycc.x = dot(c, vec3(0.212646, 0.715332, 0.0722046));
+    ycc.y = dot(c, vec3(-0.114624, -0.385498, 0.5));
+    ycc.z = dot(c, vec3(0.5, -0.454102, -0.0458069));
+    float yy = uFaceCM.x + (uFaceCM.y - uFaceCM.x) * ycc.x;
+    float cb = uFaceCM.z * ycc.y;
+    float cr = uFaceCM.z * ycc.z;
+    c = vec3(yy + 1.575195 * cr, yy - 0.187378 * cb - 0.468018 * cr, yy + 1.855469 * cb);
+    c = c * (1.0 - uFaceFill.a) + uFaceFill.rgb * uFaceFill.a;
+  }
+  if (uLens.w > 0.5 && uFaceCM.w < 0.5) {
     float Y = dot(c, vec3(0.2126, 0.7152, 0.0722));
     float x = clamp(Y, 0.0, 1.0) * 4.0;
     int i = int(min(floor(x), 3.0));

@@ -1,0 +1,48 @@
+{
+  "name": "@miroslavrov/liquid-glass",
+  "version": "0.1.0",
+  "description": "Pixel-calibrated recreation of Apple's iOS 27 Liquid Glass material for the web: WebGL2 refraction, continuous corners, jelly physics. Zero runtime dependencies.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./react": "./react/index.js",
+    "./dom": "./src/index.js"
+  },
+  "types": "./types/index.d.ts",
+  "files": [
+    "src",
+    "react",
+    "types",
+    "README.md",
+    "docs/RESEARCH.md"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "react": ">=17",
+    "react-dom": ">=17"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "liquid-glass",
+    "ios",
+    "apple",
+    "glassmorphism",
+    "webgl",
+    "refraction",
+    "ui"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/miroslavrov/liqiud-glass-v2"
+  },
+  "homepage": "https://miroslavrov.github.io/liqiud-glass-v2/demo/"
+}

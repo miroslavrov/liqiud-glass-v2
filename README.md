@@ -13,6 +13,37 @@ Calibrated against two sources:
 - **Figma**: the numbers of the iOS 27 UI kit's Glass effect and the layers around it
   (`reference/figma-recipe.txt`, numeric values only — no Apple assets are included).
 
+## Install
+
+```bash
+npm i @miroslavrov/liquid-glass
+```
+
+React / Next.js (the bindings are client components, no build step needed):
+
+```tsx
+'use client'; // only needed in a Next.js server-component tree
+import { GlassBackdrop, GlassButton, GlassSlider, GlassSurface } from '@miroslavrov/liquid-glass/react';
+
+export default function Page() {
+  return (
+    <>
+      <GlassBackdrop content="#content" style={{ background: 'url(photo.jpg) center/cover' }} />
+      <main id="content">
+        <GlassSurface options={{ variant: 'regular', radius: 34 }} style={{ width: 260, height: 160 }} />
+        <GlassButton tint="#0088ff">Save</GlassButton>
+        <GlassSlider value={0.4} onChange={console.log} />
+      </main>
+    </>
+  );
+}
+```
+
+Vanilla JS works with plain script tags — see below. The research record —
+how the implementation was decoded from Apple's iOS 27 binaries byte by byte —
+is in [docs/RESEARCH.md](docs/RESEARCH.md); side-by-side device comparisons are in
+`reference/shots/` and reproduced live by `demo/compare.html`.
+
 ## Quick start
 
 ```html
@@ -30,6 +61,19 @@ Or declaratively: `<div data-glass="clear" data-glass-radius="capsule"></div>` +
 
 Open `demo/index.html` (any static server, e.g. `python3 -m http.server`) for the playground and
 `demo/compare.html` for the side-by-side iOS comparison. `demo/ios-controls.html`, `demo/ios-buttons.html`, and `demo/ios-tabbar.html` reproduce the measured native control layouts.
+
+## How close it is
+
+Left: iOS 27 Simulator running native `UIGlassEffect`. Right: this library in Chrome, same scene.
+
+![iOS 27 vs web comparison](docs/img/cmp-glass.png)
+
+![pattern/blobs in light and dark — iOS 27 left, this library right](docs/img/cmp-glass-grid.png)
+
+Device references for every element (buttons, controls, tab bar, both backgrounds, light + dark)
+live in [`reference/shots/`](reference/shots/) and are reproduced live by `demo/compare.html` —
+the diff harness scores them per element (`tools/diff.sh`). Current full-scene mean RMSE:
+pattern 12.5 light / 11.7 dark, blobs 5.0 light / 3.9 dark (0–255 scale), at 16.6 ms avg frame time.
 
 ## Materials
 
@@ -65,7 +109,17 @@ Globals: `setBackdrop(target)`, `refreshBackdrop()`, `invalidateAll()`, `resolve
 ## Components
 
 `GlassButton`, `GlassSlider`, `GlassToggle`, `GlassSegmented`, `GlassTabBar`, `GlassStepper`,
-`GlassProgress`, `GlassEffectContainer` and the `Jelly` helper. `GlassEffectContainer(el, { spacing, ...glassOptions })`
+`GlassProgress`, `GlassMenu`, `GlassCCSlider`, `GlassSheet`, `GlassInput`, `GlassEffectContainer` and the `Jelly` helper.
+
+| component | iOS/macOS counterpart | notes |
+|---|---|---|
+| `GlassMenu` | pull-down/context menu | grows out of its anchor button with a spring, folds back; items, separators, destructive rows |
+| `GlassCCSlider` | Control Center volume/brightness | vertical glass block, white fill clipped by the shape, glyph inversion inside the fill |
+| `GlassSheet` | bottom sheet | detents (fractions of window height), flick/drag between them, drag-low dismiss |
+| `GlassInput` | search/text field | magnifier glyph, clear button, focus lift |
+
+All component physics — press growth, knob inertia strain, rubber-band pull — were measured
+frame by frame from iOS 27 screen recordings (`reference/shots/*.mp4`). `GlassEffectContainer(el, { spacing, ...glassOptions })`
 merges the capsule/circle geometry of up to four direct children into one smooth union material while the children keep their own DOM content and hit areas, matching SwiftUI's `GlassEffectContainer` for clustered tools. `Jelly` tracks pointer velocity: slow drags barely deform the shape, fast flicks stretch it
 along the motion and the under-damped springs wobble back on release (`response`, `damping`,
 `stretch`, `maxStretch`, `lag`).

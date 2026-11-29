@@ -64,7 +64,7 @@ export class GlassEffectContainer {
         w: cw,
         h: ch,
         extent: Math.min(cw, ch) / 2,
-        n: 2,
+        n: -999,
       };
     });
     const { spacing, ...glassOptions } = this.options;

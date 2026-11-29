@@ -164,6 +164,11 @@ export class GLRenderer {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    this.blank = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.blank);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     this.a = new Target(gl);
     this.b = new Target(gl);
     this.textures = new Map();
@@ -302,8 +307,10 @@ export class GLRenderer {
     const m = 160;
     const region = { x: -m, y: -m, w: innerWidth + m * 2, h: innerHeight + m * 2 };
     const img = backdrop.imageRect();
+    const cont = backdrop.content?.ready ? backdrop.content : null;
+    const cr = cont ? cont.rect() : null;
     const dyn = backdrop.dynamic || backdrop.source instanceof HTMLVideoElement;
-    const key = [backdrop.version, blur.toFixed(2), scale.toFixed(3), img.x | 0, img.y | 0, img.w | 0, img.h | 0, region.w | 0, region.h | 0, dyn ? this.frame : 0].join();
+    const key = [backdrop.version, cont?.version || 0, cr ? Math.round(cr.x * 2) / 2 : 0, cr ? Math.round(cr.y * 2) / 2 : 0, blur.toFixed(2), scale.toFixed(3), img.x | 0, img.y | 0, img.w | 0, img.h | 0, region.w | 0, region.h | 0, dyn ? this.frame : 0].join();
     let byB = this.layers.get(backdrop);
     if (!byB) this.layers.set(backdrop, (byB = new Map()));
     const sk = blur.toFixed(2);
@@ -331,10 +338,15 @@ export class GLRenderer {
     const fy = rh / e.t.h;
     e.fx = fx;
     e.fy = fy;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, cont ? this.texture(cont) : this.blank);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texture(backdrop));
     this.draw(this.copy, e.t, rw, rh, (u) => {
       gl.uniform1i(u.uImg, 0);
+      gl.uniform1i(u.uCont, 1);
+      gl.uniform1f(u.uHasCont, cont ? 1 : 0);
+      if (cr) gl.uniform4f(u.uContRect, cr.x, cr.y, cr.w, cr.h);
       gl.uniform4f(u.uRegion, region.x, region.y, region.w, region.h);
       gl.uniform4f(u.uImgRect, img.x, img.y, img.w, img.h);
       gl.uniform4fv(u.uFill, backdrop.fill);
@@ -356,6 +368,9 @@ export class GLRenderer {
         gl.uniform2f(u.uScale, fx, fy);
       });
     }
+    gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
     return e;
   }
 
@@ -448,7 +463,7 @@ export class GLRenderer {
       const drawJob = (j) => {
         if (j.out.x + j.out.w <= 0 || j.out.y + j.out.h <= 0 || j.out.x >= innerWidth || j.out.y >= innerHeight) return;
         const e = this.layer(j.backdrop, j.blur);
-        const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0) ? this.layer(j.backdrop, 0) : null;
+        const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0 || j.uniforms.uMipBlur?.[2] > 0) ? this.layer(j.backdrop, 0) : null;
         const { region, fx, fy } = e;
         // layer() disables blending while rendering cached blur targets.
         gl.enable(gl.BLEND);
@@ -523,7 +538,7 @@ export class GLRenderer {
       const e = this.layer(j.backdrop, j.blur);
       const { region, fx, fy } = e;
       gl.disable(gl.BLEND);
-      const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0) ? this.layer(j.backdrop, 0) : null;
+      const sharp = (j.uniforms.uDetail?.[2] > 0 || j.uniforms.uRimParams?.[3] > 0 || j.uniforms.uMipBlur?.[2] > 0) ? this.layer(j.backdrop, 0) : null;
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, e.t.tex);
       if (sharp) {

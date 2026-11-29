@@ -1,5 +1,6 @@
 import { GLRenderer } from './render/gl.js';
 import { Backdrop } from './render/backdrop.js';
+import { DomLayer } from './render/domlayer.js';
 import { schedule } from './core/scheduler.js';
 import { resolveMaterial, BLEND_MODES, ENGINE, toRGBA } from './core/presets.js';
 import { sdfCorner, resolveRadius, squirclePath } from './core/shape.js';
@@ -99,8 +100,22 @@ function backdropFor(target) {
   return b;
 }
 
-export function setBackdrop(target) {
+// `content`: element whose subtree (text, boxes, images) lies over the backdrop
+// and should be refracted too. The subtree is rasterised without dependencies.
+export function setBackdrop(target, { content } = {}) {
   defaultBackdropTarget = typeof target === 'string' ? document.querySelector(target) : target;
+  if (!defaultBackdropTarget) {
+    for (const b of backdrops.values()) b.content?.destroy();
+    backdrops.clear();
+    invalidateAll();
+    return;
+  }
+  const b = backdropFor(defaultBackdropTarget);
+  const el = typeof content === 'string' ? document.querySelector(content) : content;
+  if (b && (b.content?.el || null) !== (el || null)) {
+    b.content?.destroy();
+    b.content = el ? new DomLayer(el, invalidateAll) : null;
+  }
   invalidateAll();
 }
 
@@ -389,10 +404,16 @@ export class Glass {
       uRimParams: [0, 0, 1, 0],
       uRimAngle: 0,
       uColorLut: [0, 0, 0, 0],
+      uFaceCM: [0, 0, 0, 0],
+      uFaceFill: [0, 0, 0, 0],
       uMergeA: new Array(16).fill(0),
       uMergeB: new Array(16).fill(0),
       uMerge: [0, 0],
       uMagnify: this.options.magnify ?? 1,
+      uRimBlur: [0, 2],
+      uMipBlur: [0, 0, 0, 0],
+      uBlurA: [0, 0, 0, 0],
+      uBlurD: [0, 0, 0, 0],
     };
     const ms = p.measured;
     if (ms) {
@@ -404,8 +425,26 @@ export class Glass {
       // falloff exponent so playground overrides remain live.
       const lensScale = p.depth / (p.depthBase || 30);
       const lensPower = Math.max(1.4, Math.min(5, 3 + ((p.splayBase ?? 20) - p.splay) / 50));
-      U.uLens = [Math.min(L.aMax, L.aK * size) * k * ms.gain * lensScale, Math.min(L.bMax, L.b0 + L.bK * size) * k * lensScale, lensPower, 1];
+      // RenderBox's raw filter is inner -60/20 (effective 45pt through
+      // displacement_mat), but regular material visually behaves as a smaller
+      // lens because the refracted sample is blurred. Until the exact mip-blur
+      // pipeline is ported, use the size-dependent effective lens measured on
+      // the iOS 27 Simulator; clear remains near the full physical lens.
+      const amount = Math.min(L.aMax, L.aK * size) * k * ms.gain * lensScale;
+      const height = Math.min(L.bMax, L.b0 + L.bK * size) * k * lensScale;
+      U.uLens = [amount, height, lensPower, 1];
+      U.uRimBlur = [(L.edgeBlur?.[0] ?? 0) * k, L.edgeBlur?.[1] ?? 2];
+      // QuartzCore glassBackground blur inputs, live-extracted from iOS 27:
+      // radius input 5 packed x4 x.375 = 7.5pt, alphas/dists verbatim.
+      // Clear glass has the shader variant's blur bit off — sharp interior.
+      // iOS clear glass is not sharp: sine probes show ~50% amplitude at
+      // 5-10pt wavelengths — a smaller blur radius than regular's frost.
+      U.uMipBlur = [(p.variant === 'clear' ? 7 : 45) * k, 0, 1, 0];
+      U.uBlurA = [0.6333333, 0.3166667, 0.5, 1];
+      U.uBlurD = [-70, -1, 0, 0];
       U.uLut = ms.tone.small.map((v, i) => (v + (ms.tone.large[i] - v) * t) / 255);
+      U.uFaceCM = ms.colorLut && !p.tint && p.scheme === 'light' && (p.variant === 'regular' || p.variant === 'small') ? [0.4, 1.03, 1.2, 1] : [0, 0, 0, 0];
+      U.uFaceFill = [1, 1, 1, 0.2];
       U.uLutSat = ms.tone.sat;
       if (this.options.saturation == null) U.uSaturation = 1;
       if (this.options.brightness == null) U.uBrightness = 1;
