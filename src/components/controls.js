@@ -58,6 +58,18 @@ const el = (tag, cls, parent) => {
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+
+// Tears down what a control added to its host node: glasses, observers, children.
+function teardown(node, inst, glasses) {
+  for (const g of glasses) g?.destroy?.();
+  for (const c of [...node.childNodes]) if (!inst._orig.has(c)) c.remove();
+  node.classList.remove(...(inst._cls || []));
+}
+function snapshot(node, cls) {
+  return { _orig: new Set(node.childNodes), _cls: cls };
+}
+// (teardown reads _orig/_cls off the snapshot object)
+
 // Shared press/drag plumbing: pointer capture + jelly feed.
 function drag(target, { down, move, up }) {
   let id = null;
@@ -131,12 +143,14 @@ export class GlassButton {
       up: () => { this.jelly.release(); this.jelly.press(1); },
     });
   }
+  destroy() { this.glass.destroy(); }
 }
 
 export class GlassSlider {
   constructor(node, o = {}) {
     style();
-    this.o = { min: 0, max: 1, value: 0.5, step: 0, ...o };
+    this._snap = snapshot(node, ['lg-slider']);
+    this.o = { min: 0, max: 1, step: 0, ...o, value: o.value ?? 0.5 };
     this.el = node;
     node.classList.add('lg-slider');
     node.setAttribute('role', 'slider');
@@ -168,9 +182,11 @@ export class GlassSlider {
       const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;
       if (d) { e.preventDefault(); this._setRatio(this._ratio() + d * 0.05, true); }
     });
-    new ResizeObserver(() => this._layout()).observe(node);
+    this._ro = new ResizeObserver(() => this._layout());
+    this._ro.observe(node);
     this._layout();
   }
+  destroy() { this._ro.disconnect(); teardown(this.el, this._snap, [this.knob.g]); }
   _ratioAt(x) {
     const r = this.el.getBoundingClientRect();
     return (x - r.left - 19) / Math.max(r.width - 38, 1);
@@ -205,6 +221,7 @@ export class GlassSlider {
 export class GlassToggle {
   constructor(node, o = {}) {
     style();
+    this._snap = snapshot(node, ['lg-toggle']);
     this.o = o;
     this.el = node;
     node.classList.add('lg-toggle');
@@ -249,12 +266,14 @@ export class GlassToggle {
     this._pos(v ? 1 : 0);
     if (emit && was !== v) { this.knob.j.impulse(v ? 900 : -900); this.o.onChange?.(v); }
   }
+  destroy() { teardown(this.el, this._snap, [this.knob.g]); }
 }
 
 // Shared sliding-selection logic for segmented controls and tab bars.
 class Selector {
   constructor(node, o, cls, pillCls, glassOpts) {
     style();
+    this._snap = snapshot(node, [cls]);
     this.o = o;
     this.el = node;
     node.classList.add(cls);
@@ -293,9 +312,11 @@ class Selector {
         this._press(false);
       },
     });
-    new ResizeObserver(() => this._place(this.pos)).observe(node);
+    this._ro = new ResizeObserver(() => this._place(this.pos));
+    this._ro.observe(node);
     this._place(this.pos);
   }
+  destroy() { this._ro.disconnect(); teardown(this.el, this._snap, [this.pg]); }
   _press() {}
   _float(x) {
     const r = this.el.getBoundingClientRect();
