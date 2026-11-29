@@ -116,7 +116,7 @@ export class DomLayer {
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     const t1 = performance.now();
     await img.decode();
-    const k = Math.min(this.scale ? (devicePixelRatio || 1) * this.scale : Math.min(devicePixelRatio || 1, 2), 4096 / Math.max(w, h));
+    const k = Math.min(this.scale ? (devicePixelRatio || 1) * this.scale : Math.min(devicePixelRatio || 1, 3), 8192 / Math.max(w, h));
     const c = this.source;
     c.width = Math.ceil(w * k);
     c.height = Math.ceil(h * k);

@@ -326,7 +326,7 @@ export class Glass {
     const k = rect.width / lw;
     let dpr = Math.min(devicePixelRatio || 1, this.options.maxDpr || 3);
     const inMotion = !!(this._animators.size || performance.now() < motionUntil);
-    if (inMotion) dpr = Math.min(dpr, scrollFrozen ? (this.options.scrollDpr || 0.35) : (this.options.motionDpr || 0.5));
+    if (inMotion) dpr = Math.min(dpr, scrollFrozen ? (this.options.scrollDpr ?? 1) : (this.options.motionDpr ?? 1));
     const d = this.deform;
     const shadow = p.shadow || [0, 0, 0, 0];
     // Canvas only needs to cover the deformed shape plus the 1-2px outer rim.

@@ -114,11 +114,13 @@ Globals: `setBackdrop(target)`, `refreshBackdrop()`, `invalidateAll()`, `resolve
 ## Components
 
 `GlassButton`, `GlassSlider`, `GlassToggle`, `GlassSegmented`, `GlassTabBar`, `GlassStepper`,
-`GlassProgress`, `GlassMenu`, `GlassCCSlider`, `GlassSheet`, `GlassInput`, `GlassEffectContainer` and the `Jelly` helper.
+`GlassProgress`, `GlassMenu`, `GlassCCSlider`, `GlassSheet`, `GlassInput`, `GlassEffectContainer`, `GlassCCTile`, `GlassAlert`, `GlassBanner`, `GlassWindow` and the `Jelly` helper.
 
 | component | iOS/macOS counterpart | notes |
 |---|---|---|
 | `GlassMenu` | pull-down/context menu | grows out of its anchor button with a spring, folds back; items, separators, destructive rows |
+| `GlassBanner` | notification banner | spring drop-in from the top edge, swipe-up or timeout dismiss |
+| `GlassWindow` | macOS window chrome | traffic lights, centred title, translucent glass chrome |
 | `GlassCCSlider` | Control Center volume/brightness | vertical glass block, white fill clipped by the shape, glyph inversion inside the fill |
 | `GlassSheet` | bottom sheet | detents (fractions of window height), flick/drag between them, drag-low dismiss |
 | `GlassInput` | search/text field | magnifier glyph, clear button, focus lift |

@@ -243,7 +243,7 @@ export class GlassCCSlider {
 
 const SHEETCSS = `
 .lg-sheet{position:fixed;left:8px;right:8px;bottom:8px;z-index:999;isolation:isolate;border-radius:28px;min-height:120px;padding:26px 18px 18px;box-sizing:border-box;touch-action:none;user-select:none;font:400 16px/1.3 -apple-system,system-ui,sans-serif;color:#1c1c1e}
-.lg-dark .lg-sheet{color:#fff}
+.lg-dark .lg-sheet,.lg-sheet.lg-dark{color:#fff}
 .lg-sheet .lg-grab{position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:2.5px;background:rgba(120,120,128,.45);z-index:2}
 .lg-sheet .lg-body{position:relative;z-index:1;padding:26px 18px 18px}
 .lg-input{position:relative;isolation:isolate;display:flex;align-items:center;gap:7px;height:36px;padding:0 10px;border-radius:18px;font:400 16px/1 -apple-system,system-ui,sans-serif;color:#1c1c1e}
@@ -260,6 +260,15 @@ const SHEETCSS = `
 .lg-banner .lg-btext{position:relative;z-index:1;min-width:0}
 .lg-banner .lg-btitle{font-weight:600}
 .lg-banner .lg-bsub{opacity:.65;font-size:13px}
+.lg-window{position:relative;isolation:isolate;border-radius:12px;overflow:visible;font:400 13px/1.3 -apple-system,system-ui,sans-serif;color:#1c1c1e;box-shadow:0 22px 70px rgba(0,0,0,.28)}
+.lg-dark .lg-window{color:#fff}
+.lg-window .lg-wintitle{position:relative;z-index:1;display:flex;align-items:center;height:38px;padding:0 12px}
+.lg-window .lg-winlights{display:flex;gap:8px}
+.lg-window .lg-wl{width:12px;height:12px;border-radius:6px;display:block}
+.lg-window .lg-wl-close{background:#ff5f57}
+.lg-window .lg-wl-min{background:#febc2e}
+.lg-window .lg-wl-zoom{background:#28c840}
+.lg-window .lg-wintext{position:absolute;left:0;right:0;text-align:center;font-weight:600;pointer-events:none;opacity:.75}
 `;
 let sheetStyled = false;
 function sheetStyle() {
@@ -280,9 +289,10 @@ export class GlassSheet {
     this.o = { detents: [0.4, 0.92], detent: 0, dismissable: true, onDismiss: null, ...o };
     this.el = node;
     node.classList.add('lg-sheet');
+    if (document.body.classList.contains('lg-dark') || matchMedia('(prefers-color-scheme: dark)').matches) node.classList.add('lg-dark');
     this.grab = el('div', 'lg-grab', node);
     node.prepend(this.grab);
-    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, composite: 'element', fills: [['normal', '#f4f5f4', 0.85]], fillStrength: 1, ...o.glass });
+    this.glass = new Glass(node, { variant: 'regular', radius: 28, overflow: 30, composite: 'element', scheme: document.body.classList.contains('lg-dark') || matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', fills: (document.body.classList.contains('lg-dark') || matchMedia('(prefers-color-scheme: dark)').matches) ? [['normal', '#1c1c1e', 0.8]] : [['normal', '#f4f5f4', 0.85]], fillStrength: 1, ...o.glass });
     this.detentIndex = this.o.detent;
     let startY = 0, startH = 0, vy = 0, lastT = 0, lastY = 0, id = null;
     node.addEventListener('pointerdown', (e) => {
@@ -383,14 +393,14 @@ export class GlassInput {
 const ALERTCSS = `
 .lg-alertback{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center}
 .lg-alert{position:relative;isolation:isolate;width:270px;border-radius:30px;overflow:visible;font:400 13px/1.35 -apple-system,system-ui,sans-serif;color:#1c1c1e;padding:20px 16px 14px}
-.lg-dark .lg-alert{color:#fff}
+.lg-dark .lg-alert,.lg-alert.lg-dark{color:#fff}
 .lg-alert .lg-atitle{position:relative;z-index:1;font-weight:600;font-size:17px;text-align:left}
 .lg-alert .lg-amsg{position:relative;z-index:1;text-align:left;padding:3px 0 0;color:rgba(60,60,67,.85)}
-.lg-dark .lg-alert .lg-amsg{color:rgba(235,235,245,.8)}
+.lg-dark .lg-alert .lg-amsg,.lg-alert.lg-dark .lg-amsg{color:rgba(235,235,245,.8)}
 .lg-alert .lg-acts{position:relative;z-index:1;display:flex;gap:9px;margin-top:16px}
 .lg-alert .lg-acts.col{flex-direction:column}
 .lg-alert .lg-acts button{flex:1;height:46px;border:0;border-radius:23px;background:rgba(120,120,128,.18);font:400 17px/1 -apple-system,system-ui,sans-serif;color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.lg-dark .lg-alert .lg-acts button{background:rgba(120,120,128,.24);color:#fff}
+.lg-dark .lg-alert .lg-acts button,.lg-alert.lg-dark .lg-acts button{background:rgba(120,120,128,.24);color:#fff}
 .lg-alert .lg-acts button.lg-bold{font-weight:600}
 .lg-alert .lg-acts button.lg-destr{color:#ff3b30}
 .lg-alert .lg-acts button:active{opacity:.6}
@@ -417,15 +427,18 @@ export class GlassBanner {
     sheetStyle();
     this.o = { title: '', subtitle: '', icon: '', timeout: 4000, onDismiss: null, ...o };
     this.el = el('div', 'lg-banner');
+    this.el.setAttribute('role', 'status');
+    this.el.setAttribute('aria-live', 'polite');
     if (this.o.icon) { const i = el('div', 'lg-bicon', this.el); i.innerHTML = this.o.icon; }
-    const tx = el('div', 'lg-btext', this.el);
-    const t = el('div', 'lg-btitle', tx); t.textContent = this.o.title;
-    if (this.o.subtitle) { const st = el('div', 'lg-bsub', tx); st.textContent = this.o.subtitle; }
+    this._tx = el('div', 'lg-btext', this.el);
     this.glass = null;
     this._timer = null;
   }
   present(parent = document.body) {
     parent.append(this.el);
+    // populate after insertion so live-region observers see a content update
+    const t = el('div', 'lg-btitle', this._tx); t.textContent = this.o.title;
+    if (this.o.subtitle) { const st = el('div', 'lg-bsub', this._tx); st.textContent = this.o.subtitle; }
     this.glass = new Glass(this.el, { variant: 'regular', radius: 28, overflow: 24, composite: 'element', ...this.o.glass });
     const h = () => Math.max(this.el.offsetHeight + 40, 80);
     this.el.style.transform = `translateY(${-h()}px)`;
@@ -469,6 +482,26 @@ export class GlassBanner {
   }
 }
 
+
+// macOS-style window chrome: translucent title bar with traffic lights and a
+// sidebar, composed from the same glass material as iOS elements — macOS 27
+// uses the same liquid glass material system for window chrome.
+export class GlassWindow {
+  constructor(node, o = {}) {
+    sheetStyle();
+    this.o = { title: 'Window', ...o };
+    this.el = node;
+    node.classList.add('lg-window');
+    this.bar = el('div', 'lg-wintitle', node);
+    const lights = el('div', 'lg-winlights', this.bar);
+    for (const c of ['close', 'min', 'zoom']) { const b = el('span', `lg-wl lg-wl-${c}`, lights); b.title = c; }
+    const t = el('span', 'lg-wintext', this.bar);
+    t.textContent = this.o.title;
+    this.glass = new Glass(node, { variant: 'regular', radius: 12, overflow: 24, composite: 'element', ...o.glass });
+  }
+  destroy() { this.glass.destroy(); }
+}
+
 export class GlassAlert {
   constructor(o = {}) {
     alertStyle();
@@ -487,7 +520,9 @@ export class GlassAlert {
   }
   present(parent = document.body) {
     parent.append(this.back);
-    this.glass = new Glass(this.box, { variant: 'regular', radius: 26, overflow: 24, composite: 'element', fills: [['normal', '#ffffff', 0.48]], fillStrength: 1, ...this.o.glass });
+    const dark = document.body.classList.contains('lg-dark') || matchMedia('(prefers-color-scheme: dark)').matches;
+    if (dark) this.box.classList.add('lg-dark');
+    this.glass = new Glass(this.box, { variant: 'regular', radius: 26, overflow: 24, composite: 'element', scheme: dark ? 'dark' : 'light', fills: dark ? [['normal', '#1c1c1e', 0.35]] : [['normal', '#ffffff', 0.48]], fillStrength: 1, ...this.o.glass });
     const t0 = performance.now();
     const step = (now) => {
       const k = Math.min((now - t0) / 220, 1);
